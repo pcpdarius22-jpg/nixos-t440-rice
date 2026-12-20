@@ -18,7 +18,10 @@ bash tools/check-manual-options.sh
 
 ## Result of the option check
 
-All 67 options used by the config exist in the 26.11 manual. Exit code 0.
+All 55 options used by the config exist in the 26.11 manual. Exit code 0.
+
+After the desktop layer left the tree on 2026-12-20, the checker dropped from 67
+to 55 options: the Sway, portal, Flatpak, font and getty options went with it.
 
 Two options are named differently in the manual than in the config, and the
 check uses the manual name:
@@ -86,7 +89,6 @@ If a later release removes it, the replacement is `pipewire.jack` plus a
 | `boot.loader.efi.canTouchEfiVariables` | Needed to write the boot entry to NVRAM. | `true` |
 | `zramSwap.memoryPercent` | Positive integer, percent of RAM. | 25 |
 | `swapDevices` with `size` | The file is created if it is missing. | `/var/lib/swapfile`, 4096 MiB, priority 10 |
-| `services.getty.autologinOnce` | Auto-login only on the first tty, once per boot. | `true` |
 | `hardware.graphics.enable32Bit` | 32-bit drivers for 32-bit apps. | `true` (needed by `pipewire.alsa.support32Bit`) |
 | `services.pipewire.alsa.support32Bit` | 32-bit ALSA support on 64-bit systems. | `true` |
 | Console font name | Must exist in `console.packages`. | `terminus_font` added |

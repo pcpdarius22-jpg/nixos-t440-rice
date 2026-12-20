@@ -1,155 +1,83 @@
-# Changing RC7 After Installation
+# Changing the foundation safely
 
 The installed source lives at `/etc/nixos` and is linked as `~/nixos-config`.
-The installer creates a fresh local Git baseline.
 
 ## Before any rebuild
-
-Check that the configuration still evaluates, without touching the running
-system:
 
 ```bash
 system-check
 ```
 
-It runs `nixos-rebuild build --flake /etc/nixos#thinkpad`. A failure here means
-you stop; nothing is switched or activated.
+It runs `nixos-rebuild build --flake /etc/nixos#thinkpad`. It evaluates and
+builds, and switches nothing. If it fails, stop. The running system is untouched.
 
-## Normal experiment loop
-
-```bash
-nix-snapshot "before changing something"
-# edit files in ~/nixos-config
-nix-test
-```
-
-`nix-test` runs the flake check, activates the new system/Home Manager generation
-temporarily, then runs `rice-doctor`. A reboot returns to the previous boot
-generation if you did not apply it.
-
-When happy:
+## Switch
 
 ```bash
-nix-apply
-nix-snapshot "keep change"
+sudo nixos-rebuild switch --flake /etc/nixos#thinkpad
 ```
 
-Bad applied system generation:
+Reboot after a kernel, microcode or boot loader change.
 
-```bash
-nix-rollback
-```
+## Roll back
 
-Important: Nix generation rollback does not rewrite your edited source files.
-For uncommitted source edits you want to throw away:
+| Situation | What to do |
+|---|---|
+| New generation boots badly | Boot menu → older generation. |
+| New generation is bad, shell works | `sudo nixos-rebuild switch --rollback`. |
+| Login broken for `eyit` | Root on `Ctrl+Alt+F2`: `passwd eyit`. |
+| Everything hangs | `Alt+SysRq+R E I S U B`. |
+| Config source is wrong | `cd /etc/nixos && git reset --hard <old-commit>`. |
 
-```bash
-cd ~/nixos-config
-git status
-git restore .
-```
+Three independent safety layers:
 
-For committed source history, use normal Git history/revert, then `nix-test`.
+1. **Ten boot entries.** `boot.loader.systemd-boot.configurationLimit = 10`.
+2. **Ten generations kept.** A weekly timer deletes only older ones, then runs
+   `nix-collect-garbage`.
+3. **Boot editor.** `editor = true`. At the boot menu press `e`, add
+   `init=/bin/sh` to the `linux` line, then `mount -o remount,rw /`.
 
-## Where things live
-
-- audio 512/1024 + optional qpwgraph: `rice-settings.nix`
-- packages: `user/apps.nix`
-- keybindings: `user/sway/config`
-- workspace/placement map: `user/scripts/rice-window-placement`
-- grayscale palette, bars, GTK, Fuzzel, qutebrowser chrome: `user/scripts/theme-sync`
-- system power/Bluetooth/TLP/services: `system/foundation.nix`, `system/power.nix`
-- PipeWire defaults: `system/audio.nix`
-
-## Wallpaper
-
-No rebuild is needed:
-
-```bash
-set-wallpaper /path/to/image.jpg
-```
-
-or `Super+W`. Reset to the bundled painting with:
-
-```bash
-theme-sync --reset-reference
-```
-
-## Emergency rescue
-
-If Sway is unusable:
-
-```bash
-touch ~/.disable-gui
-```
-
-Restart/log out/reboot. tty1 remains text-only. Repair or roll back, then:
-
-```bash
-rm ~/.disable-gui
-```
-
-If sudo, the login shell or a session service breaks, three recovery paths exist:
-
-1. **Root account.** `install-clean.sh` sets a root password on purpose. Log in
-   as `root` on tty2 (`Ctrl+Alt+F2`).
-2. **Older generation.** systemd-boot shows the last ten generations. Pick one
-   in the boot menu. `nixos-rebuild switch --rollback` does the same from a shell.
-3. **Boot editor.** systemd-boot has `editor = true`. At the boot menu press `e`,
-   append `init=/bin/sh` to the `linux` line, then mount the root filesystem
-   read-write (`mount -o remount,rw /`) before you edit anything.
-
-The desktop layer can be turned off without a rebuild of the foundation: set
-`desktop.enable = false` in `rice-settings.nix`, then `system-check` and
-`nix-apply`. The machine then boots to a text login on tty1.
+A root recovery password is set at install time. That account still works when
+`eyit` or sudo is broken.
 
 ## Where the foundation lives
 
 | Concern | File |
 |---|---|
-| boot loader, microcode, firmware, network, users, journal, trimming | `system/foundation.nix` |
-| CPU governor, charge threshold, zram, swap file | `system/power.nix` |
-| PipeWire, realtime limits, kernel audio flags | `system/audio.nix` |
-| Sway and GUI session services | `system/desktop.nix` |
-| switch for the desktop layer, swap size, audio buffers | `rice-settings.nix` |
-
-`system-doctor` reports on every item above without changing anything.
+| boot loader, microcode, firmware, network, console, users, journal, trimming | `system/foundation.nix` |
+| TLP, charge threshold, zram, swap file | `system/power.nix` |
+| PipeWire, realtime limits, default sink rule | `system/audio.nix` |
+| audio buffers, swap size | `rice-settings.nix` |
+| desk checks (screens, sink) | `system/scripts/system-doctor` |
 
 ## Release move to 26.11 (done on 2026-12-19)
-
-The inputs now point at `nixos-26.11` and `release-26.11`. The lock file holds:
 
 | Input | Revision |
 |---|---|
 | nixpkgs `nixos-26.11` | `458eea23fac6699754aa45b16e705cbb3ce75ef3` |
-| home-manager `release-26.11` | `9119e111003c5f7bacaf5c51e554f93d8c32f1f1` |
 
-`system.stateVersion` and `home.stateVersion` stay at `"26.05"`. Do not bump them.
+`system.stateVersion` stays `"26.05"`. Do not bump it.
 
-One option changed in 26.11: `services.journald.extraConfig` no longer has any
-effect. The journal cap now uses `services.journald.settings.Journal`.
+Two 26.11 details that matter:
 
-To install the move on the laptop:
+- `services.journald.extraConfig` no longer has any effect. The journal cap uses
+  `services.journald.settings.Journal`.
+- `console.font` is looked up in `console.packages`, so `terminus_font` must be
+  listed. It is.
 
-```bash
-system-check            # evaluates and builds, switches nothing
-sudo nixos-rebuild switch --flake /etc/nixos#thinkpad
-```
+## Where the desktop layer went
 
-If the new generation is bad, pick the older one in the boot menu.
+The Sway desktop, the user dotfiles and the extra applications were removed from
+this tree on 2026-12-20 to keep the foundation small and step by step. Nothing
+is lost: they are in Git at commit `1df9bb1`.
 
-## Account name `eyit`
-
-The files use the user `eyit` with home `/home/eyit`. A clean install makes this
-account directly. If the laptop still has the old `sloth` account, rename it
-before the first switch with this naming, or the session and Home Manager will
-not find a matching user:
+Restore them later with:
 
 ```bash
-sudo usermod -l eyit -d /home/eyit -m sloth   # rename user and move the home dir
-sudo groupmod -n eyit sloth                   # rename the primary group
+cd /etc/nixos
+git checkout 1df9bb1 -- user system/desktop.nix flake.nix rice-settings.nix
 ```
 
-Log out of the desktop first. `-m` moves the files, so no data is lost. Then run
-`system-check` and switch. Do not do this from inside a graphical session that
-is still logged in as the old user.
+Then read `docs/DESKTOP-NOTES.md`. The screen layout and the saved audio setup are
+written there. A restore needs a review of `flake.nix` (Home Manager comes back)
+before you switch.

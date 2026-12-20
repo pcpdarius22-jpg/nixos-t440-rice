@@ -2,6 +2,8 @@
 # system-doctor — read-only health report for the NixOS foundation.
 # It changes nothing. Run it as your user; run with sudo for the checks marked
 # "root". Exit code 0 = healthy, 1 = something needs attention.
+# It also checks the desk hardware: the AOC main screen, the laptop panel as the
+# second screen, and the ESI U22 XT as the default audio sink.
 set -uo pipefail
 
 fails=0
@@ -125,6 +127,99 @@ wifi=$(ls -d /sys/class/net/*/wireless 2>/dev/null | wc -l)
 if have rfkill; then
   blocked=$(rfkill list bluetooth 2>/dev/null | grep -c 'Soft blocked: yes' || true)
   [ "$blocked" -eq 0 ] && ok "Bluetooth not soft-blocked" || warn "Bluetooth is soft-blocked"
+fi
+
+section "Displays"
+# The config expects this desk: the AOC 24" 1920x1080@75 at the top-left corner
+# and the laptop panel as a second screen to its right. Change the numbers here
+# if that ever changes.
+want_main="1920x1080@75"
+want_main_x=0
+want_main_y=0
+want_panel_x=1920
+ext_name=""
+has_panel=0
+for status in /sys/class/drm/card*-*/status; do
+  [ -r "$status" ] || continue
+  [ "$(read_first "$status")" = connected ] || continue
+  name="$(basename "$(dirname "$status")")"
+  name="${name#*-}"
+  mode="$(head -n1 "$(dirname "$status")/modes" 2>/dev/null || true)"
+  ok "$name connected (preferred mode: ${mode:-unknown})"
+  case "$name" in
+    eDP-*) has_panel=1 ;;
+    *) [ -n "$ext_name" ] || ext_name="$name" ;;
+  esac
+done
+[ "$has_panel" -eq 1 ] && ok "laptop panel (eDP) is connected" \
+  || warn "laptop panel (eDP) is not connected"
+[ -n "$ext_name" ] && ok "external screen on $ext_name" \
+  || fail "no external screen connected (the AOC needs DP-1 or HDMI-A-1)"
+
+# Brightness works without a graphical session.
+bl="$(ls -d /sys/class/backlight/* 2>/dev/null | head -n1)"
+if [ -n "$bl" ]; then
+  cur="$(read_first "$bl/brightness")"
+  max="$(read_first "$bl/max_brightness")"
+  if [ -n "$cur" ] && [ -n "$max" ] && [ "$max" -gt 0 ]; then
+    pct=$(( cur * 100 / max ))
+    if [ "$pct" -le 40 ]; then
+      ok "panel brightness ${pct}% (low, as the config asks)"
+    else
+      warn "panel brightness ${pct}%; the config sets 25% at session start"
+    fi
+  fi
+fi
+
+# Layout needs a running compositor. Without one this part is skipped.
+if have swaymsg && have jq && [ -n "${WAYLAND_DISPLAY:-}" ]; then
+  layout="$(swaymsg -t get_outputs 2>/dev/null \
+    | jq -r '.[] | "\(.name) \(.rect.x) \(.rect.y) \(.current_mode.width)x\(.current_mode.height)@\((.current_mode.refresh/1000)|round)"' 2>/dev/null || true)"
+  if [ -z "$layout" ]; then
+    warn "swaymsg gave no output list"
+  else
+    main_line="$(printf '%s\n' "$layout" | awk -v n="$ext_name" '$1 == n')"
+    panel_line="$(printf '%s\n' "$layout" | awk '$1 ~ /^eDP/')"
+    if [ -n "$main_line" ]; then
+      set -- $main_line
+      if [ "$2" = "$want_main_x" ] && [ "$3" = "$want_main_y" ] && [ "$4" = "$want_main" ]; then
+        ok "AOC is the main screen: $4 at $2,$3, as configured"
+      else
+        warn "AOC is $4 at $2,$3; the config expects $want_main at $want_main_x,$want_main_y"
+      fi
+    else
+      warn "the external screen is not in the layout"
+    fi
+    if [ -n "$panel_line" ]; then
+      set -- $panel_line
+      if [ "$2" = "$want_panel_x" ] && [ "$3" = "$want_main_y" ]; then
+        ok "laptop panel is the second screen at $2,$3, as configured"
+      else
+        warn "laptop panel is at $2,$3; the config expects $want_panel_x,$want_main_y"
+      fi
+    else
+      warn "the laptop panel is not in the layout"
+    fi
+  fi
+else
+  info "no graphical session; screen layout not checked (connectors checked above)"
+fi
+
+section "Default audio sink"
+if have wpctl && wpctl inspect @DEFAULT_AUDIO_SINK@ >/dev/null 2>&1; then
+  sink_name="$(wpctl inspect @DEFAULT_AUDIO_SINK@ 2>/dev/null | grep -o 'node\.name = "[^"]*"' | head -n1 | cut -d'"' -f2)"
+  sink_desc="$(wpctl inspect @DEFAULT_AUDIO_SINK@ 2>/dev/null | grep -o 'node\.description = "[^"]*"' | head -n1 | cut -d'"' -f2)"
+  info "default sink: ${sink_desc:-unknown} (${sink_name:-unknown})"
+  case "$sink_name" in
+    alsa_output.usb-*) ok "the USB interface (ESI U22 XT) is the default sink" ;;
+    '') warn "the default sink name was not reported" ;;
+    *) warn "the default sink is not the USB interface; expected the ESI U22 XT" ;;
+  esac
+  usb_sinks="$(wpctl status 2>/dev/null | grep -c 'alsa_output\.usb-' || true)"
+  [ "$usb_sinks" -gt 0 ] && ok "$usb_sinks USB audio sink(s) visible" \
+    || warn "no USB audio sink visible; is the ESI U22 XT plugged in?"
+else
+  info "PipeWire is not running in this session; audio routing not checked"
 fi
 
 section "Graphics and audio"

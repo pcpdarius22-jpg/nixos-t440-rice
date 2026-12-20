@@ -1,7 +1,7 @@
 # Foundation: everything the laptop needs to boot, connect, log in and recover.
 # No window manager, no desktop packages, no session scripts live here.
-# Power tuning is in ./power.nix, audio in ./audio.nix, optional desktop in
-# ./desktop.nix. All three are pulled in by ./configuration.nix.
+# Power tuning is in ./power.nix, audio in ./audio.nix. Both are pulled in by
+# ./configuration.nix.
 { pkgs, ... }:
 
 {
@@ -122,6 +122,7 @@
     git
     vim
     curl
+    jq
     unzip
     libva-utils
     pciutils

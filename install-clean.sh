@@ -3,7 +3,7 @@ set -euo pipefail
 
 usage() {
   cat <<'TXT'
-ThinkPad T440 v12 RC7 clean NixOS installer
+ThinkPad T440 foundation clean NixOS installer
 
 USAGE (from the NixOS 26.11 live ISO, booted in UEFI mode):
   sudo bash ./install-clean.sh --disk /dev/sdX
@@ -129,13 +129,13 @@ printf '[4/7] Installing the editable config at /etc/nixos...\n'
 rm -rf /mnt/etc/nixos
 mkdir -p /mnt/etc/nixos
 cp -a "$WORK"/. /mnt/etc/nixos/
-mkdir -p /mnt/home/eyit /mnt/home/eyit/Games /mnt/home/eyit/Pictures /mnt/home/eyit/Downloads /mnt/home/eyit/Music
+mkdir -p /mnt/home/eyit /mnt/home/eyit/Pictures /mnt/home/eyit/Downloads /mnt/home/eyit/Music
 ln -sfn /etc/nixos /mnt/home/eyit/nixos-config
 
 printf '[5/7] Creating a local Git baseline for safe future experiments...\n'
 # git is part of the installed system profile. The config stays local unless the
 # user explicitly adds a remote later.
-nixos-enter --root /mnt -c 'git -C /etc/nixos init -q && git -C /etc/nixos config user.name eyit && git -C /etc/nixos config user.email eyit@thinkpad.local && git -C /etc/nixos add -A && git -C /etc/nixos commit -qm "v12 RC7 clean-install baseline"'
+nixos-enter --root /mnt -c 'git -C /etc/nixos init -q && git -C /etc/nixos config user.name eyit && git -C /etc/nixos config user.email eyit@thinkpad.local && git -C /etc/nixos add -A && git -C /etc/nixos commit -qm "foundation clean-install baseline"'
 nixos-enter --root /mnt -c 'chown -R eyit:users /etc/nixos /home/eyit'
 
 printf '\n[6/7] Set the password for eyit (required for sudo/PolicyKit):\n'
@@ -145,12 +145,9 @@ nixos-enter --root /mnt -c 'passwd root'
 
 printf '\n[7/7] Installation complete.\n'
 printf 'Config: /etc/nixos (also available as ~/nixos-config)\n'
-printf 'First boot: tty1 autologins as eyit and starts Sway (desktop.enable = true).\n'
-printf 'Foundation only: set desktop.enable = false in rice-settings.nix, then nix-apply.\n'
+printf 'First boot: text login on tty1 as eyit. No desktop layer is installed.\n'
 printf 'After first login, run: system-doctor   (foundation health report)\n'
-printf 'Then run: rice-doctor                  (desktop/session checks)\n'
 printf 'Check a change without switching: system-check\n'
-printf 'Rescue: touch ~/.disable-gui and restart Sway/tty1 to stay in text mode.\n'
-printf 'Before experiments: nix-snapshot "before change"; test with nix-test; commit with nix-snapshot when happy.\n'
-printf 'After first boot, run flatpak-bootstrap manually when you want RetroArch; no large Flatpak download starts automatically.\n\n'
+printf 'Rescue: pick an older generation in the boot menu, or log in as root on tty2.\n'
+printf 'Weekly trimming keeps ten system generations; nothing is deleted twice.\n\n'
 printf 'You can now reboot.\n'
