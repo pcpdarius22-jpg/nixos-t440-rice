@@ -1,0 +1,201 @@
+#!/usr/bin/env bash
+# system-doctor — read-only health report for the NixOS foundation.
+# It changes nothing. Run it as your user; run with sudo for the checks marked
+# "root". Exit code 0 = healthy, 1 = something needs attention.
+set -uo pipefail
+
+fails=0
+warns=0
+ok()   { printf 'OK    %s\n' "$*"; }
+warn() { printf 'WARN  %s\n' "$*"; warns=$((warns + 1)); }
+fail() { printf 'FAIL  %s\n' "$*"; fails=$((fails + 1)); }
+info() { printf 'INFO  %s\n' "$*"; }
+have() { command -v "$1" >/dev/null 2>&1; }
+section() { printf '\n== %s ==\n' "$*"; }
+read_first() { [ -r "$1" ] && head -n1 "$1" | tr -d '\n' || true; }
+
+section "Boot"
+if have bootctl; then
+  esp="$(bootctl --print-esp-path 2>/dev/null || true)"
+  if [ -n "$esp" ] && bootctl is-installed >/dev/null 2>&1; then
+    ok "systemd-boot installed on ${esp}"
+  else
+    fail "systemd-boot is not installed on the EFI partition"
+  fi
+  [ -n "$esp" ] || esp=/boot
+else
+  esp=/boot
+  warn "bootctl missing; cannot verify the boot loader"
+fi
+entries=$(find "$esp/loader/entries" -name '*.conf' 2>/dev/null | wc -l)
+[ "$entries" -ge 2 ] && ok "$entries boot entries (rollback is possible)" \
+  || warn "only $entries boot entries; a bad generation would be hard to revert"
+
+if [ -e /run/current-system ] && [ -e /nix/var/nix/profiles/system ]; then
+  if [ "$(readlink -f /run/current-system)" = "$(readlink -f /nix/var/nix/profiles/system)" ]; then
+    ok "running the current system generation"
+  else
+    warn "a newer generation is installed but not running (reboot to apply it)"
+  fi
+fi
+gens=$(nix-env -p /nix/var/nix/profiles/system --list-generations 2>/dev/null | wc -l)
+[ "$gens" -ge 2 ] && ok "$gens system generations kept" || warn "only $gens system generation(s) kept"
+
+for mnt in / /boot; do
+  [ -d "$mnt" ] || continue
+  avail=$(df -Pk "$mnt" 2>/dev/null | awk 'NR==2{print int($4/1024)}')
+  pct=$(df -P "$mnt" 2>/dev/null | awk 'NR==2{gsub("%","",$5); print int($5)}')
+  [ -n "$avail" ] || { warn "$mnt size unknown"; continue; }
+  if [ "$pct" -ge 95 ] || { [ "$mnt" = /boot ] && [ "$avail" -lt 200 ]; }; then
+    fail "$mnt has ${avail} MiB free (${pct}% used)"
+  elif [ "$pct" -ge 85 ]; then
+    warn "$mnt has ${avail} MiB free (${pct}% used)"
+  else
+    ok "$mnt has ${avail} MiB free (${pct}% used)"
+  fi
+done
+
+section "Memory and swap"
+mem_total=$(awk '/MemTotal/{print int($2/1024)}' /proc/meminfo)
+mem_avail=$(awk '/MemAvailable/{print int($2/1024)}' /proc/meminfo)
+[ "$mem_total" -gt 0 ] && info "${mem_total} MiB RAM, ${mem_avail} MiB available"
+if [ -e /sys/block/zram0 ]; then
+  ok "zram device present"
+else
+  fail "no zram device (check zramSwap in system/power.nix)"
+fi
+swap_lines=$(swapon --show --noheadings 2>/dev/null | grep -c . || true)
+case "$swap_lines" in
+  0) fail "no active swap at all" ;;
+  1) warn "zram is the only swap; a heavy session can still hit the OOM killer" ;;
+  *) ok "$swap_lines swap areas active (zram first, then disk)" ;;
+esac
+
+section "Power and thermals"
+if have systemctl; then
+  systemctl is-active --quiet tlp && ok "TLP active" || fail "TLP is not active"
+  systemctl is-active --quiet thermald && ok "thermald active" || warn "thermald is not active"
+else
+  info "systemd not available; power services not checked"
+fi
+gov=$(read_first /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor)
+[ -n "$gov" ] && info "CPU governor: $gov"
+for bat in /sys/class/power_supply/BAT*; do
+  [ -e "$bat" ] || continue
+  name=$(basename "$bat")
+  cap=$(read_first "$bat/capacity")
+  state=$(read_first "$bat/status")
+  [ -n "$cap" ] && ok "$name at ${cap}% (${state:-unknown})"
+  start=$(read_first "$bat/charge_control_start_threshold")
+  stop=$(read_first "$bat/charge_control_stop_threshold")
+  [ -n "$stop" ] && info "$name charge window: ${start:-?}%–${stop}%"
+done
+max_temp=0
+for zone in /sys/class/thermal/thermal_zone*/temp; do
+  [ -r "$zone" ] || continue
+  t=$(head -n1 "$zone" 2>/dev/null || echo 0)
+  case "$t" in ''|*[!0-9-]*) continue ;; esac
+  [ "$t" -gt "$max_temp" ] && max_temp=$t
+done
+if [ "$max_temp" -gt 0 ]; then
+  c=$((max_temp / 1000))
+  if [ "$c" -ge 95 ]; then fail "hottest sensor is ${c}°C"
+  elif [ "$c" -ge 80 ]; then warn "hottest sensor is ${c}°C"
+  else ok "hottest sensor is ${c}°C"
+  fi
+fi
+
+section "CPU and kernel"
+mc=$(awk -F: '/^microcode/{gsub(/ /,"",$2); print $2; exit}' /proc/cpuinfo)
+[ -n "$mc" ] && ok "CPU microcode revision $mc" || warn "microcode revision not reported"
+vuln=$(grep -lis '^Vulnerable' /sys/devices/system/cpu/vulnerabilities/* 2>/dev/null | wc -l)
+[ "$vuln" -eq 0 ] && ok "no CPU vulnerability reported as Vulnerable" \
+  || warn "$vuln CPU vulnerability file(s) report Vulnerable"
+info "kernel $(uname -r)"
+
+section "Network"
+if have systemctl; then
+  systemctl is-active --quiet NetworkManager && ok "NetworkManager active" \
+    || fail "NetworkManager is not active"
+  systemctl is-active --quiet bluetooth && ok "Bluetooth service active" \
+    || warn "Bluetooth service is not active"
+fi
+wifi=$(ls -d /sys/class/net/*/wireless 2>/dev/null | wc -l)
+[ "$wifi" -gt 0 ] && ok "WiFi device present" || warn "no WiFi device found"
+if have rfkill; then
+  blocked=$(rfkill list bluetooth 2>/dev/null | grep -c 'Soft blocked: yes' || true)
+  [ "$blocked" -eq 0 ] && ok "Bluetooth not soft-blocked" || warn "Bluetooth is soft-blocked"
+fi
+
+section "Graphics and audio"
+if have vainfo; then
+  if vainfo >/dev/null 2>&1; then ok "VA-API works"; else warn "vainfo failed"; fi
+else
+  info "vainfo not installed; VA-API not checked"
+fi
+if [ -r /proc/asound/cards ] && grep -q '^\s*[0-9]' /proc/asound/cards; then
+  ok "ALSA sound card(s) detected"
+else
+  warn "no ALSA sound card detected"
+fi
+if have systemctl; then
+  systemctl --user is-active --quiet pipewire >/dev/null 2>&1 \
+    && ok "PipeWire user session active" \
+    || info "PipeWire not running in this session (normal on a text console)"
+fi
+
+section "Storage and firmware"
+if [ "$(id -u)" -eq 0 ] && have smartctl; then
+  root_disk=$(lsblk -ndo PKNAME "$(findmnt -no SOURCE /)" 2>/dev/null || true)
+  if [ -n "$root_disk" ] && smartctl -H "/dev/$root_disk" >/dev/null 2>&1; then
+    ok "SMART health check passed on /dev/$root_disk"
+  else
+    warn "SMART health check unavailable for the root disk"
+  fi
+else
+  info "run with sudo for the SMART disk check"
+fi
+if [ -d /var/log/journal ]; then
+  ok "journal is persistent"
+else
+  warn "journal is not persistent; boot logs will be lost"
+fi
+if have fwupdmgr; then
+  ok "fwupd available (run 'sudo fwupdmgr get-updates' to look for firmware)"
+else
+  warn "fwupd not available"
+fi
+
+section "System state"
+if have systemctl; then
+  failed=$(systemctl --failed --no-legend --plain 2>/dev/null | grep -c . || true)
+  if [ "$failed" -eq 0 ]; then
+    ok "no failed systemd units"
+  else
+    fail "$failed failed systemd unit(s):"
+    systemctl --failed --no-legend --plain 2>/dev/null | awk '{print "      " $1}'
+  fi
+fi
+if have journalctl; then
+  errs=$(journalctl -p err -b -q --no-pager 2>/dev/null | grep -c . || true)
+  [ "$errs" -eq 0 ] && ok "no error-level journal lines this boot" \
+    || warn "$errs error-level journal line(s) this boot"
+fi
+if have timedatectl; then
+  sync=$(timedatectl show -p NTPSynchronized --value 2>/dev/null || true)
+  [ "$sync" = yes ] && ok "clock is synchronised" || warn "clock is not NTP-synchronised"
+fi
+if have systemctl; then
+  if systemctl is-enabled --quiet nixos-generation-trimmer.timer 2>/dev/null; then
+    ok "weekly generation trimming is scheduled"
+  else
+    warn "generation trimming timer is not scheduled"
+  fi
+fi
+
+printf '\n%d failure(s), %d warning(s)\n' "$fails" "$warns"
+if [ "$fails" -gt 0 ]; then
+  printf 'Something needs attention. Read CHANGE-SAFETY.md before the next rebuild.\n'
+  exit 1
+fi
+printf 'Foundation looks healthy.\n'

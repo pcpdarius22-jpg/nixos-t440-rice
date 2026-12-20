@@ -137,7 +137,7 @@ in
 
   services.dunst = {
     enable = true;
-    configFile = "/home/sloth/.config/rice/generated/dunstrc";
+    configFile = "/home/eyit/.config/rice/generated/dunstrc";
   };
 
 }

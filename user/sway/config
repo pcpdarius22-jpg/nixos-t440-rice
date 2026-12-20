@@ -5,7 +5,7 @@
 include /etc/sway/config.d/*
 
 set $mod Mod4
-set $home /home/sloth
+set $home /home/eyit
 set $term rice-foot
 set $menu fuzzel --config $home/.config/rice/generated/fuzzel.ini
 

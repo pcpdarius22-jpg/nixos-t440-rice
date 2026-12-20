@@ -1,6 +1,8 @@
-# ThinkPad T440 — NixOS 26.05 Sway v12 RC7
+# ThinkPad T440 — NixOS 26.11 foundation + Sway layer
 
-Clean-install configuration for the 1600×900 ThinkPad T440 target.
+Clean-install configuration for the 1600×900 ThinkPad T440 target. The system
+foundation (boot, hardware, power, audio, network) is independent of the
+desktop, so a broken desktop setting cannot stop the machine from booting.
 
 RC7 is the painting-canvas revision: the bundled user-selected painting is
 pre-cropped to exactly 1600×900; the host rice is only black/white/neutral gray;
@@ -13,17 +15,42 @@ zones around the painting's centre instead of appearing randomly.
 - 12 GB RAM
 - 1600×900 internal display
 - UEFI
-- user `sloth`
-- NixOS 26.05 + Home Manager 26.05 pinned by `flake.lock`
+- user `eyit`
+- NixOS 26.11 + Home Manager 26.11 pinned by `flake.lock`
+- `stateVersion` stays at `26.05` (see Support window)
 
 The download intentionally contains a failing placeholder
 `system/hardware-configuration.nix`. The installer replaces it with the target
 machine's real generated configuration and runs a full `nix flake check` before
 `nixos-install` is allowed to continue.
 
+## Foundation
+
+The system config is split so the base never depends on the desktop:
+
+| Module | Responsibility |
+|---|---|
+| `system/foundation.nix` | boot loader, microcode, firmware, network, locale, users, journal cap, storage, maintenance |
+| `system/power.nix` | TLP, thermald, zram, optional 4 GiB swap file |
+| `system/audio.nix` | PipeWire, JACK compatibility, realtime limits |
+| `system/desktop.nix` | Sway, session services, GUI packages (optional) |
+| `system/configuration.nix` | composition point |
+
+`rice-settings.nix` holds the only knobs most changes need: audio buffers, swap
+size, and `desktop.enable`. Set `desktop.enable = false` and run `nix-apply` for
+a text-only machine, which is also the safe test mode when the desktop is broken.
+
+Every rebuild that changes boot or the kernel should be checked without
+switching:
+
+```bash
+system-check      # nixos-rebuild build: evaluates and builds, changes nothing
+system-doctor     # read-only health report of the running system
+```
+
 ## Clean install
 
-Boot the NixOS 26.05 live ISO in UEFI mode, enter this folder and identify the
+Boot the NixOS 26.11 live ISO in UEFI mode, enter this folder and identify the
 internal SSD yourself with `lsblk`. For a whole-disk install:
 
 ```bash
@@ -47,10 +74,11 @@ bootstrap clone/remote is deliberately stripped.
 
 ## First boot
 
-tty1 auto-logs in once per boot and starts Sway. The first check is:
+tty1 auto-logs in once per boot and starts Sway. The first checks are:
 
 ```bash
-rice-doctor
+system-doctor   # foundation: boot, swap, power, network, disks, failed units
+rice-doctor     # desktop: session, audio graph, app IDs
 ```
 
 RetroArch does **not** download during first login. When the base workstation is
@@ -104,3 +132,13 @@ nix-snapshot "keep experiment"
 Use `nix-rollback` for a bad applied generation. If Sway itself is broken,
 `touch ~/.disable-gui` keeps tty1 text-only on the next login. See
 `CHANGE-SAFETY.md` for source-vs-generation rollback details.
+
+## Support window
+
+The inputs moved from 26.05 to 26.11 on 2026-12-19, before 26.05 stopped getting
+security fixes on 2026-12-31. Check the end-of-life date of 26.11 on nixos.org
+before you plan the next move.
+
+To update later, run `nix flake update`, then `system-check` and `nix-test`.
+`system.stateVersion` and `home.stateVersion` stay at `"26.05"`; they are release
+notes markers, not the running version. Do not bump them in a normal update.

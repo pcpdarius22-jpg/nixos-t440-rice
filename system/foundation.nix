@@ -1,0 +1,146 @@
+# Foundation: everything the laptop needs to boot, connect, log in and recover.
+# No window manager, no desktop packages, no session scripts live here.
+# Power tuning is in ./power.nix, audio in ./audio.nix, optional desktop in
+# ./desktop.nix. All three are pulled in by ./configuration.nix.
+{ pkgs, ... }:
+
+{
+  # ── Boot ───────────────────────────────────────────────────────────────────
+  # systemd-boot with several entries is the main "do not brick me" feature:
+  # if a new generation is bad, pick an older one in the boot menu.
+  boot.loader.systemd-boot = {
+    enable = true;
+    configurationLimit = 10;
+    # The on-screen editor lets you add "init=/bin/sh" at boot for rescue.
+    editor = true;
+  };
+  boot.loader.efi.canTouchEfiVariables = true;
+
+  # /tmp starts empty on every boot; no stale lock files or sockets.
+  boot.tmp.cleanOnBoot = true;
+
+  boot.kernel.sysctl = {
+    # Magic SysRq stays on so Alt+SysRq+REISUB can reboot a hung machine.
+    "kernel.sysrq" = 1;
+    # The laptop swaps into zram first (see ./power.nix), so a high swappiness
+    # is cheap and keeps more free RAM for applications.
+    "vm.swappiness" = 100;
+    # Small swap reads; better for zram and for laptop SSDs.
+    "vm.page-cluster" = 0;
+  };
+
+  # ── Hardware ───────────────────────────────────────────────────────────────
+  # WiFi and Bluetooth need the redistributable Intel firmware blobs.
+  hardware.enableRedistributableFirmware = true;
+  # Haswell CPU microcode fixes; loaded from initrd before the kernel starts.
+  hardware.cpu.intel.updateMicrocode = true;
+
+  hardware.bluetooth = {
+    enable = true;
+    powerOnBoot = true;
+  };
+
+  # ThinkPad T440: Haswell i5-4300U + Intel HD 4400.
+  hardware.graphics = {
+    enable = true;
+    enable32Bit = true;
+    extraPackages = with pkgs; [ intel-vaapi-driver ];
+  };
+  environment.variables.LIBVA_DRIVER_NAME = "i965";
+
+  # Firmware updates (BIOS/SSD) from the vendor when they exist.
+  services.fwupd.enable = true;
+
+  # ── Network ────────────────────────────────────────────────────────────────
+  networking.hostName = "thinkpad";
+  networking.networkmanager.enable = true;
+  networking.firewall.enable = true;
+
+  # ── Locale and time ────────────────────────────────────────────────────────
+  time.timeZone = "Europe/Bucharest";
+  i18n.defaultLocale = "en_US.UTF-8";
+  console.keyMap = "us";
+  # Readable console, because the text-only fallback must stay usable.
+  console.font = "Lat2-Terminus16";
+
+  # ── Nix ────────────────────────────────────────────────────────────────────
+  nix.settings = {
+    experimental-features = [ "nix-command" "flakes" ];
+    # Hard links identical files in the store; saves SSD space.
+    auto-optimise-store = true;
+  };
+  nixpkgs.config.allowUnfree = true;
+
+  # ── Logging ────────────────────────────────────────────────────────────────
+  # Persistent journal, but capped so it can never fill the root filesystem.
+  # NixOS 26.11 moved these keys into the typed Journal settings.
+  services.journald.settings.Journal = {
+    SystemMaxUse = "500M";
+    SystemMaxFileSize = "50M";
+    RuntimeMaxUse = "100M";
+  };
+
+  # ── Security ───────────────────────────────────────────────────────────────
+  # Needed for graphical and terminal privilege prompts (udisksctl, nmcli...).
+  security.polkit.enable = true;
+
+  # ── Storage ────────────────────────────────────────────────────────────────
+  # Weekly TRIM keeps the SSD write performance predictable.
+  services.fstrim.enable = true;
+  # On-demand mount of USB media through udisksctl; no automounter daemon.
+  services.udisks2.enable = true;
+
+  # ── Maintenance ────────────────────────────────────────────────────────────
+  # Keep ten system generations so a bad update can always be rolled back.
+  # The timer only trims generations beyond that and then frees the store.
+  systemd.services.nixos-generation-trimmer = {
+    description = "Trim old NixOS system generations";
+    serviceConfig = {
+      Type = "oneshot";
+      Nice = 19;
+      IOSchedulingClass = "idle";
+    };
+    script = ''
+      ${pkgs.nix}/bin/nix-env -p /nix/var/nix/profiles/system --delete-generations +10 || true
+      ${pkgs.nix}/bin/nix-collect-garbage
+    '';
+  };
+  systemd.timers.nixos-generation-trimmer = {
+    wantedBy = [ "timers.target" ];
+    timerConfig = {
+      OnCalendar = "weekly";
+      Persistent = true;
+    };
+  };
+
+  # ── Diagnostic tools ───────────────────────────────────────────────────────
+  # `system-doctor` is a read-only health report for this foundation.
+  environment.systemPackages = with pkgs; [
+    git
+    vim
+    curl
+    unzip
+    libva-utils
+    pciutils
+    usbutils
+    lm_sensors
+    smartmontools
+    (writeShellScriptBin "system-doctor" (builtins.readFile ./scripts/system-doctor))
+    # Non-activating check: evaluates and builds, switches nothing.
+    (writeShellScriptBin "system-check" ''
+      exec ${pkgs.nixos-rebuild}/bin/nixos-rebuild build --flake /etc/nixos#thinkpad "$@"
+    '')
+  ];
+
+  # ── Users ──────────────────────────────────────────────────────────────────
+  users.users.eyit = {
+    isNormalUser = true;
+    shell = pkgs.bashInteractive;
+    extraGroups = [ "wheel" "networkmanager" "audio" "video" ];
+    # The password is set once by install-clean.sh with `passwd eyit`.
+  };
+
+  # First release this system was installed with. Keep it at 26.05 even after
+  # the inputs moved to 26.11; it only marks release-note defaults.
+  system.stateVersion = "26.05";
+}

@@ -5,10 +5,21 @@ let
   studio = rice.audio.studioQuantum;
   safe = rice.audio.safeQuantum;
 in
+
 assert builtins.elem studio [ 512 1024 ];
 assert builtins.elem safe [ 512 1024 ];
 assert safe >= studio;
 {
+  # Realtime scheduling for audio groups.
+  security.rtkit.enable = true;
+
+  # Music workstation: avoid HDA codec sleep/wake latency and click/pop risk,
+  # and move interrupt handling to threads for steadier audio.
+  boot.kernelParams = [
+    "threadirqs"
+    "snd_hda_intel.power_save=0"
+  ];
+
   services.pipewire = {
     enable = true;
     alsa.enable = true;
