@@ -71,6 +71,10 @@ REAPER with the studio buffer, through `pw-jack`. The app grid icon uses the
 same helper; a plain `reaper` start has no JACK link and no audio device. `audio-lowlatency` and `audio-normal` switch the
 buffer size by hand.
 
+If old icons still start REAPER without audio, the error says `JACK: error
+creating client`. That is the plain binary, not `reaper-pw`. Log out and back in
+so GNOME forgets the old entry, then start REAPER from the grid again.
+
 There is one REAPER icon. `user/helpers.nix` writes
 `~/.local/share/applications/cockos-reaper.desktop`, the same file name the
 package uses, so it replaces the packaged entry and does not add a second one.

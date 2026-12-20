@@ -28,11 +28,15 @@ in
   # file replaces the packaged one. A different key made a second icon, and the
   # name `reaper` is not an icon in the theme, so the copy showed a grey gear.
   # The icon name comes from the packaged file: `cockos-reaper`.
+  #
+  # The full path to the helper is used on purpose. The app grid does not always
+  # get ~/.local/bin on PATH, and a failed lookup makes the icon do nothing or
+  # start the plain binary, which then fails with "JACK: error creating client".
   xdg.desktopEntries.cockos-reaper = {
     name = "REAPER";
     genericName = "Digital Audio Workstation";
     comment = "Audio recording and editing";
-    exec = "reaper-pw %F";
+    exec = "${config.home.homeDirectory}/.local/bin/reaper-pw %F";
     icon = "cockos-reaper";
     categories = [ "AudioVideo" "Audio" "AudioVideoEditing" "Recorder" ];
     mimeType = [

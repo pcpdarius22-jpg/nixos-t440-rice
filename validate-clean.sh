@@ -90,6 +90,8 @@ grep -Fq 'wineWow64Packages.stable' "$ROOT/user/apps.nix" && ok 'Wine stays for 
 grep -Fq 'reaper' "$ROOT/user/apps.nix" && ok 'REAPER is installed' || bad 'REAPER'
 ! grep -Fq 'xdg.desktopEntries.reaper =' "$ROOT/user/helpers.nix" && ok 'no second REAPER entry in the app grid' || bad 'REAPER has two app grid entries'
 grep -Fq 'xdg.desktopEntries.cockos-reaper' "$ROOT/user/helpers.nix" && ok 'the REAPER icon replaces the packaged one' || bad 'REAPER icon does not replace the packaged file'
+grep -Fq 'exec = "${config.home.homeDirectory}/.local/bin/reaper-pw %F";' "$ROOT/user/helpers.nix" \
+  && ok 'the REAPER icon calls the helper by full path, so PATH does not matter' || bad 'REAPER icon depends on PATH'
 grep -Fq 'icon = "cockos-reaper"' "$ROOT/user/helpers.nix" && ok 'the REAPER icon uses the icon name of the package' || bad 'REAPER icon name is not cockos-reaper'
 grep -Fxq '    yabridge' "$ROOT/user/apps.nix" && ok 'yabridge is installed for Windows plugins' || bad 'yabridge is missing'
 grep -Fxq '    yabridgectl' "$ROOT/user/apps.nix" && ok 'yabridgectl is installed' || bad 'yabridgectl is missing'
@@ -220,7 +222,7 @@ grep -Fq 'alsa_output\\.usb-' "$ROOT/system/audio.nix" && ok 'sink rule matches 
 ! grep -Fq 'jack.enable = true;' "$ROOT/system/audio.nix" && ok 'no deprecated services.pipewire.jack option' || bad 'deprecated JACK option'
 [ "$(grep -Fc '\./system/audio\.nix' "$ROOT/flake.nix")" -eq 0 ] && ok 'flake.nix does not import audio.nix twice' || bad 'duplicate audio.nix import in flake.nix'
 grep -Fq 'writeShellScriptBin "audio-safe"' "$ROOT/system/audio.nix" && ok 'audio-safe tool is installed' || bad 'audio-safe tool'
-grep -Fq '.local/bin/reaper-pw' "$ROOT/user/helpers.nix" && ok 'reaper-pw exists and is installed' || bad 'reaper-pw is missing'
+grep -Fq '".local/bin/reaper-pw"' "$ROOT/user/helpers.nix" && ok 'reaper-pw exists and is installed' || bad 'reaper-pw is missing'
 ! grep -Fq 'nix-sync' "$ROOT/install-clean.sh" && ok 'no reference to a tool that does not exist (nix-sync)' || bad 'stale nix-sync reference'
 ! grep -Fq 'kept, on purpose' "$ROOT/docs/MANUAL-REVIEW.md" && ok 'manual review matches the JACK removal' || bad 'stale JACK note in manual review'
 grep -Fq 'pw-jack' "$ROOT/docs/MANUAL-REVIEW.md" && grep -Fq 'pw-jack' "$ROOT/system/audio.nix" && ok 'the JACK replacement is documented in both places' || bad 'pw-jack replacement not documented'
