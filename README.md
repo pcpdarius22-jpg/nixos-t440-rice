@@ -1,9 +1,8 @@
 # ThinkPad T440 — NixOS 26.11 foundation
 
-A small, recoverable system foundation for the ThinkPad T440. There is no
-desktop layer in this tree on purpose: we add the system in steps and check each
-step. The foundation boots, connects, plays audio, saves power and can always
-roll back.
+A small, recoverable system for the ThinkPad T440: a checked foundation and a
+Sway desktop layer on top. We add the system in steps and check each step. It
+boots, connects, plays audio, saves power and can always roll back.
 
 ## Target
 
@@ -23,10 +22,12 @@ roll back.
 | `system/power.nix` | TLP, thermald, deep suspend, 25% zram, optional 4 GiB disk swap file |
 | `system/thermal.nix` | fan curve copied from the shape of the macOS curve: quiet up to 60 °C, full speed above 85 °C |
 | `system/audio.nix` | PipeWire, the `pw-jack` wrapper for JACK programs, `audio-safe`, realtime limits, ESI U22 XT as default sink |
+| `system/desktop.nix` | Sway session, PolicyKit agent, window placement service, fonts, GUI apps |
+| `user/` | Home Manager: packages, theme, Sway config, helper scripts, wallpaper |
 | `system/configuration.nix` | composition point |
 
-`rice-settings.nix` holds the two knobs that are safe to change: audio buffer
-sizes and the swap file size.
+`rice-settings.nix` holds the three knobs that are safe to change: audio buffer
+sizes, the swap file size and the optional `qpwgraph` app.
 
 The download intentionally contains a failing placeholder
 `system/hardware-configuration.nix`. The installer replaces it with the real
@@ -40,7 +41,7 @@ machine configuration and runs `nix flake check` before `nixos-install`.
 | `docs/LAPTOP-STEPS.md` | Exact steps on the laptop: copy the files, rename the account, build, switch. |
 | `docs/MANUAL-REVIEW.md` | Comparison with the NixOS 26.11 manual, and the defects it found. |
 | `docs/FAN-CURVE.md` | The fan curve, checked against thinkfan 2.0.0, the start and stop temperatures, and the reason the fan is off on a cool machine. |
-| `docs/DESKTOP-NOTES.md` | The desktop layer saved from commit `1df9bb1`, the restore command, and the Noctalia decision. |
+| `docs/DESKTOP-NOTES.md` | The desktop layer, how it came back from commit `1df9bb1`, and the Noctalia decision. |
 | `docs/nixos-manual-26.11.html` | Offline copy of the complete NixOS 26.11 manual. |
 | `CHANGE-SAFETY.md` | Rescue and rollback detail. |
 | `tools/check-manual-options.sh` | Checks the listed options of this config against the 26.11 manual. |

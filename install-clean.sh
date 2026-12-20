@@ -144,7 +144,7 @@ nixos-enter --root /mnt -c 'passwd root'
 
 printf '\n[7/7] Installation complete.\n'
 printf 'Config: /etc/nixos (also available as ~/nixos-config)\n'
-printf 'First boot: text login on tty1 as eyit. No desktop layer is installed.\n'
+printf 'First boot: log in on tty1 as eyit. Sway starts after that login.\n'
 printf 'After first login, run: system-doctor   (foundation health report)\n'
 printf 'Check a change without switching: system-check\n'
 printf 'Rescue: pick an older generation in the boot menu, or log in as root on tty2.\n'

@@ -23,7 +23,6 @@ in
   home.file.".local/bin/rice-fetch" = { source = ./scripts/rice-fetch; executable = true; };
   home.file.".local/bin/rice-yazi" = { source = ./scripts/rice-yazi; executable = true; };
   home.file.".local/bin/audio-lowlatency" = { source = ./scripts/audio-lowlatency; executable = true; };
-  home.file.".local/bin/audio-safe" = { source = ./scripts/audio-safe; executable = true; };
   home.file.".local/bin/audio-normal" = { source = ./scripts/audio-normal; executable = true; };
   home.file.".local/bin/reaper-pw" = { source = ./scripts/reaper-pw; executable = true; };
   home.file.".local/bin/rice-doctor" = { source = ./scripts/rice-doctor; executable = true; };

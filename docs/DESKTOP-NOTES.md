@@ -1,24 +1,18 @@
-# Desktop layer, saved for later
+# Desktop layer
 
 The Sway desktop, the dotfiles and the extra applications left this tree on
-2026-12-20. They are still in Git:
+2026-12-20 and came back the same day. Git has both states:
 
 | What | Where |
 |---|---|
-| Sway and session services | `system/desktop.nix` at commit `1df9bb1` |
-| Home Manager config, theme, scripts, wallpaper | `user/` at commit `1df9bb1` |
+| Sway and session services | `system/desktop.nix` |
+| Home Manager config, theme, scripts, wallpaper | `user/` |
+| The foundation-only state, for reference | commit `b40e9b5` |
 
-Restore command:
-
-```bash
-cd /etc/nixos
-git checkout 1df9bb1 -- user system/desktop.nix
-```
-
-That brings the files back but not the wiring. `flake.nix` must add the
-Home Manager input and module again, and `system/configuration.nix` must import
-`./desktop.nix`, before `system-check` makes sense. Compare with commit
-`1df9bb1` when we do that step.
+`flake.nix` adds the Home Manager input and module, and
+`system/configuration.nix` imports `./desktop.nix`. `validate-clean.sh` checks
+both. To go back to a text-only machine, delete the `./desktop.nix` line in
+`system/configuration.nix`.
 
 ## Screen layout that was in use
 

@@ -1,9 +1,10 @@
-# Composition point for the foundation. There is no desktop layer yet.
+# Composition point. The foundation works without the desktop layer.
 #
 #   foundation.nix  boot, firmware, microcode, network, locale, users, storage
 #   power.nix       TLP, thermald, zram and the optional swap file
 #   thermal.nix     the fan curve
 #   audio.nix       PipeWire, JACK compatibility and realtime limits
+#   desktop.nix     Sway, the session services and the GUI apps
 { ... }:
 
 {
@@ -13,5 +14,6 @@
     ./power.nix
     ./thermal.nix
     ./audio.nix
+    ./desktop.nix
   ];
 }

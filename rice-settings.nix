@@ -9,6 +9,11 @@
     safeQuantum = 1024;
   };
 
+  # Extra apps that are not needed every day.
+  optionalApps = {
+    qpwgraph = false;
+  };
+
   # Small disk swap file, used only after zram is full.
   swap = {
     enable = true;

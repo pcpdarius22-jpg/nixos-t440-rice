@@ -1,7 +1,7 @@
-# Optional desktop layer: Sway session, session helper services and GUI apps.
-# It is imported only when `desktop.enable = true` in ../rice-settings.nix.
-# The foundation in ./foundation.nix, ./power.nix and ./audio.nix works without
-# this file; with `desktop.enable = false` the machine boots to a text login.
+# Desktop layer: Sway session, session helper services and GUI apps.
+# ./configuration.nix imports this file. The foundation in ./foundation.nix,
+# ./power.nix and ./audio.nix works without it: drop the import to boot to a
+# text login.
 { config, lib, pkgs, ... }:
 
 {

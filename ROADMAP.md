@@ -12,6 +12,7 @@ Nothing here is started before the step above it passes.
 | 3 | Strip the tree to the foundation: desktop layer and extra apps saved at `1df9bb1` | 2026-12-20 | `commit b40e9b5` |
 | 4 | Optimizations: Mac-style fan curve, `noatime` on `/`, batched writeback, TRIM kept | 2026-12-20 | `validate-clean.sh` |
 | 5 | Laptop optimizations: deep suspend pinned, Wi-Fi power saving off in both TLP and NetworkManager, SSD health warnings | 2026-12-20 | `validate-clean.sh`, eval exit 0 |
+| 6 | Bring the Sway desktop layer back from `1df9bb1`: Home Manager input, `desktop.nix` import, theme and scripts | 2026-12-20 | `validate-clean.sh`, eval exit 0 |
 
 ## Optimizations taken from other systems
 
@@ -82,14 +83,14 @@ kernel default (it is on since 6.2). TRIM then still runs weekly through
 **Check before the change:** `lsblk --discard` shows the SSD supports discard;
 `btrfs check` runs clean on a test install.
 
-### 6. Protect the home folder
+### 5. Protect the home folder
 
 Add snapshots or a backup for `/home/eyit`. A backup is the one thing no
 rollback covers.
 
 **Check:** restore one file from the backup and compare it.
 
-### 7. Optional, later
+### 6. Optional, later
 
 | Step | Why it is not now |
 |---|---|

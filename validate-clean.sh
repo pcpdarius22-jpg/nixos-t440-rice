@@ -11,7 +11,7 @@ info(){ printf 'INFO %s\n' "$1"; }
 printf 'Foundation pre-install static/regression validation\n\n'
 
 printf 'Shell syntax\n'
-for f in "$ROOT/install-clean.sh" "$ROOT/validate-clean.sh" "$ROOT/system/scripts/"* "$ROOT/tools/"*.sh; do
+for f in "$ROOT/install-clean.sh" "$ROOT/validate-clean.sh" "$ROOT/system/scripts/"* "$ROOT/user/scripts/"* "$ROOT/tools/"*.sh; do
   if bash -n "$f"; then ok "bash: ${f#$ROOT/}"; else bad "bash: ${f#$ROOT/}"; fi
 done
 
@@ -21,13 +21,26 @@ grep -Fq '"ref": "nixos-26.11"' "$ROOT/flake.lock" && ok 'flake.lock pins nixpkg
 ! grep -Fq 'nixos-26.05' "$ROOT/flake.lock" && ok 'no 26.05 input left in flake.lock' || bad 'stale 26.05 input'
 grep -Fq 'system.stateVersion = "26.05"' "$ROOT/system/foundation.nix" && ok 'system stateVersion stays 26.05' || bad 'system stateVersion'
 grep -Fq 'users.users.eyit' "$ROOT/system/foundation.nix" && ok 'system account is eyit' || bad 'system account name'
-! grep -rFq 'sloth' "$ROOT/system" "$ROOT/flake.nix" "$ROOT/install-clean.sh" && ok 'no old account name left' || bad 'stale old account name'
+! grep -rFq 'sloth' "$ROOT/system" "$ROOT/user" "$ROOT/flake.nix" "$ROOT/install-clean.sh" && ok 'no old account name left' || bad 'stale old account name'
 
-printf '\nFoundation only, no desktop layer\n'
-[ ! -e "$ROOT/system/desktop.nix" ] && ok 'no desktop module' || bad 'desktop module still present'
-[ ! -e "$ROOT/user" ] && ok 'no user dotfile tree' || bad 'user tree still present'
-! grep -Fq 'home-manager' "$ROOT/flake.nix" && ok 'no Home Manager input' || bad 'Home Manager still wired in'
-! grep -Fq 'home-manager' "$ROOT/flake.lock" && ok 'no Home Manager lock entry' || bad 'Home Manager in lock'
+printf '\nFoundation and desktop layer\n'
+[ -s "$ROOT/system/desktop.nix" ] && ok 'desktop module present' || bad 'desktop module'
+[ -s "$ROOT/user/home.nix" ] && ok 'user dotfile tree present' || bad 'user tree'
+grep -Fq 'github:nix-community/home-manager/release-26.11' "$ROOT/flake.nix" && ok 'Home Manager input is release-26.11' || bad 'Home Manager input'
+grep -Fq 'home-manager.nixosModules.home-manager' "$ROOT/flake.nix" && ok 'Home Manager module is wired in' || bad 'Home Manager module'
+grep -Fq 'home-manager.users.eyit = import ./user/home.nix' "$ROOT/flake.nix" && ok 'Home Manager user is eyit' || bad 'Home Manager user'
+grep -Fq '"ref": "release-26.11"' "$ROOT/flake.lock" && ok 'flake.lock pins home-manager 26.11' || bad 'flake.lock home-manager ref'
+grep -Fq 'home.username = "eyit"' "$ROOT/user/home.nix" \
+  && grep -Fq 'home.stateVersion = "26.05"' "$ROOT/user/home.nix" \
+  && ok 'home-manager account is eyit and keeps stateVersion 26.05' || bad 'home-manager account'
+grep -Fq './desktop.nix' "$ROOT/system/configuration.nix" && ok 'configuration imports the desktop module' || bad 'desktop import'
+# A script with the same name in both trees hides the other one in PATH.
+if comm -12 <(printf '%s\n' "$ROOT"/user/scripts/* | xargs -n1 basename | sort) \
+            <(printf '%s\n' "$ROOT"/system/scripts/* | xargs -n1 basename | sort) | grep -q .; then
+  bad 'a script name exists in both system/scripts and user/scripts'
+else
+  ok 'no script name is installed twice'
+fi
 if grep -Eq 'programs\.sway|waybar|qutebrowser|foot|flatpak|getty|swaylock' \
      "$ROOT/system/foundation.nix" "$ROOT/system/power.nix" "$ROOT/system/audio.nix"; then
   bad 'desktop packages leaked into the foundation'
@@ -39,6 +52,11 @@ grep -Fq './foundation.nix' "$ROOT/system/configuration.nix" \
   && grep -Fq './thermal.nix' "$ROOT/system/configuration.nix" \
   && grep -Fq './audio.nix' "$ROOT/system/configuration.nix" \
   && ok 'configuration imports foundation, power, thermal and audio' || bad 'configuration imports'
+grep -Fq 'services.getty.autologinOnce = true;' "$ROOT/system/desktop.nix" && ok 'tty autologin runs once per boot' || bad 'autologinOnce'
+grep -Fq 'output DP-1 position 0 0 mode 1920x1080@75Hz' "$ROOT/user/sway/config" \
+  && grep -Fq 'output eDP-1 position 1920 0' "$ROOT/user/sway/config" \
+  && ok 'AOC is the main screen, the laptop panel is second' || bad 'screen layout'
+grep -Fq 'brightnessctl -d intel_backlight set 25%' "$ROOT/user/sway/config" && ok 'laptop panel starts at low brightness' || bad 'panel brightness'
 for mod in foundation power thermal audio; do
   [ -s "$ROOT/system/$mod.nix" ] && ok "module present: system/$mod.nix" || bad "missing module: system/$mod.nix"
 done
