@@ -59,9 +59,18 @@
   # Firmware updates (BIOS/SSD) from the vendor when they exist.
   services.fwupd.enable = true;
 
+  # smartd reads the SMART data of the SSD and writes a warning to the journal
+  # before the disk fails. A warning also shows on the text console (`wall`).
+  # No mail agent is installed, so read the warnings with `journalctl -t smartd`.
+  services.smartd.enable = true;
+
   # ── Network ────────────────────────────────────────────────────────────────
   networking.hostName = "thinkpad";
   networking.networkmanager.enable = true;
+  # Wi-Fi power saving is off. ./power.nix sets the same value for TLP: the
+  # Intel 7260 in the T440 drops links when power saving is on, and two programs
+  # that set different values make the card switch state at random.
+  networking.networkmanager.wifi.powersave = false;
   networking.firewall.enable = true;
 
   # ── Locale and time ────────────────────────────────────────────────────────

@@ -70,8 +70,10 @@ hardware.graphics.extraPackages
 environment.variables
 environment.systemPackages
 services.fwupd.enable
+services.smartd.enable
 networking.hostName
 networking.networkmanager.enable
+networking.networkmanager.wifi.powersave
 networking.firewall.enable
 time.timeZone
 i18n.defaultLocale

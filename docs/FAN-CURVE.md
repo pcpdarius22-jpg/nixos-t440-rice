@@ -42,18 +42,24 @@ sensors:
     indices: [1]
 ```
 
-## Why the fan stops below 55 °C
+## Why the fan stops when the machine is cool
 
-The fan fully stops below 55 °C, as the T440 firmware does when the machine is
-cool. macOS keeps its fan at the slowest speed instead, but that speed is about
-1130 rpm and silent. The first running step of the T440 fan is much louder, so an
-always-on fan would be a downgrade in noise.
+The fan is off while the machine is cool, as the T440 firmware does. macOS keeps
+its fan at the slowest speed instead, but that speed is about 1130 rpm and
+silent. The first running step of the T440 fan is much louder, so an always-on
+fan would be a downgrade in noise.
 
-The first step starts at 55 °C, which is 5 °C earlier than the macOS step at
-60 °C, to keep margin for a fan that cannot run slowly.
+thinkfan 2.0.0 steps a level **up** at that level's upper limit and **down** at
+its lower limit. The first running step is `[1, 50, 62]`, so the fan starts at
+55 °C (the upper limit of step 0) and stops again below 50 °C (the lower limit of
+step 1). The 5 °C gap is the hysteresis.
 
-If you want the Mac behaviour anyway, change the first line of `levels` to
-`[ 1 0 55 ]`. The fan then never stops.
+55 °C is 5 °C earlier than the macOS step at 60 °C, to keep margin for a fan that
+cannot run slowly. The same rule sets the other steps: the fan goes up at 62, 66,
+70, 73, 77, 81 and 86 °C, and comes down at 58, 63, 66, 69, 72, 76 and 85 °C.
+
+If you want the Mac behaviour anyway, change the first running step to
+`[ 1 0 62 ]`. The fan then never stops, and it stays at step 1 until 62 °C.
 
 ## What was not tested
 

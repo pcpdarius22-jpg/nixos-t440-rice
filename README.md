@@ -19,8 +19,8 @@ roll back.
 
 | Module | Responsibility |
 |---|---|
-| `system/foundation.nix` | boot loader (10 entries), microcode, firmware, Bluetooth, graphics, network, locale, console font, users, journal cap, `noatime`, fstrim, generation trimming, `system-doctor` and `system-check` |
-| `system/power.nix` | TLP, thermald, 25% zram, optional 4 GiB disk swap file |
+| `system/foundation.nix` | boot loader (10 entries), microcode, firmware, Bluetooth, graphics, network, locale, console font, users, journal cap, `noatime`, fstrim, SSD health warnings, generation trimming, `system-doctor` and `system-check` |
+| `system/power.nix` | TLP, thermald, deep suspend, 25% zram, optional 4 GiB disk swap file |
 | `system/thermal.nix` | fan curve copied from the shape of the macOS curve: quiet up to 60 °C, full speed above 85 °C |
 | `system/audio.nix` | PipeWire, JACK compatibility, realtime limits, ESI U22 XT as default sink |
 | `system/configuration.nix` | composition point |
@@ -39,11 +39,11 @@ machine configuration and runs `nix flake check` before `nixos-install`.
 | `ROADMAP.md` | What is done and the next steps, in order. |
 | `docs/LAPTOP-STEPS.md` | Exact steps on the laptop: copy the files, rename the account, build, switch. |
 | `docs/MANUAL-REVIEW.md` | Comparison with the NixOS 26.11 manual, and the defects it found. |
-| `docs/FAN-CURVE.md` | The fan curve, checked against thinkfan 2.0.0, and the reason the fan stops below 55 °C. |
-| `docs/DESKTOP-NOTES.md` | The desktop layer saved from commit `1df9bb1`, with the restore command. |
+| `docs/FAN-CURVE.md` | The fan curve, checked against thinkfan 2.0.0, the start and stop temperatures, and the reason the fan is off on a cool machine. |
+| `docs/DESKTOP-NOTES.md` | The desktop layer saved from commit `1df9bb1`, the restore command, and the Noctalia decision. |
 | `docs/nixos-manual-26.11.html` | Offline copy of the complete NixOS 26.11 manual. |
 | `CHANGE-SAFETY.md` | Rescue and rollback detail. |
-| `tools/check-manual-options.sh` | Checks every option of this config against the 26.11 manual. |
+| `tools/check-manual-options.sh` | Checks the listed options of this config against the 26.11 manual. |
 
 ## Daily use
 

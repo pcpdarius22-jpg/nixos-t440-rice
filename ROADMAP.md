@@ -11,17 +11,21 @@ Nothing here is started before the step above it passes.
 | 2 | Add the desk hardware: AOC main screen, panel second, ESI U22 XT as default sink | 2026-12-19 | `commit 1df9bb1` |
 | 3 | Strip the tree to the foundation: desktop layer and extra apps saved at `1df9bb1` | 2026-12-20 | `commit b40e9b5` |
 | 4 | Optimizations: Mac-style fan curve, `noatime` on `/`, batched writeback, TRIM kept | 2026-12-20 | `validate-clean.sh` |
+| 5 | Laptop optimizations: deep suspend pinned, Wi-Fi power saving off in both TLP and NetworkManager, SSD health warnings | 2026-12-20 | `validate-clean.sh`, eval exit 0 |
 
 ## Optimizations taken from other systems
 
 | Change | Where it comes from | File |
 |---|---|---|
 | Fan stays quiet up to about 60 °C, then steps up; full speed above 85 °C | measured macOS firmware fan curve | `system/thermal.nix` |
-| Fan fully stops below 55 °C instead of idling slowly | macOS idle fan is 1130 rpm and silent; the T440 first step is loud, so off is closer in noise | `system/thermal.nix` |
+| Fan fully off on a cool machine (on at 55 °C, off below 50 °C) instead of idling slowly | macOS idle fan is 1130 rpm and silent; the T440 first step is loud, so off is closer in noise | `system/thermal.nix` |
 | `noatime` on `/` | macOS and FreeBSD default (fewer small writes) | `system/foundation.nix` |
 | Writeback every 15 s instead of 5 s | Windows and macOS laptop power policy | `system/foundation.nix` |
 | Hardware watchdog timer off | standard laptop power tuneable | `system/foundation.nix` |
 | Weekly `fstrim` instead of `discard` mount option | SSD guidance on Linux and Windows | `system/foundation.nix` |
+| Suspend set to `deep` (S3), not `s2idle` | Windows and macOS both power the machine down when the lid closes | `system/power.nix` |
+| Wi-Fi power saving off in both TLP and NetworkManager (one value, stable link) | the NetworkManager + TLP conflict that causes dropped links, and the Intel 7260 that drops links with power saving on | `system/foundation.nix`, `system/power.nix` |
+| SSD SMART warnings from `smartd` | the disk-failure warning every other OS ships by default | `system/foundation.nix` |
 
 ## Next steps, in order
 
@@ -75,6 +79,11 @@ kernel default (it is on since 6.2). TRIM then still runs weekly through
 
 Restore from `docs/DESKTOP-NOTES.md`, then re-check the screen layout and the
 panel brightness in `system-doctor`.
+
+Which shell: Noctalia 5 is in NixOS 26.11 as `programs.noctalia.enable` and it is
+a good fit here (about 50 MB of RAM, no Qt or GTK, OpenGL ES). It is a shell on
+top of a Wayland compositor, not a compositor itself, so a compositor must be
+chosen first. Notes and the decision: `docs/DESKTOP-NOTES.md`.
 
 **Check:** AOC at 0,0 in 1920x1080@75, panel at x=1920, brightness 25 %.
 

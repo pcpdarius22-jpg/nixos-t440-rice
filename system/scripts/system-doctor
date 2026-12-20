@@ -175,7 +175,7 @@ done
 [ "$has_panel" -eq 1 ] && ok "laptop panel (eDP) is connected" \
   || warn "laptop panel (eDP) is not connected"
 [ -n "$ext_name" ] && ok "external screen on $ext_name" \
-  || fail "no external screen connected (the AOC needs DP-1 or HDMI-A-1)"
+  || warn "no external screen connected (the AOC needs DP-1 or HDMI-A-1); normal away from the desk"
 
 # Brightness works without a graphical session.
 bl="$(ls -d /sys/class/backlight/* 2>/dev/null | head -n1)"

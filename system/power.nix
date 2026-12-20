@@ -7,6 +7,12 @@ let
   settings = import ../rice-settings.nix;
 in
 {
+  # Haswell has no modern standby (S0ix). "deep" is ACPI S3: the machine really
+  # powers down and holds the session in RAM. A kernel that picks "s2idle"
+  # instead keeps most of the chipset awake and drains the battery overnight,
+  # so the sleep state is pinned here.
+  boot.kernelParams = [ "mem_sleep_default=deep" ];
+
   # TLP is the single owner of CPU, disk and battery power settings.
   services.tlp = {
     enable = true;
@@ -17,6 +23,13 @@ in
       CPU_SCALING_GOVERNOR_ON_BAT = "schedutil";
       CPU_ENERGY_PERF_POLICY_ON_AC = "balance_performance";
       CPU_ENERGY_PERF_POLICY_ON_BAT = "balance_power";
+      # Wi-Fi power saving stays off on AC and on battery. The Intel 7260 card
+      # in the T440 slows down and drops links when power saving is on. TLP's
+      # own defaults are off on AC and on on battery, so the battery value is
+      # written out here to keep one value. NetworkManager sets the same in
+      # ./foundation.nix, so the two programs agree and the card stays stable.
+      WIFI_PWR_ON_AC = "off";
+      WIFI_PWR_ON_BAT = "off";
       # T440 has an internal and an external battery.
       START_CHARGE_THRESH_BAT0 = 40;
       STOP_CHARGE_THRESH_BAT0 = 80;

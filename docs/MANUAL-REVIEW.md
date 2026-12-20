@@ -18,20 +18,11 @@ bash tools/check-manual-options.sh
 
 ## Result of the option check
 
-All 60 options used by the config exist in the 26.11 manual. Exit code 0.
+All 62 options in the checker list exist in the 26.11 manual. Exit code 0.
 
-After the desktop layer left the tree on 2026-12-20, the checker dropped from 67
-to 55 options: the Sway, portal, Flatpak, font and getty options went with it.
-The fan curve and the `noatime` mount option added five more on the same day
-(`services.thinkfan.*` and `fileSystems._name_.options`), for 60 in total.
-
-Two options are named differently in the manual than in the config, and the
-check uses the manual name:
-
-- The user options are documented as `users.users._name_.*`; the config sets
-  `users.users.eyit.*`.
-- The journal cap is set through `services.journald.settings.Journal`, which the
-  manual lists as `services.journald.settings.Journal`.
+One option name differs between the manual and the config, and the check uses
+the manual name: the user options are documented as `users.users._name_.*`, and
+the config sets `users.users.eyit.*`.
 
 `nixpkgs.config.allowUnfree` is a nixpkgs option. It is in the nixpkgs manual,
 not in the NixOS option list, so the script does not check it.
@@ -97,6 +88,8 @@ If a later release removes it, the replacement is `pipewire.jack` plus a
 | `services.pipewire.wireplumber.configPackages` | WirePlumber configuration ships as packages that provide `.conf` files. There is no `extraConfig` for WirePlumber in 26.11. | ESI U22 XT default-sink rule added as `51-esi-u22xt-default.conf` |
 | Manual release policy | 26.05 support ends 2026-12-31. | Inputs moved to 26.11 on 2026-12-19. |
 | `services.thinkfan` | The module writes `fan_control=1` into the `thinkpad_acpi` module options itself. `levels` are `[level low high]`, level 0-7 or `"level full-speed"`. | `system/thermal.nix` |
+| `services.smartd.enable` | Disk monitoring is on by default (`DEVICESCAN -a`). Mail is off without an MTA; `wall` is on by default. | `true`; warnings go to the journal and to the text console |
+| `networking.networkmanager.wifi.powersave` | `true` writes 3 and `false` writes 2 into `[connection]` of `NetworkManager.conf`, applied at each connect. | `false`, the same value TLP sets |
 | `fileSystems.<name>.options` | Mount option list, merged with the generated hardware config. | `lib.mkAfter [ "noatime" ]` |
 
 ## What this check cannot prove

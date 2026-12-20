@@ -12,11 +12,14 @@
 # up to 70 °C, and full speed only far above it. The hysteresis (LOW below HIGH)
 # stops the fan from cycling on and off.
 #
-# Below 55 °C the fan is fully stopped. macOS keeps its fan at the slowest speed
-# instead, but that speed is about 1130 rpm and silent. The first running step of
-# the T440 fan is far louder, so an always-on fan would be a downgrade. The
-# firmware also stops this fan when the machine is cool, so stopping is inside
-# its own behaviour. 55 °C is 5 °C earlier than the Mac step at 60 °C, as margin.
+# The fan is fully stopped below 55 °C. thinkfan steps a level up at its upper
+# limit and down at its lower limit, so step 1 `[ 1 50 62 ]` starts the fan at
+# 55 °C (upper limit of step 0) and stops it again below 50 °C. The 5 °C gap is
+# the hysteresis. macOS keeps its fan at the slowest speed instead, but that
+# speed is about 1130 rpm and silent. The first running step of the T440 fan is
+# far louder, so an always-on fan would be a downgrade. The firmware also stops
+# this fan when the machine is cool, so stopping is inside its own behaviour.
+# 55 °C is 5 °C earlier than the Mac step at 60 °C, as margin.
 #
 # If thinkfan fails, the fan stays in firmware automatic mode. That is the safe
 # default, not a brick.
