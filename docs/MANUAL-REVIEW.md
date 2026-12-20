@@ -18,10 +18,12 @@ bash tools/check-manual-options.sh
 
 ## Result of the option check
 
-All 55 options used by the config exist in the 26.11 manual. Exit code 0.
+All 60 options used by the config exist in the 26.11 manual. Exit code 0.
 
 After the desktop layer left the tree on 2026-12-20, the checker dropped from 67
 to 55 options: the Sway, portal, Flatpak, font and getty options went with it.
+The fan curve and the `noatime` mount option added five more on the same day
+(`services.thinkfan.*` and `fileSystems._name_.options`), for 60 in total.
 
 Two options are named differently in the manual than in the config, and the
 check uses the manual name:
@@ -94,6 +96,8 @@ If a later release removes it, the replacement is `pipewire.jack` plus a
 | Console font name | Must exist in `console.packages`. | `terminus_font` added |
 | `services.pipewire.wireplumber.configPackages` | WirePlumber configuration ships as packages that provide `.conf` files. There is no `extraConfig` for WirePlumber in 26.11. | ESI U22 XT default-sink rule added as `51-esi-u22xt-default.conf` |
 | Manual release policy | 26.05 support ends 2026-12-31. | Inputs moved to 26.11 on 2026-12-19. |
+| `services.thinkfan` | The module writes `fan_control=1` into the `thinkpad_acpi` module options itself. `levels` are `[level low high]`, level 0-7 or `"level full-speed"`. | `system/thermal.nix` |
+| `fileSystems.<name>.options` | Mount option list, merged with the generated hardware config. | `lib.mkAfter [ "noatime" ]` |
 
 ## What this check cannot prove
 

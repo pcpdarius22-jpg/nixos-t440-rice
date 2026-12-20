@@ -129,6 +129,17 @@ That is normal without a desktop.
 `FAIL` on zram, swap or a unit means the switch did not finish. Run it again and
 read the output.
 
+The `== Fan ==` section shows the fan level, the fan speed and whether `thinkfan`
+is active. The fan curve copies the macOS shape: quiet up to about 60 °C, full
+speed above 85 °C. Watch it once on the laptop:
+
+```bash
+watch -n2 'sensors | grep -E "Package|Core"; cat /proc/acpi/ibm/fan'
+```
+
+If the fan stays off above 62 °C, or the machine gets hot, roll back and read
+`CHANGE-SAFETY.md` ("If the fan curve misbehaves").
+
 ---
 
 ## Step 6 — Keep the account tidy
@@ -149,5 +160,6 @@ cd /etc/nixos && git add -A && git -c user.name=eyit -c user.email=eyit@thinkpad
 | New generation boots badly | Boot menu → older generation. |
 | System hangs | `Alt+SysRq+R E I S U B`. |
 | No sound | Plug the ESI U22 XT, then `wpctl status` and `wpctl set-default <id>`. |
+| Fan too loud or too quiet | Change `levels` in `system/thermal.nix`, or delete the `./thermal.nix` import. |
 
 Full detail: `CHANGE-SAFETY.md`. The removed desktop is in `docs/DESKTOP-NOTES.md`.

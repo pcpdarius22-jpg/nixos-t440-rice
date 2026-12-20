@@ -107,6 +107,27 @@ if [ "$max_temp" -gt 0 ]; then
   fi
 fi
 
+section "Fan"
+if [ -r /proc/acpi/ibm/fan ]; then
+  fan_status="$(awk '/^status:/{print $2}' /proc/acpi/ibm/fan 2>/dev/null)"
+  fan_level="$(awk '/^level:/{print $2}' /proc/acpi/ibm/fan 2>/dev/null)"
+  fan_speed="$(awk '/^speed:/{print $2}' /proc/acpi/ibm/fan 2>/dev/null)"
+  info "fan level ${fan_level:-?} (${fan_status:-unknown}), ${fan_speed:-?} rpm"
+  if [ "$max_temp" -gt 0 ] && [ "$fan_level" = "0" ] && [ $((max_temp / 1000)) -ge 62 ]; then
+    fail "fan is off at $((max_temp / 1000))°C; the curve should have started it below 60°C"
+  elif [ "$fan_level" = "auto" ]; then
+    warn "fan is in firmware automatic mode, not on the configured curve"
+  else
+    ok "fan is on the configured curve"
+  fi
+  if have systemctl; then
+    systemctl is-active --quiet thinkfan && ok "thinkfan active" \
+      || warn "thinkfan is not active; the fan falls back to firmware control"
+  fi
+else
+  info "no ThinkPad fan interface; fan curve not checked"
+fi
+
 section "CPU and kernel"
 mc=$(awk -F: '/^microcode/{gsub(/ /,"",$2); print $2; exit}' /proc/cpuinfo)
 [ -n "$mc" ] && ok "CPU microcode revision $mc" || warn "microcode revision not reported"

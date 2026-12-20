@@ -2,7 +2,7 @@
 # No window manager, no desktop packages, no session scripts live here.
 # Power tuning is in ./power.nix, audio in ./audio.nix. Both are pulled in by
 # ./configuration.nix.
-{ pkgs, ... }:
+{ lib, pkgs, ... }:
 
 {
   # ── Boot ───────────────────────────────────────────────────────────────────
@@ -27,6 +27,14 @@
     "vm.swappiness" = 100;
     # Small swap reads; better for zram and for laptop SSDs.
     "vm.page-cluster" = 0;
+    # Write back dirty pages in fewer, larger batches (15 s) instead of every
+    # 5 s. This is the laptop tuning Windows and macOS also do: fewer wakeups,
+    # longer SSD idle time, same data safety on a clean shutdown.
+    "vm.dirty_writeback_centisecs" = 1500;
+    "vm.dirty_expire_centisecs" = 3000;
+    # The hardware performance counter watchdog is not used by anything here and
+    # keeps a CPU awake. It is a standard laptop power tuneable.
+    "kernel.nmi_watchdog" = 0;
   };
 
   # ── Hardware ───────────────────────────────────────────────────────────────
@@ -88,8 +96,12 @@
   security.polkit.enable = true;
 
   # ── Storage ────────────────────────────────────────────────────────────────
-  # Weekly TRIM keeps the SSD write performance predictable.
+  # Weekly TRIM keeps the SSD write performance predictable. fstrim is used
+  # instead of the "discard" mount option: batching is faster on SATA SSDs.
   services.fstrim.enable = true;
+  # Do not write a file access time on every read. This is the default on macOS
+  # and FreeBSD with soft updates, and it removes a large share of small writes.
+  fileSystems."/".options = lib.mkAfter [ "noatime" ];
   # On-demand mount of USB media through udisksctl; no automounter daemon.
   services.udisks2.enable = true;
 

@@ -36,9 +36,10 @@ else
 fi
 grep -Fq './foundation.nix' "$ROOT/system/configuration.nix" \
   && grep -Fq './power.nix' "$ROOT/system/configuration.nix" \
+  && grep -Fq './thermal.nix' "$ROOT/system/configuration.nix" \
   && grep -Fq './audio.nix' "$ROOT/system/configuration.nix" \
-  && ok 'configuration imports foundation, power and audio' || bad 'configuration imports'
-for mod in foundation power audio; do
+  && ok 'configuration imports foundation, power, thermal and audio' || bad 'configuration imports'
+for mod in foundation power thermal audio; do
   [ -s "$ROOT/system/$mod.nix" ] && ok "module present: system/$mod.nix" || bad "missing module: system/$mod.nix"
 done
 
@@ -68,6 +69,9 @@ printf '\nStorage, memory and power\n'
 grep -Fq 'SystemMaxUse = "500M"' "$ROOT/system/foundation.nix" && ok 'journal size capped' || bad 'journal cap'
 grep -Fq 'services.journald.settings.Journal' "$ROOT/system/foundation.nix" && ok 'journal cap uses the 26.11 typed settings' || bad 'journal cap option'
 grep -Fq 'services.fstrim.enable = true;' "$ROOT/system/foundation.nix" && ok 'weekly TRIM enabled' || bad 'fstrim'
+grep -Fq 'fileSystems."/".options = lib.mkAfter [ "noatime" ];' "$ROOT/system/foundation.nix" && ok 'noatime on the root filesystem' || bad 'noatime'
+grep -Fq '"vm.dirty_writeback_centisecs" = 1500;' "$ROOT/system/foundation.nix" && ok 'batched writeback (15 s)' || bad 'writeback tuning'
+grep -Fq '"kernel.nmi_watchdog" = 0;' "$ROOT/system/foundation.nix" && ok 'hardware watchdog timer off' || bad 'nmi watchdog'
 grep -Fq 'settings.swap.enable' "$ROOT/system/power.nix" \
   && grep -Fq 'sizeMiB = 4096;' "$ROOT/rice-settings.nix" \
   && ok 'disk swap safety net configured' || bad 'swap file'
@@ -80,6 +84,29 @@ grep -Fq 'STOP_CHARGE_THRESH_BAT0 = 80;' "$ROOT/system/power.nix" \
   && grep -Fq 'STOP_CHARGE_THRESH_BAT1 = 80;' "$ROOT/system/power.nix" \
   && ok 'both batteries stop charging at 80%' || bad 'charge threshold'
 grep -Fq 'services.thermald.enable = true;' "$ROOT/system/power.nix" && ok 'thermald enabled' || bad 'thermald'
+
+printf '\nFan curve\n'
+grep -Fq 'services.thinkfan = {' "$ROOT/system/thermal.nix" && grep -Fq 'enable = true;' "$ROOT/system/thermal.nix" && ok 'thinkfan enabled' || bad 'thinkfan'
+grep -Fq 'query = "/sys/class/hwmon";' "$ROOT/system/thermal.nix" && ok 'fan curve reads the coretemp sensors' || bad 'fan curve sensors'
+grep -Fq 'name = "coretemp";' "$ROOT/system/thermal.nix" && ok 'sensor name is coretemp' || bad 'sensor name'
+grep -Fq 'indices = [ 1 ];' "$ROOT/system/thermal.nix" && ok 'sensor index 1 (package temp) is set; thinkfan 2.0 needs it' || bad 'sensor indices'
+grep -Fq 'query = "/proc/acpi/ibm/fan";' "$ROOT/system/thermal.nix" && ok 'fan curve uses the ThinkPad fan interface' || bad 'fan interface'
+grep -Fq '[ 1 50 62 ]' "$ROOT/system/thermal.nix" && ok 'fan starts its first step at 50-62°C (Mac shape)' || bad 'fan first step'
+grep -Fq '[ "level full-speed" 85 32767 ]' "$ROOT/system/thermal.nix" && ok 'fan reaches full speed above 85°C' || bad 'fan full speed'
+! grep -Eq '^\s*\[[[:space:]]*[0-9]+[[:space:]]+[0-9]+[[:space:]]*\]' "$ROOT/system/thermal.nix" && ok 'no fan step is missing a limit' || bad 'fan step limits'
+# thinkfan 2.0 rejects a step whose lower limit is above the previous step's
+# upper limit, so every consecutive pair must overlap or touch.
+awk '/^\s*\[[[:space:]]*("level full-speed"|[0-9]+)[[:space:]]+[0-9]+[[:space:]]+[0-9]+[[:space:]]*\]/ {gsub(/[\[\]",]/,""); n=split($0,a,/ +/); print a[2], a[3]}' \
+  "$ROOT/system/thermal.nix" | { prev=""; okpair=1; while read -r low high; do
+      if [ -n "$prev" ] && [ "$prev" -lt "$low" ]; then okpair=0; fi
+      prev="$high"; done
+    [ "$okpair" -eq 1 ]; } \
+  && ok 'every fan step overlaps the one above it (thinkfan 2.0 rule)' || bad 'fan step overlap'
+! grep -Eq '^\s*\[[[:space:]]*[0-9]+[[:space:]]+[0-9]+[[:space:]]*\]' "$ROOT/system/thermal.nix" && ok 'every fan step has a lower and an upper bound' || bad 'fan step shape'
+
+grep -Fq 'section "Fan"' "$ROOT/system/scripts/system-doctor" && ok 'doctor reports the fan' || bad 'doctor fan section'
+doctor_fan="$(bash "$ROOT/system/scripts/system-doctor" 2>&1 || true)"
+printf '%s' "$doctor_fan" | grep -Fq '== Fan ==' && ok 'doctor runs and prints the fan section' || bad 'doctor fan output'
 ! grep -Fq 'libvdpau-va-gl' "$ROOT/system/foundation.nix" && ok 'unused VDPAU bridge absent' || bad 'unused VDPAU bridge'
 
 printf '\nConsole\n'
@@ -107,6 +134,10 @@ printf '%s' "$doctor_out" | grep -Fq '== Displays ==' && ok 'doctor runs and pri
 printf '%s' "$doctor_out" | grep -Fq '== Default audio sink ==' && ok 'doctor runs and prints the sink section' || bad 'doctor sink section'
 
 printf '\nDocs and manual\n'
+[ -s "$ROOT/ROADMAP.md" ] && ok 'roadmap present' || bad 'roadmap'
+grep -Fq 'system/thermal.nix' "$ROOT/ROADMAP.md" && ok 'roadmap lists the fan curve' || bad 'roadmap fan entry'
+[ -s "$ROOT/docs/FAN-CURVE.md" ] && ok 'fan curve check record present' || bad 'fan curve record'
+grep -Fq 'thinkfan 2.0.0' "$ROOT/docs/FAN-CURVE.md" && ok 'fan curve record names the thinkfan version' || bad 'fan curve version'
 [ -s "$ROOT/docs/LAPTOP-STEPS.md" ] && ok 'laptop steps present' || bad 'laptop steps'
 [ -s "$ROOT/docs/MANUAL-REVIEW.md" ] && ok 'manual review present' || bad 'manual review'
 [ -s "$ROOT/docs/DESKTOP-NOTES.md" ] && ok 'saved desktop notes present' || bad 'desktop notes'

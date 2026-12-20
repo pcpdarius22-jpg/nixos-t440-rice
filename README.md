@@ -19,8 +19,9 @@ roll back.
 
 | Module | Responsibility |
 |---|---|
-| `system/foundation.nix` | boot loader (10 entries), microcode, firmware, Bluetooth, graphics, network, locale, console font, users, journal cap, fstrim, generation trimming, `system-doctor` and `system-check` |
+| `system/foundation.nix` | boot loader (10 entries), microcode, firmware, Bluetooth, graphics, network, locale, console font, users, journal cap, `noatime`, fstrim, generation trimming, `system-doctor` and `system-check` |
 | `system/power.nix` | TLP, thermald, 25% zram, optional 4 GiB disk swap file |
+| `system/thermal.nix` | fan curve copied from the shape of the macOS curve: quiet up to 60 °C, full speed above 85 °C |
 | `system/audio.nix` | PipeWire, JACK compatibility, realtime limits, ESI U22 XT as default sink |
 | `system/configuration.nix` | composition point |
 
@@ -35,8 +36,10 @@ machine configuration and runs `nix flake check` before `nixos-install`.
 
 | File | Use |
 |---|---|
+| `ROADMAP.md` | What is done and the next steps, in order. |
 | `docs/LAPTOP-STEPS.md` | Exact steps on the laptop: copy the files, rename the account, build, switch. |
 | `docs/MANUAL-REVIEW.md` | Comparison with the NixOS 26.11 manual, and the defects it found. |
+| `docs/FAN-CURVE.md` | The fan curve, checked against thinkfan 2.0.0, and the reason the fan stops below 55 °C. |
 | `docs/DESKTOP-NOTES.md` | The desktop layer saved from commit `1df9bb1`, with the restore command. |
 | `docs/nixos-manual-26.11.html` | Offline copy of the complete NixOS 26.11 manual. |
 | `CHANGE-SAFETY.md` | Rescue and rollback detail. |
@@ -49,8 +52,8 @@ system-check      # evaluates and builds, changes nothing
 system-doctor     # read-only health report of the running system
 ```
 
-`system-doctor` reports on boot, swap, power, thermals, network, storage,
-firmware and units. It also checks the desk hardware:
+`system-doctor` reports on boot, swap, power, thermals, the fan, network,
+storage, firmware and units. It also checks the desk hardware:
 
 - which screens are connected, from `/sys/class/drm` (works without a desktop)
 - the laptop panel brightness

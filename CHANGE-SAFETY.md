@@ -46,6 +46,7 @@ A root recovery password is set at install time. That account still works when
 |---|---|
 | boot loader, microcode, firmware, network, console, users, journal, trimming | `system/foundation.nix` |
 | TLP, charge threshold, zram, swap file | `system/power.nix` |
+| fan curve | `system/thermal.nix` |
 | PipeWire, realtime limits, default sink rule | `system/audio.nix` |
 | audio buffers, swap size | `rice-settings.nix` |
 | desk checks (screens, sink) | `system/scripts/system-doctor` |
@@ -64,6 +65,21 @@ Two 26.11 details that matter:
   `services.journald.settings.Journal`.
 - `console.font` is looked up in `console.packages`, so `terminus_font` must be
   listed. It is.
+
+## If the fan curve misbehaves
+
+The fan is the one part of this config that touches cooling. Go back to the
+firmware curve at once if the laptop runs hot or the fan does not start:
+
+1. Boot menu → older generation, or on a working shell:
+   `sudo nixos-rebuild switch --rollback`.
+2. Or remove `./thermal.nix` from `system/configuration.nix`, then
+   `system-check` and switch.
+3. To stop thinkfan right now: `sudo systemctl stop thinkfan`, then
+   `echo level auto | sudo tee /proc/acpi/ibm/fan`.
+
+If thinkfan fails to start, it never touches the fan. The laptop then keeps the
+firmware automatic mode, which is the original behaviour.
 
 ## Where the desktop layer went
 

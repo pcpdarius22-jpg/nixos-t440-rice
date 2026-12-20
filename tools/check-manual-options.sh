@@ -92,6 +92,11 @@ systemd.oomd.enable
 services.tlp.enable
 services.tlp.settings
 services.thermald.enable
+services.thinkfan.enable
+services.thinkfan.sensors
+services.thinkfan.fans
+services.thinkfan.levels
+fileSystems._name_.options
 zramSwap.enable
 zramSwap.memoryPercent
 zramSwap.priority
