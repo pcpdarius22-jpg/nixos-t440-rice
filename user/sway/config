@@ -40,6 +40,18 @@ input type:keyboard {
 
 output * bg $home/.local/share/rice/wallpaper.jpg fill
 
+# --- displays ---------------------------------------------------------------
+# Desk setup: the AOC 24" 1920x1080@75 screen is the main display at the top-left
+# corner. The laptop panel is the second screen to its right, kept at low
+# brightness. The lid is half open, so the panel stays active.
+# The AOC can be on the mini DisplayPort or on HDMI, so both names are listed.
+# Sway ignores an output block for a connector that has no screen attached.
+output DP-1 position 0 0 mode 1920x1080@75Hz
+output HDMI-A-1 position 0 0 mode 1920x1080@75Hz
+output eDP-1 position 1920 0 scale 1
+# Low panel brightness for desk use. The brightness keys still work on top.
+exec brightnessctl -d intel_backlight set 25%
+
 # One shared Foot server saves memory; rice-foot falls back if it is unavailable.
 exec foot --server
 

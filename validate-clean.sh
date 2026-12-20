@@ -54,6 +54,17 @@ grep -Fq './foundation.nix' "$ROOT/system/configuration.nix" \
   && ok 'configuration imports foundation, power and audio' || bad 'configuration imports'
 grep -Fq 'lib.optional settings.desktop.enable ./desktop.nix' "$ROOT/system/configuration.nix" \
   && ok 'desktop layer is optional' || bad 'desktop switch'
+
+printf '\nTarget hardware\n'
+grep -Fq 'output DP-1 position 0 0 mode 1920x1080@75Hz' "$ROOT/user/sway/config" \
+  && grep -Fq 'output eDP-1 position 1920 0' "$ROOT/user/sway/config" \
+  && ok 'AOC is the main screen, laptop panel is second' || bad 'screen layout'
+grep -Fq 'brightnessctl -d intel_backlight set 25%' "$ROOT/user/sway/config" \
+  && ok 'laptop panel starts at low brightness' || bad 'panel brightness'
+grep -Fq 'priority.session = 3000' "$ROOT/system/audio.nix" \
+  && ok 'USB audio interface wins the default sink' || bad 'default sink rule'
+grep -Fq '51-esi-u22xt-default.conf' "$ROOT/system/audio.nix" \
+  && ok 'interface rule ships as a WirePlumber config package' || bad 'interface config package'
 grep -Fq 'desktop.enable = true;' "$ROOT/rice-settings.nix" && ok 'desktop switch defaults to on' || bad 'desktop default'
 if grep -Eq 'programs\.sway|waybar|qutebrowser|foot|flatpak|getty' "$ROOT/system/foundation.nix" "$ROOT/system/power.nix"; then
   bad 'desktop packages leaked into the foundation'

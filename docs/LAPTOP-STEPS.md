@@ -127,6 +127,22 @@ nix-env --list-generations -p /nix/var/nix/profiles/system | tail -3
 `system-doctor` prints `OK`, `WARN` or `FAIL` per item. `FAIL` on zram, swap or
 a systemd unit means the switch did not finish; run it again and read the output.
 
+### Check the two screens and the interface
+
+```bash
+swaymsg -t get_outputs | grep -E 'name|current_mode|width'
+wpctl status | sed -n '/Sinks/,/Sources/p'
+```
+
+The first line of `get_outputs` for each screen shows the connector name. The
+config assumes `DP-1` (mini DisplayPort) or `HDMI-A-1` for the AOC and `eDP-1`
+for the laptop panel. If your AOC uses a different name, put that name in
+`user/sway/config` on the two `output` lines that set `position 0 0 mode`.
+
+The ESI U22 XT must stand next to `Sinks` with a star `*` (the default sink).
+If it does not, run `wpctl status`, then `wpctl set-default <id of the U22 XT>`
+once. The config rule makes it the default again after every plug-in.
+
 ---
 
 ## Step 6 — Keep the account tidy

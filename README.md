@@ -13,7 +13,10 @@ zones around the painting's centre instead of appearing randomly.
 
 - ThinkPad T440, i5-4300U / Intel HD 4400
 - 12 GB RAM
-- 1600×900 internal display
+- 1600×900 internal display, used as the second screen at low brightness
+- AOC 24" 1920×1080 @ 75 Hz as the main screen (mini DisplayPort or HDMI)
+- ESI U22 XT USB audio interface as the default sound card
+- Truthear Gate headphones in the U22 XT headphone jack
 - UEFI
 - user `eyit`
 - NixOS 26.11 + Home Manager 26.11 pinned by `flake.lock`
@@ -27,7 +30,7 @@ zones around the painting's centre instead of appearing randomly.
 | `docs/MANUAL-REVIEW.md` | Comparison of this config with the NixOS 26.11 manual, and the problems it found. |
 | `docs/nixos-manual-26.11.html` | Offline copy of the complete NixOS 26.11 manual. |
 | `CHANGE-SAFETY.md` | Rescue and rollback detail. |
-| `tools/check-manual-options.sh` | Checks all 66 options of this config against the 26.11 manual. |
+| `tools/check-manual-options.sh` | Checks all 67 options of this config against the 26.11 manual. |
 
 The download intentionally contains a failing placeholder
 `system/hardware-configuration.nix`. The installer replaces it with the target

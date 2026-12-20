@@ -18,7 +18,7 @@ bash tools/check-manual-options.sh
 
 ## Result of the option check
 
-All 66 options used by the config exist in the 26.11 manual. Exit code 0.
+All 67 options used by the config exist in the 26.11 manual. Exit code 0.
 
 Two options are named differently in the manual than in the config, and the
 check uses the manual name:
@@ -90,6 +90,7 @@ If a later release removes it, the replacement is `pipewire.jack` plus a
 | `hardware.graphics.enable32Bit` | 32-bit drivers for 32-bit apps. | `true` (needed by `pipewire.alsa.support32Bit`) |
 | `services.pipewire.alsa.support32Bit` | 32-bit ALSA support on 64-bit systems. | `true` |
 | Console font name | Must exist in `console.packages`. | `terminus_font` added |
+| `services.pipewire.wireplumber.configPackages` | WirePlumber configuration ships as packages that provide `.conf` files. There is no `extraConfig` for WirePlumber in 26.11. | ESI U22 XT default-sink rule added as `51-esi-u22xt-default.conf` |
 | Manual release policy | 26.05 support ends 2026-12-31. | Inputs moved to 26.11 on 2026-12-19. |
 
 ## What this check cannot prove

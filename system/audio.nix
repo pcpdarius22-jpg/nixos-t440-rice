@@ -1,4 +1,4 @@
-{ ... }:
+{ pkgs, ... }:
 let
   rice = import ../rice-settings.nix;
   rate = rice.audio.rate;
@@ -40,6 +40,29 @@ assert safe >= studio;
       };
     };
   };
+
+  # The ESI U22 XT is the audio interface of this laptop. USB sound cards get a
+  # higher session priority than the internal HDA card, so the interface becomes
+  # the default sink as soon as it is plugged in, and the internal card is used
+  # when it is not. The Truthear Gate headphones sit in the U22 XT headphone
+  # jack, so they follow the same default sink; volume is on the front panel.
+  # 26.11 has no wireplumber.extraConfig, so the rule ships as a config package.
+  services.pipewire.wireplumber.configPackages = [
+    (pkgs.writeTextDir "share/wireplumber/wireplumber.conf.d/51-esi-u22xt-default.conf" ''
+      monitor.alsa.rules = [
+        {
+          matches = [
+            { node.name = "~alsa_output\\.usb-.*"; }
+          ]
+          actions = {
+            update-props = {
+              priority.session = 3000;
+            }
+          }
+        }
+      ]
+    '')
+  ];
 
   security.pam.loginLimits = [
     { domain = "@audio"; type = "-"; item = "rtprio"; value = "95"; }

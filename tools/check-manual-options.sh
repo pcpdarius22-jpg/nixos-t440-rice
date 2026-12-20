@@ -119,6 +119,7 @@ services.pipewire.pulse.enable
 services.pipewire.jack.enable
 services.pipewire.wireplumber.enable
 services.pipewire.extraConfig.pipewire
+services.pipewire.wireplumber.configPackages
 OPTS
 
 # Not checked here: nixpkgs.config.allowUnfree is a nixpkgs option, documented

@@ -70,6 +70,12 @@ OK   module present: system/audio.nix
 OK   module present: system/desktop.nix
 OK   configuration imports foundation, power and audio
 OK   desktop layer is optional
+
+Target hardware
+OK   AOC is the main screen, laptop panel is second
+OK   laptop panel starts at low brightness
+OK   USB audio interface wins the default sink
+OK   interface rule ships as a WirePlumber config package
 OK   desktop switch defaults to on
 OK   foundation has no desktop coupling
 OK   Intel microcode updates enabled
