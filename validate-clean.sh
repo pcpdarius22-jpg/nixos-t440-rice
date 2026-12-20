@@ -164,8 +164,8 @@ grep -Fq 'query = "/sys/class/hwmon";' "$ROOT/system/thermal.nix" && ok 'fan cur
 grep -Fq 'name = "coretemp";' "$ROOT/system/thermal.nix" && ok 'sensor name is coretemp' || bad 'sensor name'
 grep -Fq 'indices = [ 1 ];' "$ROOT/system/thermal.nix" && ok 'sensor index 1 (package temp) is set; thinkfan 2.0 needs it' || bad 'sensor indices'
 grep -Fq 'query = "/proc/acpi/ibm/fan";' "$ROOT/system/thermal.nix" && ok 'fan curve uses the ThinkPad fan interface' || bad 'fan interface'
-grep -Fq '[ 1 50 62 ]' "$ROOT/system/thermal.nix" && ok 'fan first running step: on at 55°C, off below 50°C' || bad 'fan first step'
-grep -Fq '[ "level full-speed" 85 32767 ]' "$ROOT/system/thermal.nix" && ok 'fan reaches full speed above 85°C' || bad 'fan full speed'
+grep -Fq '[ 1 55 68 ]' "$ROOT/system/thermal.nix" && ok 'fan first running step: on at 60°C, off below 55°C' || bad 'fan first step'
+grep -Fq '[ "level full-speed" 89 32767 ]' "$ROOT/system/thermal.nix" && ok 'fan reaches full speed above 89°C' || bad 'fan full speed'
 ! grep -Eq '^\s*\[[[:space:]]*[0-9]+[[:space:]]+[0-9]+[[:space:]]*\]' "$ROOT/system/thermal.nix" && ok 'no fan step is missing a limit' || bad 'fan step limits'
 # thinkfan 2.0 rejects a step whose lower limit is above the previous step's
 # upper limit, so every consecutive pair must overlap or touch.

@@ -137,14 +137,14 @@ without a desktop.
 read the output.
 
 The `== Fan ==` section shows the fan level, the fan speed and whether `thinkfan`
-is active. The fan curve copies the macOS shape: quiet up to about 60 °C, full
-speed above 85 °C. Watch it once on the laptop:
+is active. The fan curve copies the macOS shape: off up to 60 °C, then small
+steps, full speed above 89 °C. Watch it once on the laptop:
 
 ```bash
 watch -n2 'sensors | grep -E "Package|Core"; cat /proc/acpi/ibm/fan'
 ```
 
-If the fan stays off above 62 °C, or the machine gets hot, roll back and read
+If the fan stays off above 65 °C, or the machine gets hot, roll back and read
 `CHANGE-SAFETY.md` ("If the fan curve misbehaves").
 
 ---

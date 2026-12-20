@@ -27,15 +27,15 @@ file is generated in the Nix store.
 fans:
   - tpacpi: /proc/acpi/ibm/fan
 levels:
-  - [0, 0, 55]
-  - [1, 50, 62]
-  - [2, 58, 66]
-  - [3, 63, 70]
-  - [4, 66, 73]
-  - [5, 69, 77]
-  - [6, 72, 81]
-  - [7, 76, 86]
-  - ["level full-speed", 85, 32767]
+  - [0, 0, 60]
+  - [1, 55, 68]
+  - [2, 65, 71]
+  - [3, 68, 74]
+  - [4, 71, 78]
+  - [5, 74, 82]
+  - [6, 77, 86]
+  - [7, 81, 90]
+  - ["level full-speed", 89, 32767]
 sensors:
   - hwmon: /sys/class/hwmon
     name: coretemp
@@ -44,22 +44,26 @@ sensors:
 
 ## Why the fan stops when the machine is cool
 
-The fan is off while the machine is cool, as the T440 firmware does. macOS keeps
-its fan at the slowest speed instead, but that speed is about 1130 rpm and
+The fan is off while the machine is cool, up to 60 °C, as a Mac at rest. macOS
+keeps its fan at the slowest speed instead, but that speed is about 1130 rpm and
 silent. The first running step of the T440 fan is much louder, so an always-on
 fan would be a downgrade in noise.
 
 thinkfan 2.0.0 steps a level **up** at that level's upper limit and **down** at
-its lower limit. The first running step is `[1, 50, 62]`, so the fan starts at
-55 °C (the upper limit of step 0) and stops again below 50 °C (the lower limit of
+its lower limit. The first running step is `[1, 55, 68]`, so the fan starts at
+60 °C (the upper limit of step 0) and stops again below 55 °C (the lower limit of
 step 1). The 5 °C gap is the hysteresis.
 
-55 °C is 5 °C earlier than the macOS step at 60 °C, to keep margin for a fan that
-cannot run slowly. The same rule sets the other steps: the fan goes up at 62, 66,
-70, 73, 77, 81 and 86 °C, and comes down at 58, 63, 66, 69, 72, 76 and 85 °C.
+The bands are wide on purpose. A short CPU spike must not move the fan up and
+down. The fan goes up at 60, 68, 71, 74, 78, 82, 86 and 90 °C, and comes down at
+55, 65, 68, 71, 74, 77, 81 and 89 °C. Above 71 °C the bands get narrow: there the
+machine needs the air.
+
+A T440 fan has 8 fixed steps and no slow PWM control, so the speed cannot rise as
+smoothly as a Mac fan. Each step is a jump.
 
 If you want the Mac behaviour anyway, change the first running step to
-`[ 1 0 62 ]`. The fan then never stops, and it stays at step 1 until 62 °C.
+`[ 1 0 68 ]`. The fan then never stops, and it stays at step 1 until 68 °C.
 
 ## What was not tested
 

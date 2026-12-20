@@ -12,14 +12,19 @@
 # up to 70 °C, and full speed only far above it. The hysteresis (LOW below HIGH)
 # stops the fan from cycling on and off.
 #
-# The fan is fully stopped below 55 °C. thinkfan steps a level up at its upper
-# limit and down at its lower limit, so step 1 `[ 1 50 62 ]` starts the fan at
-# 55 °C (upper limit of step 0) and stops it again below 50 °C. The 5 °C gap is
-# the hysteresis. macOS keeps its fan at the slowest speed instead, but that
-# speed is about 1130 rpm and silent. The first running step of the T440 fan is
-# far louder, so an always-on fan would be a downgrade. The firmware also stops
-# this fan when the machine is cool, so stopping is inside its own behaviour.
-# 55 °C is 5 °C earlier than the Mac step at 60 °C, as margin.
+# macOS moves the fan speed by small amounts all the time. The T440 cannot do
+# that: its fan has 8 fixed steps and no slow PWM control. Each step is a jump,
+# and step 1 is already audible. So the curve below keeps the fan OFF up to
+# 60 °C, like a Mac at rest, and puts each jump as far apart as it can.
+#
+# thinkfan steps a level up at its upper limit and down at its lower limit. Step
+# 0 `[ 0 0 60 ]` stops the fan at 60 °C and starts it again below 55 °C, so the
+# 5 °C gap is the hysteresis. The fan then runs on step 1 in the 60-68 °C band.
+#
+# Do not make the bands narrow: a short CPU spike (a browser tab, a GNOME
+# animation) would then move the fan up and down all the time. Wide bands mean
+# fewer, calmer changes. The steps above 70 °C are close together on purpose:
+# there the machine needs the air.
 #
 # If thinkfan fails, the fan stays in firmware automatic mode. That is the safe
 # default, not a brick.
@@ -52,15 +57,15 @@
 
     # [level, drop-down temperature, step-up temperature]
     levels = [
-      [ 0 0 55 ]                     # fan off while cool
-      [ 1 50 62 ]                    # Apple's "quiet until 60" band
-      [ 2 58 66 ]
-      [ 3 63 70 ]
-      [ 4 66 73 ]
-      [ 5 69 77 ]
-      [ 6 72 81 ]
-      [ 7 76 86 ]                    # step 7: fastest fixed step (rpm untested)
-      [ "level full-speed" 85 32767 ] # above 85 °C, ignore the step table
+      [ 0 0 60 ]                     # fan off up to 60 °C, as a Mac at rest
+      [ 1 55 68 ]                    # the quiet band of Apple's curve
+      [ 2 65 71 ]
+      [ 3 68 74 ]
+      [ 4 71 78 ]
+      [ 5 74 82 ]
+      [ 6 77 86 ]
+      [ 7 81 90 ]                    # step 7: fastest fixed step (rpm untested)
+      [ "level full-speed" 89 32767 ] # above 89 °C, ignore the step table
     ];
   };
 }

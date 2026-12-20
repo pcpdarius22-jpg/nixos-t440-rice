@@ -21,8 +21,8 @@ Nothing here is started before the step above it passes.
 
 | Change | Where it comes from | File |
 |---|---|---|
-| Fan stays quiet up to about 60 °C, then steps up; full speed above 85 °C | measured macOS firmware fan curve | `system/thermal.nix` |
-| Fan fully off on a cool machine (on at 55 °C, off below 50 °C) instead of idling slowly | macOS idle fan is 1130 rpm and silent; the T440 first step is loud, so off is closer in noise | `system/thermal.nix` |
+| Fan stays off up to 60 °C, then steps up in wide bands; full speed above 89 °C | measured macOS firmware fan curve | `system/thermal.nix` |
+| Fan fully off on a cool machine (on at 60 °C, off below 55 °C) instead of idling slowly | macOS idle fan is 1130 rpm and silent; the T440 first step is loud, so off is closer in noise | `system/thermal.nix` |
 | `noatime` on `/` | macOS and FreeBSD default (fewer small writes) | `system/foundation.nix` |
 | Writeback every 15 s instead of 5 s | Windows and macOS laptop power policy | `system/foundation.nix` |
 | NMI lockup watchdog off (frees a perf counter, fewer idle wakeups) | standard laptop power tuneable | `system/foundation.nix` |
