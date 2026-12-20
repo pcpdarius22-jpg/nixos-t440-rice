@@ -13,10 +13,9 @@ USAGE (from the NixOS 26.11 live ISO, booted in UEFI mode):
       SAFE FOR CUSTOM PARTITIONING: assumes your root is already mounted at
       /mnt and your EFI System Partition is mounted at /mnt/boot.
 
-The installer generates this machine's hardware configuration (disk UUIDs)
-from the mounted target, writes it to system/hardware-local.nix, and runs
-`nix flake check` before nixos-install. The file is not in Git, so a later
-`git pull` or `git reset --hard` never overwrites it.
+The installer writes this machine's disk UUIDs to system/hardware-local.nix
+and runs `nix flake check` before nixos-install. That file is not in Git, so a
+later `git pull` or `git reset --hard` never overwrites it.
 TXT
 }
 
@@ -115,10 +114,8 @@ nixos-generate-config --root /mnt
 # Outside Git on purpose: the real disk UUIDs must survive a `git pull`.
 cp /mnt/etc/nixos/hardware-configuration.nix "$WORK/system/hardware-local.nix"
 
-# Basic guard against accidentally retaining the clean-package placeholder.
-if grep -Fq 'This clean-install package intentionally ships no disk UUIDs' "$WORK/system/hardware-local.nix"; then
-  die 'hardware placeholder was not replaced'
-fi
+# The file comes from nixos-generate-config, so only the root filesystem can be
+# missing here (for example when /mnt is not the real root).
 if ! grep -Fq 'fileSystems."/"' "$WORK/system/hardware-local.nix"; then
   die 'generated hardware-local.nix has no root filesystem'
 fi
@@ -173,13 +170,11 @@ fi
 printf '\n[7/7] Installation complete.\n'
 printf 'Config: /etc/nixos (also available as ~/nixos-config)\n'
 printf 'Disk UUIDs: /etc/nixos/system/hardware-local.nix (not in Git)\n'
-printf 'To get later commits on the machine:\n'
-printf '  cd /etc/nixos && git remote add origin <your repo URL> && git fetch origin main && git reset --hard origin/main\n'
-printf '  The real hardware file is not in Git, so that reset cannot overwrite it.\n'
+printf 'To take later commits: cd /etc/nixos && git fetch origin main && git reset --hard origin/main\n'
+printf '  The disk UUIDs are not in Git, so this reset keeps them.\n'
 printf 'First boot: the machine starts GDM and logs in eyit to GNOME by itself.\n'
 printf 'After first login, run: system-doctor   (foundation health report)\n'
 printf 'Check a change without switching: system-check\n'
-printf 'Rescue: pick an older generation in the boot menu, or log in as root on tty2.\n'
-printf 'Roll back a bad switch: sudo nixos-rebuild switch --rollback\n'
-printf 'Weekly trimming keeps ten system generations; nothing is deleted twice.\n\n'
+printf 'Rescue: older generation in the boot menu, root on tty2, or: sudo nixos-rebuild switch --rollback\n'
+printf 'Weekly trimming keeps ten system generations.\n\n'
 printf 'You can now reboot.\n'

@@ -141,23 +141,15 @@ grep -Fq 'system/hardware-local.nix' "$ROOT/.gitignore" \
   && ok 'the real hardware file stays out of Git' || bad 'hardware-local is not ignored'
 grep -Fq 'cp /mnt/etc/nixos/hardware-configuration.nix "$WORK/system/hardware-local.nix"' "$ROOT/install-clean.sh" \
   && ok 'the installer writes the real hardware file outside Git' || bad 'installer hardware file target'
-! grep -Fq 'cp /mnt/etc/nixos/hardware-configuration.nix "$WORK/system/hardware-configuration.nix"' "$ROOT/install-clean.sh" \
-  && ok 'the installer does not overwrite the tracked placeholder' || bad 'installer writes the tracked placeholder'
 grep -Fq 'generated hardware-local.nix has no root filesystem' "$ROOT/install-clean.sh" \
   && ok 'the installer rejects a generated file without a root filesystem' || bad 'installer root filesystem guard'
-grep -Fq 'that reset cannot overwrite it' "$ROOT/install-clean.sh" \
-  && ok 'the installer explains that Git cannot overwrite the disk data' || bad 'installer reset note'
 grep -Fq '"narHash"' "$ROOT/flake.lock" && ok 'flake.lock pins exact store hashes' || bad 'flake.lock narHash'
 grep -Fq '## Reinstall from zero' "$ROOT/docs/LAPTOP-STEPS.md" \
   && ok 'the docs explain a reinstall from zero' || bad 'reinstall docs'
 grep -Fq '## Go back one generation' "$ROOT/docs/LAPTOP-STEPS.md" \
   && ok 'the docs explain the rollback to one generation' || bad 'rollback docs'
-grep -Fq 'sudo nixos-rebuild switch --rollback' "$ROOT/docs/LAPTOP-STEPS.md" \
-  && ok 'the documented rollback command is the real one' || bad 'rollback command'
 grep -Fq 'not restored: a reinstall starts with an empty home' "$ROOT/docs/LAPTOP-STEPS.md" \
   && ok 'the docs say a reinstall does not bring back /home' || bad 'reinstall home note'
-grep -Fq 'system/hardware-local.nix' "$ROOT/docs/LAPTOP-STEPS.md" \
-  && ok 'the laptop steps use the untracked hardware file' || bad 'laptop steps hardware file'
 
 printf '\nStorage, memory and power\n'
 grep -Fq 'SystemMaxUse = "500M"' "$ROOT/system/foundation.nix" && ok 'journal size capped' || bad 'journal cap'

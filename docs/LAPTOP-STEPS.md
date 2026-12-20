@@ -17,7 +17,6 @@ Target state:
 ```bash
 cd /etc/nixos
 cp -a system/hardware-configuration.nix system/hardware-local.nix
-cp -a /etc/nixos ~/nixos-config-backup-$(date +%F)
 ```
 
 `system/hardware-local.nix` holds the disk UUIDs of this laptop. It is not in
@@ -53,7 +52,7 @@ grep -q 'by-uuid' /etc/nixos/system/hardware-local.nix && echo "disk config OK"
 grep -n 'system.stateVersion' /etc/nixos/system/foundation.nix   # must say 26.05
 ```
 
-Undo: `cd /etc/nixos && git reset --hard <old-commit>`, or copy the backup back.
+Undo: `cd /etc/nixos && git reset --hard <old-commit>`.
 
 ---
 
@@ -174,7 +173,7 @@ cd /etc/nixos && git add -A && git -c user.name=eyit -c user.email=eyit@thinkpad
 
 | Problem | What to do |
 |---|---|
-| Build fails in step 3 | Nothing changed. Read the error or restore the backup. |
+| Build fails in step 3 | Nothing changed. Read the last 20 lines of the error. |
 | Login fails for `eyit` | Root on `Ctrl+Alt+F2`, then `passwd eyit`. |
 | New generation boots badly | Boot menu → older generation. |
 | System hangs | `Alt+SysRq+R E I S U B`. |
