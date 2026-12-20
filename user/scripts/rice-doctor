@@ -41,7 +41,7 @@ fi
 
 # 4. A way back when the screen is frozen.
 printf 'If the screen is frozen: press Ctrl+Alt+F3, log in as eyit, then run: sudo systemctl restart gdm\n'
-printf 'If the desktop keeps failing: touch ~/.disable-gui, then reboot. This is the text-mode rescue note; GNOME still starts from gdm.\n'
+printf 'If the desktop keeps failing: sudo systemctl set-default multi-user.target, then reboot. That gives a text login on tty1.\n'
 printf 'Root recovery login: press Ctrl+Alt+F3 and log in as root.\n'
 printf 'In the session, log out with the top-right menu.\n'
 
