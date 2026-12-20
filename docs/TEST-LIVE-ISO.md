@@ -8,8 +8,7 @@ Boot the NixOS 26.11 ISO in UEFI mode and connect the network. Open a
 terminal.
 
 ```bash
-git clone -b freebuff/c93e837854789268a82b44f4 \
-  https://github.com/pcpdarius22-jpg/nixos-t440-rice.git
+git clone https://github.com/pcpdarius22-jpg/nixos-t440-rice.git
 cd nixos-t440-rice
 lsblk                      # find the disk: /dev/sda or /dev/nvme0n1
 sudo bash ./install-clean.sh --disk /dev/sda
@@ -52,8 +51,7 @@ This builds the whole system for a VM. It is slow and needs about 5 GiB of RAM
 and a fast network.
 
 ```bash
-git clone -b freebuff/c93e837854789268a82b44f4 \
-  https://github.com/pcpdarius22-jpg/nixos-t440-rice.git
+git clone https://github.com/pcpdarius22-jpg/nixos-t440-rice.git
 cd nixos-t440-rice
 
 cat > system/hardware-configuration.nix <<'EOF'
