@@ -88,11 +88,13 @@ done
 grep -Fq 'brightnessctl' "$ROOT/user/apps.nix" && ok 'brightness control installed' || bad 'brightnessctl'
 grep -Fq 'wineWow64Packages.stable' "$ROOT/user/apps.nix" && ok 'Wine stays for Windows plugins' || bad 'Wine'
 grep -Fq 'reaper' "$ROOT/user/apps.nix" && ok 'REAPER is installed' || bad 'REAPER'
-! grep -Fq 'xdg.desktopEntries.reaper =' "$ROOT/user/helpers.nix" && ok 'no second REAPER entry in the app grid' || bad 'REAPER has two app grid entries'
-grep -Fq 'xdg.desktopEntries.cockos-reaper' "$ROOT/user/helpers.nix" && ok 'the REAPER icon replaces the packaged one' || bad 'REAPER icon does not replace the packaged file'
-grep -Fq 'exec = "${config.home.homeDirectory}/.local/bin/reaper-pw %F";' "$ROOT/user/helpers.nix" \
+grep -Fq 'home.file.".local/share/applications/cockos-reaper.desktop".text' "$ROOT/user/helpers.nix" \
+  && ok 'the REAPER icon replaces the packaged file' || bad 'REAPER icon does not replace the packaged file'
+! grep -Fq 'xdg.desktopEntries.' "$ROOT/user/helpers.nix" && ok 'no second REAPER entry in the app grid' || bad 'REAPER has two app grid entries'
+grep -Fq 'Exec=${config.home.homeDirectory}/.local/bin/reaper-pw %F' "$ROOT/user/helpers.nix" \
   && ok 'the REAPER icon calls the helper by full path, so PATH does not matter' || bad 'REAPER icon depends on PATH'
-grep -Fq 'icon = "cockos-reaper"' "$ROOT/user/helpers.nix" && ok 'the REAPER icon uses the icon name of the package' || bad 'REAPER icon name is not cockos-reaper'
+grep -Fq 'Icon=cockos-reaper' "$ROOT/user/helpers.nix" && ok 'the REAPER icon uses the icon name of the package' || bad 'REAPER icon name is not cockos-reaper'
+grep -Fq 'StartupWMClass=REAPER' "$ROOT/user/helpers.nix" && ok 'the grid groups the REAPER window with its icon' || bad 'REAPER window class is not set'
 grep -Fxq '    yabridge' "$ROOT/user/apps.nix" && ok 'yabridge is installed for Windows plugins' || bad 'yabridge is missing'
 grep -Fxq '    yabridgectl' "$ROOT/user/apps.nix" && ok 'yabridgectl is installed' || bad 'yabridgectl is missing'
 doctor_boot="$(bash "$ROOT/user/scripts/rice-doctor" 2>&1 || true)"

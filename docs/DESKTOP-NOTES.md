@@ -82,6 +82,17 @@ The icon name is `cockos-reaper`, the name the package ships. The first attempt
 used the key `reaper` and the icon name `reaper`: the grid showed two REAPER
 icons and the new one had a grey gear, because that icon name does not exist.
 
+The file is a plain text file, not `xdg.desktopEntries`. On this machine
+`xdg.desktopEntries` wrote no file: the folder `~/.local/share/applications`
+stayed empty and the grid kept the packaged entry, which has no `pw-jack`.
+Check the file after a switch with:
+
+```bash
+grep ^Exec ~/.local/share/applications/cockos-reaper.desktop
+```
+
+It must show `Exec=/home/eyit/.local/bin/reaper-pw %F`.
+
 Windows plugins go through yabridge. It starts the plugin in its own Wine
 process and hands it to REAPER as a normal VST. Set up once:
 
