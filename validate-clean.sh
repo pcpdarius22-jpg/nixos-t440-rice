@@ -86,6 +86,11 @@ grep -Fq 'rice-wm stop' "$ROOT/user/home.nix" && ok 'Super+Shift+Q leaves X' || 
 grep -Fq 'xterm' "$ROOT/user/apps.nix" && ok 'xterm is the default terminal' || bad 'xterm'
 grep -Fq 'plan9port' "$ROOT/user/apps.nix" && ok 'Plan 9 tools installed' || bad 'plan9port'
 grep -Fq 'brightnessctl' "$ROOT/user/home.nix" && ok 'panel brightness keys are wired' || bad 'panel brightness'
+doctor_boot="$(bash "$ROOT/user/scripts/rice-doctor" 2>&1 || true)"
+printf '%s' "$doctor_boot" | grep -Fq '== First boot ==' && ok 'rice-doctor prints the first-boot list' || bad 'rice-doctor first boot'
+printf '%s' "$doctor_boot" | grep -Fq 'taskbar width in ~/.fvwm/config' && ok 'rice-doctor checks the bar width' || bad 'rice-doctor bar width'
+printf '%s' "$doctor_boot" | grep -Fq 'pkill -x X' && ok 'rice-doctor prints the way back to login' || bad 'rice-doctor way back'
+grep -Fq 'First boot checklist' "$ROOT/docs/TEST-LIVE-ISO.md" && ok 'first boot checklist in the docs' || bad 'first boot checklist'
 [ ! -d "$ROOT/user/sway" ] && ok 'no Sway config left' || bad 'Sway config still present'
 if grep -rEq 'programs\.sway|swaymsg|waybar|footclient|wl-copy|wl-paste|grim|slurp' \
      "$ROOT/system" "$ROOT/user"; then

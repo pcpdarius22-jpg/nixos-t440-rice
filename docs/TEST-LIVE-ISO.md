@@ -24,6 +24,25 @@ reboot
 
 Log in on tty1 as `eyit`. X starts by itself. FVWM is the default desktop.
 
+## First boot checklist
+
+Run `rice-doctor`. The first block is called `First boot`. It prints these
+four things. They need a real screen and a real keyboard, so nothing here can
+check them for you.
+
+1. **Bar width.** The taskbar must reach the right edge. Look at the laptop
+   panel alone, then plug the AOC in and run `rice-wm fvwm`. The bar is rebuilt
+   for the new screen width.
+2. **Fonts.** Text in the bar, in xterm and in the menus must be blocky, not
+   blurred. If it is blurred, the bitmap font did not load.
+3. **Brightness keys.** Press the two brightness keys. The panel must change.
+   If it does not, run `sudo brightnessctl set 50%`.
+4. **The way back.** `Super+Shift+Q` leaves X. If the screen is frozen, press
+   `Ctrl+Alt+F2`, log in as `eyit`, then run `pkill -x X`. If X keeps failing,
+   run `touch ~/.disable-gui` and reboot. The machine stays in text mode. Run
+   `rm ~/.disable-gui` and reboot to get the desktop back. `root` on tty2 is the
+   recovery login.
+
 If the password step says `passwords do not match`, the disk is already
 installed. Set the passwords by hand, then reboot:
 

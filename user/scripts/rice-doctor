@@ -10,6 +10,68 @@ section() { printf '\n== %s ==\n' "$*"; }
 
 printf 'T440 X11/Fluxbox/FVWM workstation checks\n'
 
+# The four things that need a real screen and a real keyboard. They run before
+# the long list below, so they are on the first screen of output.
+section "First boot"
+cfg="$HOME/.fvwm/config"
+
+# 1. Bar width. FVWM lays the taskbar out in pixels, so the width is written
+# from the X screen when the session starts.
+barw=""
+if [ -s "$cfg" ]; then
+  barw="$(awk '/\*FvwmButtons: Geometry/ { print $3; exit }' "$cfg" | cut -dx -f1)"
+fi
+if [[ "$barw" =~ ^[0-9]+$ ]] && [ "$barw" -gt 0 ]; then
+  ok "FVWM taskbar width in ~/.fvwm/config: ${barw}px"
+  if [ -n "${DISPLAY:-}" ]; then
+    sw="$(xwininfo -root 2>/dev/null | awk '/Width:/ { print $2; exit }' || true)"
+    if [[ "$sw" =~ ^[0-9]+$ ]]; then
+      if [ $((barw + 4)) -eq "$sw" ]; then
+        ok "taskbar fits the ${sw}px wide X screen"
+      else
+        warn "X screen is ${sw}px but the taskbar is ${barw}px; run: rice-wm fvwm"
+      fi
+    fi
+  else
+    printf 'INFO no X session; bar width checked in the file only\n'
+  fi
+  printf 'Look: the bar must reach the right edge, on the laptop panel alone and on both screens.\n'
+  printf 'After a cable change, run: rice-wm fvwm\n'
+else
+  warn 'no taskbar width in ~/.fvwm/config; start FVWM once'
+fi
+
+# 2. Fonts. The face is a bitmap font, so it must not look blurred.
+[ -s "$cfg" ] && grep -Fq 'xft:PxPlus IBM VGA 8x16' "$cfg" \
+  && ok 'FVWM bar uses the PxPlus bitmap font' || warn 'FVWM bar font is not PxPlus'
+if fc-match -f '%{family}\n' 'PxPlus IBM VGA 8x16' 2>/dev/null | head -1 | grep -Fq 'PxPlus'; then
+  ok 'font resolves: PxPlus IBM VGA 8x16'
+else
+  warn 'font does not resolve: PxPlus IBM VGA 8x16'
+fi
+printf 'Look: text in the bar, in xterm and in the menus must be blocky, not blurred.\n'
+
+# 3. Panel brightness keys.
+blfb="$(ls -d /sys/class/backlight/* 2>/dev/null | head -n1 || true)"
+if [ -n "$blfb" ]; then
+  if { [ -s "$cfg" ] && grep -Fq 'XF86MonBrightnessUp' "$cfg"; } \
+     || { [ -s "$HOME/.fluxbox/keys" ] && grep -Fq 'XF86MonBrightnessUp' "$HOME/.fluxbox/keys"; }; then
+    ok 'brightness keys are bound in the desktop keys'
+  else
+    warn 'brightness keys are not bound in the desktop keys'
+  fi
+  printf 'Press the two brightness keys. If the panel does not change, run: sudo brightnessctl set 50%%\n'
+else
+  warn 'no backlight device found; the brightness keys can do nothing'
+fi
+
+# 4. A way back when X fails.
+printf 'To leave X: Super+Shift+Q, or run: rice-wm stop\n'
+printf 'If the screen is frozen: press Ctrl+Alt+F2, log in as eyit, then run: pkill -x X\n'
+printf 'If X keeps failing: run touch ~/.disable-gui, then reboot. The machine stays in text mode.\n'
+printf 'To turn the desktop back on: run rm ~/.disable-gui, then reboot.\n'
+printf 'Root recovery login: press Ctrl+Alt+F2 and log in as root.\n'
+
 section "Commands"
 for c in \
   X startx fluxbox fvwm3 fvwm-root stalonetray xterm dmenu dunst dunstctl xclip maim slop wmctrl \
