@@ -15,6 +15,7 @@ Nothing here is started before the step above it passes.
 | 6 | Bring the Sway desktop layer back from `1df9bb1`: Home Manager input, `desktop.nix` import, theme and scripts | 2026-12-20 | `validate-clean.sh`, eval exit 0 |
 | 7 | Replace Sway with the X11 + Fluxbox base: Plan 9 look, xterm, acme, 9term and the X11 app set | 2026-12-20 | `validate-clean.sh`, eval exit 0 |
 | 8 | Add the FVWM3 rio desktop from the Reddit bundle: generated pixel taskbar, pagers, `rice-wm` switch | 2026-12-20 | `validate-clean.sh` |
+| 9 | Drop every rice and use the desktop of the live ISO: GNOME, GDM auto-login, the ISO app set, indexer and games off | 2026-12-20 | `validate-clean.sh`, eval exit 0 |
 
 ## Optimizations taken from other systems
 

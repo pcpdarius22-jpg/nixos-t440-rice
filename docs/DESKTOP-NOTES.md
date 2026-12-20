@@ -1,102 +1,74 @@
-# Desktop layer: X11, Fluxbox, FVWM3 and Plan 9 tools
+# Desktop layer: GNOME, as on the NixOS live ISO
 
-The desktop was rebuilt from a blank base on 2026-12-20. Sway, Wayland, Foot,
-Waybar, Fuzzel and the Wayland clipboard tools are gone.
+The desktop was rebuilt from a blank base on 2026-12-20. Sway, Wayland rices,
+Fluxbox, FVWM3, xterm theming and the Plan 9 look are gone.
 
-## Why X11
+## What it is now
 
-Wayland does not make JACK or PipeWire slower. The real problem is the plugin
-window. Most audio plugin GUIs and Wine/yabridge windows are X11 programs. On
-Wayland they run through XWayland, and some open black or with a wrong mouse
-position. X11 also gives reliable window rules for a DAW and its plugin windows.
+The desktop is the same as the NixOS graphical live ISO, because that is the
+session the owner liked and it is already finished and maintained:
 
-The AOC screen is 1920x1080 at 75 Hz. The laptop panel is 1600x900. Neither
-needs fractional scaling, so the old X11 weakness does not matter here.
+- GNOME Shell, with its own settings app, terminal, file manager and the rest
+  of the GNOME apps.
+- GDM, the GNOME login screen, with auto-login for `eyit`.
+- The same launcher as the ISO: Firefox, Files, Terminal and GParted.
+- The same extra apps as the ISO: Firefox, GParted, vim, nano.
+- `services.desktopManager.gnome.favoriteAppsOverride` holds the launcher list,
+  exactly as the ISO module does.
 
-## Two desktops, one X server
+`system/desktop.nix` is the whole desktop layer. Delete the import from
+`system/configuration.nix` and the machine boots to a text login again.
 
-There are two window managers, and `rice-wm` picks the one that starts:
+## Why GNOME and not a rice
 
-```bash
-rice-wm            # show the current desktop
-rice-wm fvwm       # the FVWM rio desktop
-rice-wm fluxbox    # the Fluxbox desktop
-rice-wm menu       # choose from a dmenu list
-rice-wm stop       # leave X for the console
-```
+The owner's words: GNOME "is already developed and still developing". A hand
+built rice costs days of work and breaks on every update. GNOME costs no work
+and is the desktop the owner already knows from the ISO.
 
-A switch keeps the X server alive. Running programs stay open. `rice-session`
-starts the chosen window manager; when it exits without a stop request, the
-other one starts in the same session. If FVWM3 fails at once, `rice-session`
-starts Fluxbox and says so on the console.
+Noctalia and Caelestia are not used. They are Quickshell setups for Hyprland.
+They need a compositor, a shell framework and a config tree of their own, they
+change often, and they run more processes. On a 2013 dual-core T440 that is
+CPU and RAM taken from a music session, for no gain.
 
-The Fluxbox menu and `Super+Shift+W` also call `rice-wm`.
+## Wayland and music
 
-## The FVWM rio desktop
+GNOME 49 and newer have no X11 session. The desktop is Wayland.
 
-The FVWM session is the Reddit rio-style desktop, rebuilt for this laptop:
+Audio is not affected: PipeWire and `pw-jack` do not care which display server
+runs. REAPER, Carla and Wine start as X11 programs and the desktop shows them
+through XWayland. This is the normal path for every X11 program on a modern
+Linux desktop, and the live ISO does the same.
 
-- A 26 px pixel taskbar at the bottom: menu, terminal, browser, files, window
-  list, pager, tray and clock.
-- Three pages. `Super+1..3` moves between them, `Super+Shift+1..3` sends the
-  focused window.
-- Windows have 4 px borders, hidden handles and the rio square buttons.
-- `Super+T` xterm, `Super+D` dmenu, `Super+B` browser, `Super+E` editor,
-  `Super+Y` files, `Super+W` acme, `Super+Shift+W` 9term, `Super+Q` close.
-- `rice-fvwm-config` writes `~/.fvwm/config` at session start from
-  `~/.config/rice/fvwm/config.in`. It fills in the screen width, so the
-  pixel taskbar fits both the laptop panel alone and the two-screen layout.
-  If the screen setup changes, run `rice-wm fvwm` to restart FVWM.
-- The wallpaper is `~/.config/rice/fvwm/wp.png`, a stippled teal field in the
-  spirit of the original 466x349 tile.
+If a plugin window ever opens black, close and reopen it. That is the known
+XWayland case, and it happens with or without GNOME.
 
-Differences from the original bundle, on purpose: `xterm` instead of kitty,
-`qutebrowser` instead of Firefox, `yazi` instead of pcmanfm, `dmenu` instead of
-rofi. The monitor names are gone, so nothing depends on NVIDIA-style names.
-The stray `f` line, the duplicate `Key 8`, the `Colums` typo and the broken
-commented Volume block were removed.
+## Lean choices
 
-## Why Fluxbox
+These settings exist only to keep the machine quiet during a music session:
 
-Fluxbox is a small, stable X11 window manager. It is not a full desktop
-environment. It has tabbed title bars, plain-text config and window rules for
-modern applications.
-
-The plan9port `rio` is more authentic, but it is flaky and has no modern window
-rules. It will fight REAPER and plugin windows. Fluxbox copies the look and
-keeps the machine usable.
-
-## What the look is
-
-- One-pixel black window frames, flat gray title bars, no shadows, no rounding.
-- The `PxPlus IBM VGA 8x16` bitmap face.
-- A stippled gray root, like the Plan 9 desktop.
-- A thin top bar with the workspace name and the clock.
-- `acme`, `9term` and `plumber` for the Plan 9 workflow.
-- Content stays full color: web pages, photos, video and album art are not
-  filtered or recolored.
-
-## Session
-
-`system/desktop.nix` enables X11 and `startx`. The tty1 autologin starts X once
-per boot. Home Manager writes `~/.xinitrc`, the Fluxbox and FVWM files and the X
-theme. `~/.xinitrc` ends with `exec rice-session`, which starts the chosen
-window manager.
-
-To stop the graphical start, create `~/.disable-gui` and log in again.
+- `services.gnome.localsearch.enable = false` and
+  `services.gnome.tinysparql.enable = false`: no file indexer scans the disk in
+  the background.
+- `services.gnome.games.enable = false` and `environment.gnome.excludePackages`:
+  no games, no Tour, no help viewer.
+- `services.displayManager.gdm.autoSuspend = false`: the machine does not
+  suspend while a project is open.
+- One desktop, one session. There is no second window manager to switch to.
 
 ## Screen layout
 
-`rice-display` runs at session start. It puts the AOC on DP-1 or HDMI-A-1 at
-1920x1080, 75 Hz, at 0,0, and the panel at 1600x900 on its right. It sets the
-panel to 25% brightness. Run `rice-display` or press `Super+Shift+D` after
-changing cables. `system-doctor` checks the result inside a running X session.
+GNOME remembers the layout in `Settings -> Displays`: the AOC on DP-1 or
+HDMI-A-1 as the main screen at 1920x1080, the laptop panel at 1600x900 on its
+right. It is remembered per user, so it is set once.
+
+Brightness uses the normal GNOME keys and the panel slider.
 
 ## Music
 
-The audio foundation is unchanged: PipeWire, `pw-jack`, the ESI U22 XT default
-sink and the 512-frame studio quantum. REAPER starts through `reaper-pw`.
-Windows plugins can use yabridge later; the base install already has Wine and
-winetricks.
+Unchanged: PipeWire, `pw-jack`, the ESI U22 XT as the default sink, the
+512-frame studio quantum, realtime limits and the fan curve. `reaper-pw` starts
+REAPER with the studio buffer. `audio-lowlatency` and `audio-normal` switch the
+buffer size by hand.
 
-The old Sway tree is still in Git at commit `1df9bb1` for reference.
+The old Sway tree is still in Git at commit `1df9bb1`, and the X11 rice at the
+commit before this change. Both are history only.

@@ -7,9 +7,9 @@ host_model="$(cat /sys/devices/virtual/dmi/id/product_name 2>/dev/null || printf
 up="$(uptime -p 2>/dev/null | sed 's/^up //' || true)"
 read -r mem_used mem_total < <(awk '/MemTotal:/ {t=$2} /MemAvailable:/ {a=$2} END {printf "%.2f %.2f\n", (t-a)/1048576, t/1048576}' /proc/meminfo)
 disk="$(df -h / | awk 'NR==2 {print $3 " / " $2 " (" $5 ")"}')"
-wm="$(head -n1 "$HOME/.config/rice/session/wm" 2>/dev/null || printf 'fvwm')"
+desktop="GNOME $(gnome-shell --version 2>/dev/null | awk '{print $3}' || true)"
 pkgs='?'; command -v nix-store >/dev/null 2>&1 && pkgs="$(nix-store -qR /run/current-system 2>/dev/null | wc -l | tr -d ' ')"
 printf '%b~ > rice-fetch%b                         %s\n' "$D" "$R" "$HOME"
 printf '            ╭────╮                   %b%s@%s%b\n' "$B" "$USER" "$(hostname)" "$R"
 printf '          ╭─╯    ╰─╮\n          ╰─╮    ╭─╯   os      %s\n            ╰────╯     kernel  %s\n' "$os" "$kernel"
-printf '                       pkgs    %s\n                       wm      %s\n                       host    %s\n                       up      %s\n                       ram     %s / %s GiB\n                       disk    %s\n\n                       ●●●●○○○○\n' "$pkgs" "$wm" "$host_model" "${up:-?}" "$mem_used" "$mem_total" "$disk"
+printf '                       pkgs    %s\n                       desk    %s\n                       host    %s\n                       up      %s\n                       ram     %s / %s GiB\n                       disk    %s\n\n' "$pkgs" "$desktop" "$host_model" "${up:-?}" "$mem_used" "$mem_total" "$disk"

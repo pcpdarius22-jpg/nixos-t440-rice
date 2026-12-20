@@ -1,8 +1,9 @@
 # ThinkPad T440 — NixOS 26.11 foundation
 
-A small, recoverable system for the ThinkPad T440: a checked foundation and an
-X11 desktop layer on top. We add the system in steps and check each step. It
-boots, connects, plays audio, saves power and can always roll back.
+A small, recoverable system for the ThinkPad T440: a checked foundation and
+the GNOME desktop of the NixOS live ISO on top. We add the system in steps and
+check each step. It boots, connects, plays audio, saves power and can always
+roll back.
 
 ## Target
 
@@ -22,8 +23,8 @@ boots, connects, plays audio, saves power and can always roll back.
 | `system/power.nix` | TLP, thermald, deep suspend, 25% zram, optional 4 GiB disk swap file |
 | `system/thermal.nix` | fan curve copied from the shape of the macOS curve: quiet up to 60 °C, full speed above 85 °C |
 | `system/audio.nix` | PipeWire, the `pw-jack` wrapper for JACK programs, `audio-safe`, realtime limits, ESI U22 XT as default sink |
-| `system/desktop.nix` | X11 server, startx, the desktop session, PolicyKit, fonts, GUI apps |
-| `user/` | Home Manager: X session, Fluxbox and FVWM config, packages, theme, helper scripts |
+| `system/desktop.nix` | GNOME, GDM with auto-login, the live ISO app set, and the GNOME parts turned off to save CPU |
+| `user/` | Home Manager: shell, neovim, mpv, daily and music apps, helper scripts |
 | `system/configuration.nix` | composition point |
 
 `rice-settings.nix` holds the three knobs that are safe to change: audio buffer
@@ -42,7 +43,7 @@ machine configuration and runs `nix flake check` before `nixos-install`.
 | `docs/MANUAL-REVIEW.md` | Comparison with the NixOS 26.11 manual, and the defects it found. |
 | `docs/FAN-CURVE.md` | The fan curve, checked against thinkfan 2.0.0, the start and stop temperatures, and the reason the fan is off on a cool machine. |
 | `docs/TEST-LIVE-ISO.md` | How to install and test the desktop from the live ISO. |
-| `docs/DESKTOP-NOTES.md` | The X11 desktop: Fluxbox and FVWM3, the Plan 9 look, and the reason Wayland was dropped. |
+| `docs/DESKTOP-NOTES.md` | The GNOME desktop, the reason the rices were dropped, and the settings that keep it lean. |
 | `docs/nixos-manual-26.11.html` | Offline copy of the complete NixOS 26.11 manual. |
 | `CHANGE-SAFETY.md` | Rescue and rollback detail. |
 | `tools/check-manual-options.sh` | Checks the listed options of this config against the 26.11 manual. |
@@ -55,11 +56,11 @@ system-doctor     # read-only health report of the running system
 ```
 
 `system-doctor` reports on boot, swap, power, thermals, the fan, network,
-storage, firmware and units. It also checks the desk hardware:
+storage, firmware and units. `rice-doctor` reports on the desktop:
 
-- which screens are connected, from `/sys/class/drm` (works without a desktop)
+- whether GDM runs and the helpers are on `PATH`
+- which screens are connected, from `/sys/class/drm`
 - the laptop panel brightness
-- the screen layout, but only inside a running X session
 - the default audio sink, and whether it is the USB interface
 
 ## Clean install

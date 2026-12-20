@@ -88,10 +88,15 @@ firmware automatic mode, which is the original behaviour.
 
 ## Desktop layer
 
-The desktop is X11 with Fluxbox. Sway and the Wayland tools were removed on
-2026-12-20. The old Sway tree is still in Git at commit `1df9bb1` for reference.
-Read `docs/DESKTOP-NOTES.md` for the new base and the reason it was chosen.
+The desktop is GNOME, set up like the NixOS live ISO. The Sway tree, Fluxbox
+and the FVWM3 rice were removed on 2026-12-20. They are still in Git history:
+Sway at `1df9bb1`, the X11 rice at the commit before the GNOME change. Read
+`docs/DESKTOP-NOTES.md` for the reason GNOME was chosen.
 
-If the X session breaks, log in on tty2 as root and use
-`nixos-rebuild switch --rollback`. To stop the graphical start, create
-`~/.disable-gui` as `eyit`; the next tty1 login stays in text mode.
+If the desktop breaks, log in on tty3 as root and use
+`nixos-rebuild switch --rollback`. To stop the graphical start:
+
+```bash
+sudo systemctl set-default multi-user.target   # text login at boot
+sudo systemctl set-default graphical.target    # desktop back
+```

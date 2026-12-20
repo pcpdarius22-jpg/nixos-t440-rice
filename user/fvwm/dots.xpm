@@ -1,7 +1,0 @@
-/* XPM */
-static char * dots_xpm[] = {
-"2 2 2 1",
-"a c #CCC6B7",
-". c #D9D4C9",
-"a.",
-"aa"};

@@ -5,7 +5,7 @@ how to undo it.
 
 Target state:
 
-- NixOS 26.11, foundation only, no desktop layer
+- NixOS 26.11, the foundation and the GNOME desktop layer
 - `stateVersion` stays `"26.05"` — correct, do not change it
 - user `eyit`, home `/home/eyit`
 - config source at `/etc/nixos`, symlinked as `~/nixos-config`
@@ -101,8 +101,15 @@ Reboot so the new kernel and microcode load.
 Undo: pick the older generation in the boot menu, or
 `sudo nixos-rebuild switch --rollback`.
 
-No desktop starts after this switch. The machine comes up to a text login on
-tty1. That is expected: the desktop layer is saved in Git, not installed.
+After this switch the machine comes up to GDM, the GNOME login screen, and
+logs in `eyit` by itself. That is the GNOME desktop of the NixOS live ISO.
+
+If you want the old text-only machine back for a while:
+
+```bash
+sudo systemctl set-default multi-user.target   # text login at boot
+sudo systemctl set-default graphical.target    # desktop back
+```
 
 ---
 
@@ -117,14 +124,14 @@ nix-env --list-generations -p /nix/var/nix/profiles/system | tail -3
 `system-doctor` prints `OK`, `WARN`, `FAIL` or `INFO` per item. The two sections
 for your desk are:
 
-- `== Displays ==` — which screens are connected, the panel brightness, and
-  (only inside a graphical session) the layout: AOC at 0,0 in 1920x1080@75 and
-  the laptop panel at x=1920.
+- `== Displays ==` — which screens are connected and the panel brightness.
+  The screen layout itself is set once in GNOME `Settings -> Displays`: the AOC
+  as the main screen at 1920x1080, the laptop panel at 1600x900 on its right.
 - `== Default audio sink ==` — the sink in use, and whether it is the USB
   interface.
 
-On a text console the layout and audio parts say `INFO` and are not checked.
-That is normal without a desktop.
+On a text console the audio part says `INFO` and is not checked. That is normal
+without a desktop.
 
 `FAIL` on zram, swap or a unit means the switch did not finish. Run it again and
 read the output.
@@ -165,4 +172,5 @@ cd /etc/nixos && git add -A && git -c user.name=eyit -c user.email=eyit@thinkpad
 | Wi-Fi slows down or drops | Power saving is already off. If it still happens, add `boot.extraModprobeConfig = "options iwlmvm power_scheme=1";`, run `system-check`, then switch. |
 | The boot menu shows for 5 s | Normal: NixOS shows it for 5 seconds. Press a key to pick an older generation. |
 
-Full detail: `CHANGE-SAFETY.md`. The removed desktop is in `docs/DESKTOP-NOTES.md`.
+Full detail: `CHANGE-SAFETY.md`. The desktop and the reason GNOME was chosen are
+in `docs/DESKTOP-NOTES.md`.

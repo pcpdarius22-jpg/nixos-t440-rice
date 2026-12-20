@@ -166,7 +166,7 @@ fi
 
 printf '\n[7/7] Installation complete.\n'
 printf 'Config: /etc/nixos (also available as ~/nixos-config)\n'
-printf 'First boot: log in on tty1 as eyit. X11 and FVWM start after that login.\n'
+printf 'First boot: the machine starts GDM and logs in eyit to GNOME by itself.\n'
 printf 'After first login, run: system-doctor   (foundation health report)\n'
 printf 'Check a change without switching: system-check\n'
 printf 'Rescue: pick an older generation in the boot menu, or log in as root on tty2.\n'

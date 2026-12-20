@@ -119,18 +119,23 @@ services.xserver.enable
 services.xserver.xkb.layout
 services.libinput.enable
 services.xserver.videoDrivers
-services.xserver.displayManager.startx.enable
+services.displayManager.gdm.enable
+services.displayManager.gdm.autoSuspend
+services.displayManager.autoLogin.enable
+services.displayManager.autoLogin.user
+services.desktopManager.gnome.enable
+services.desktopManager.gnome.favoriteAppsOverride
+services.gnome.localsearch.enable
+services.gnome.tinysparql.enable
+services.gnome.games.enable
+environment.gnome.excludePackages
+services.upower.enable
 services.blueman.enable
 services.flatpak.enable
 xdg.portal.enable
 xdg.portal.extraPortals
 xdg.portal.config
 services.speechd.enable
-programs.slock.enable
-services.getty.autologinUser
-services.getty.autologinOnce
-fonts.packages
-fonts.fontconfig.defaultFonts.monospace
 OPTS
 
 # Not checked here: nixpkgs.config.allowUnfree is a nixpkgs option, documented

@@ -8,137 +8,84 @@ warn() { printf 'WARN %s\n' "$1"; }
 need() { command -v "$1" >/dev/null 2>&1 && ok "command: $1" || bad "command: $1"; }
 section() { printf '\n== %s ==\n' "$*"; }
 
-printf 'T440 X11/Fluxbox/FVWM workstation checks\n'
+printf 'T440 NixOS / GNOME workstation checks\n'
 
 # The four things that need a real screen and a real keyboard. They run before
 # the long list below, so they are on the first screen of output.
 section "First boot"
-cfg="$HOME/.fvwm/config"
 
-# 1. Bar width. FVWM lays the taskbar out in pixels, so the width is written
-# from the X screen when the session starts.
-barw=""
-if [ -s "$cfg" ]; then
-  barw="$(awk '/\*FvwmButtons: Geometry/ { print $3; exit }' "$cfg" | cut -dx -f1)"
-fi
-if [[ "$barw" =~ ^[0-9]+$ ]] && [ "$barw" -gt 0 ]; then
-  ok "FVWM taskbar width in ~/.fvwm/config: ${barw}px"
-  if [ -n "${DISPLAY:-}" ]; then
-    sw="$(xwininfo -root 2>/dev/null | awk '/Width:/ { print $2; exit }' || true)"
-    if [[ "$sw" =~ ^[0-9]+$ ]]; then
-      if [ $((barw + 4)) -eq "$sw" ]; then
-        ok "taskbar fits the ${sw}px wide X screen"
-      else
-        warn "X screen is ${sw}px but the taskbar is ${barw}px; run: rice-wm fvwm"
-      fi
-    fi
-  else
-    printf 'INFO no X session; bar width checked in the file only\n'
-  fi
-  printf 'Look: the bar must reach the right edge, on the laptop panel alone and on both screens.\n'
-  printf 'After a cable change, run: rice-wm fvwm\n'
+# 1. The GNOME session and its login screen.
+if systemctl is-active --quiet gdm.service 2>/dev/null; then
+  ok 'GNOME login screen (gdm) is running'
 else
-  warn 'no taskbar width in ~/.fvwm/config; start FVWM once'
+  warn 'gdm is not running; run: sudo systemctl start gdm'
 fi
 
-# 2. Fonts. The face is a bitmap font, so it must not look blurred.
-[ -s "$cfg" ] && grep -Fq 'xft:PxPlus IBM VGA 8x16' "$cfg" \
-  && ok 'FVWM bar uses the PxPlus bitmap font' || warn 'FVWM bar font is not PxPlus'
-if fc-match -f '%{family}\n' 'PxPlus IBM VGA 8x16' 2>/dev/null | head -1 | grep -Fq 'PxPlus'; then
-  ok 'font resolves: PxPlus IBM VGA 8x16'
-else
-  warn 'font does not resolve: PxPlus IBM VGA 8x16'
-fi
-printf 'Look: text in the bar, in xterm and in the menus must be blocky, not blurred.\n'
+# 2. Helpers on PATH.
+case ":$PATH:" in
+  *":$HOME/.local/bin:"*) ok '~/.local/bin is on PATH' ;;
+  *) warn '~/.local/bin is not on PATH; run: export PATH="$HOME/.local/bin:$PATH"' ;;
+esac
+[ -x "$HOME/.local/bin/reaper-pw" ] && ok 'helpers are in ~/.local/bin' \
+  || bad 'helpers are missing from ~/.local/bin; run the NixOS switch again'
 
-# 3. Panel brightness keys.
+# 3. Panel brightness keys. GNOME handles the keys itself, so this checks the
+# hardware and the command that the keys use.
 blfb="$(ls -d /sys/class/backlight/* 2>/dev/null | head -n1 || true)"
 if [ -n "$blfb" ]; then
-  if { [ -s "$cfg" ] && grep -Fq 'XF86MonBrightnessUp' "$cfg"; } \
-     || { [ -s "$HOME/.fluxbox/keys" ] && grep -Fq 'XF86MonBrightnessUp' "$HOME/.fluxbox/keys"; }; then
-    ok 'brightness keys are bound in the desktop keys'
-  else
-    warn 'brightness keys are not bound in the desktop keys'
-  fi
+  ok "backlight device: $(basename "$blfb")"
   printf 'Press the two brightness keys. If the panel does not change, run: sudo brightnessctl set 50%%\n'
 else
   warn 'no backlight device found; the brightness keys can do nothing'
 fi
 
-# 4. A way back when X fails.
-printf 'To leave X: Super+Shift+Q, or run: rice-wm stop\n'
-printf 'If the screen is frozen: press Ctrl+Alt+F2, log in as eyit, then run: pkill -x X\n'
-printf 'If X keeps failing: run touch ~/.disable-gui, then reboot. The machine stays in text mode.\n'
-printf 'To turn the desktop back on: run rm ~/.disable-gui, then reboot.\n'
-printf 'Root recovery login: press Ctrl+Alt+F2 and log in as root.\n'
+# 4. A way back when the screen is frozen.
+printf 'If the screen is frozen: press Ctrl+Alt+F3, log in as eyit, then run: sudo systemctl restart gdm\n'
+printf 'If the desktop keeps failing: touch ~/.disable-gui, then reboot. This is the text-mode rescue note; GNOME still starts from gdm.\n'
+printf 'Root recovery login: press Ctrl+Alt+F3 and log in as root.\n'
+printf 'In the session, log out with the top-right menu.\n'
 
 section "Commands"
 for c in \
-  X startx fluxbox fvwm3 fvwm-root stalonetray xterm dmenu dunst dunstctl xclip maim slop wmctrl \
-  qutebrowser zathura mpv reaper carla jq wpctl pw-metadata brightnessctl \
-  playerctl notify-send nvim yazi htop rice-fetch rice-display nmtui blueman-manager \
-  flatpak lxqt-policykit-agent rice-plumb rice-windows file udisksctl \
-  vainfo xrdb xsetroot xrandr feh slock xss-lock 9
+  gnome-shell gdm nautilus gnome-terminal kgx firefox gparted dconf gsettings \
+  mpv reaper carla jq wpctl pw-metadata brightnessctl \
+  playerctl notify-send nvim yazi htop rice-fetch nmtui blueman-manager \
+  flatpak vainfo wireplumber
  do
   need "$c"
 done
 
 section "Files"
 for f in \
-  "$HOME/.Xresources" \
-  "$HOME/.fluxbox/init" \
-  "$HOME/.fluxbox/styles/rio" \
-  "$HOME/.fluxbox/keys" \
-  "$HOME/.fluxbox/menu" \
-  "$HOME/.fluxbox/apps" \
-  "$HOME/.config/rice/fvwm/config.in" \
-  "$HOME/.config/rice/fvwm/wp.png" \
-  "$HOME/.config/rice/dunstrc" \
-  "$HOME/.config/zathura/zathurarc" \
-  "$HOME/.config/rice/audio.env" \
-  "$HOME/.config/rice/qt-square.qss" \
-  "$HOME/.config/rice/nvim-colors.lua" \
-  "$HOME/.config/rice/qute-colors.py"
+  "$HOME/.config/rice/audio.env"
 do
   [ -s "$f" ] && ok "file: $f" || bad "file: $f"
 done
 
-section "Theme"
-if fc-match -f '%{family}\n' 'PxPlus IBM VGA 8x16' | head -1 | grep -Fq 'PxPlus IBM VGA 8x16'; then
-  ok 'font: PxPlus IBM VGA 8x16'
-else
-  bad 'font: PxPlus IBM VGA 8x16'
+section "Desktop"
+if command -v gnome-shell >/dev/null 2>&1; then
+  ok "gnome-shell $(gnome-shell --version 2>/dev/null | awk '{print $3}')"
 fi
-grep -Fq 'window.title.focus: Flat Solid' "$HOME/.fluxbox/styles/rio" && ok 'Fluxbox flat title bars' || bad 'Fluxbox style'
-if [ -s "$HOME/.fvwm/config" ]; then
-  grep -Fq 'TiledPixmap dots.xpm' "$HOME/.fvwm/config" && ok 'FVWM rio taskbar colorset' || bad 'FVWM taskbar colorset'
-  grep -Fq 'Geometry ' "$HOME/.fvwm/config" && ok 'FVWM taskbar width was generated' || bad 'FVWM taskbar geometry'
+if systemctl is-enabled --quiet gdm.service 2>/dev/null; then
+  ok 'gdm starts at boot'
 else
-  warn '~/.fvwm/config is missing; FVWM has not started yet'
+  warn 'gdm is not enabled at boot'
 fi
-grep -Fq 'corner_radius = 0' "$HOME/.config/rice/dunstrc" && ok 'Dunst square corners' || bad 'Dunst square corners'
-grep -Fq 'border-radius: 0' "$HOME/.config/gtk-3.0/gtk.css" && ok 'GTK3 square CSS' || bad 'GTK3 square CSS'
-grep -Fq 'border-radius: 0' "$HOME/.config/gtk-4.0/gtk.css" && ok 'GTK4 square CSS' || bad 'GTK4 square CSS'
-if python3 - <<'PY' >/dev/null 2>&1
-from pathlib import Path
-compile(Path.home().joinpath('.config/qutebrowser/config.py').read_text(), 'config.py', 'exec')
-PY
-then ok 'qutebrowser config syntax'; else bad 'qutebrowser config syntax'; fi
+# The indexer scans the disk in the background. Music work wants it off.
+if systemctl --user is-active --quiet localsearch-3.service 2>/dev/null; then
+  warn 'local search indexer is running (services.gnome.localsearch is off, so check the user unit)'
+else
+  ok 'local search indexer is off'
+fi
+printf 'Look: the launcher must show Firefox, Files, Terminal and GParted.\n'
 
 section "Session"
-[ "${XDG_SESSION_TYPE:-}" = x11 ] && ok 'XDG_SESSION_TYPE=x11' || warn "XDG_SESSION_TYPE=${XDG_SESSION_TYPE:-unset}"
-[ "${XDG_CURRENT_DESKTOP:-}" = Fluxbox ] || [ "${XDG_CURRENT_DESKTOP:-}" = FVWM ] && ok "XDG_CURRENT_DESKTOP=${XDG_CURRENT_DESKTOP:-}" || warn "XDG_CURRENT_DESKTOP=${XDG_CURRENT_DESKTOP:-unset}"
-if [ -n "${DISPLAY:-}" ]; then
-  wm_running="$(rice-wm 2>/dev/null || true)"
-  [ -n "$wm_running" ] && ok "$wm_running" || warn 'rice-wm did not report the desktop'
+[ "${XDG_SESSION_TYPE:-}" = wayland ] && ok 'XDG_SESSION_TYPE=wayland' || warn "XDG_SESSION_TYPE=${XDG_SESSION_TYPE:-unset} (GNOME 49 and newer use Wayland)"
+[ "${XDG_CURRENT_DESKTOP:-}" = GNOME ] && ok 'XDG_CURRENT_DESKTOP=GNOME' || warn "XDG_CURRENT_DESKTOP=${XDG_CURRENT_DESKTOP:-unset}"
+[ -n "${WAYLAND_DISPLAY:-}" ] && ok "WAYLAND_DISPLAY=$WAYLAND_DISPLAY" || warn 'WAYLAND_DISPLAY is not set'
+if systemctl --user is-active --quiet gnome-shell-extension.service 2>/dev/null; then
+  ok 'user session services are up'
 fi
-[ -n "${DISPLAY:-}" ] && ok "DISPLAY=$DISPLAY" || warn 'DISPLAY is not set'
-case ":$PATH:" in
-  *":$HOME/.local/bin:"*) ok '~/.local/bin is on PATH' ;;
-  *) warn '~/.local/bin is not on PATH; run: export PATH="$HOME/.local/bin:$PATH"' ;;
-esac
-if systemctl --user is-active --quiet dunst.service 2>/dev/null; then ok 'dunst active'; else warn 'dunst is not active'; fi
-if pgrep -x lxqt-policykit-agent >/dev/null 2>&1; then ok 'PolicyKit agent running'; else warn 'PolicyKit agent not running'; fi
 
 section "Displays"
 ext_name=""
@@ -157,24 +104,10 @@ for status in /sys/class/drm/card*-*/status; do
 done
 [ "$has_panel" -eq 1 ] && ok 'laptop panel (eDP) is connected' || warn 'laptop panel (eDP) is not connected'
 [ -n "$ext_name" ] && ok "external screen on $ext_name" || warn 'no external screen connected'
+printf 'Look: the AOC must be the main screen at 1920x1080 and the panel the second at 1600x900.\n'
+printf 'Change them in Settings -> Displays. The layout is remembered per user.\n'
 
-if command -v xrandr >/dev/null 2>&1 && [ -n "${DISPLAY:-}" ]; then
-  layout="$(xrandr --query 2>/dev/null || true)"
-  if printf '%s\n' "$layout" | grep -Eq '^eDP-[^ ]* connected.*1600x900\+1920\+0'; then
-    ok 'laptop panel is the second screen at 1920,0'
-  else
-    warn 'laptop panel is not at 1920,0; check xrandr'
-  fi
-  if printf '%s\n' "$layout" | grep -Eq '^(DP-1|HDMI-A-1) connected.*1920x1080\+0\+0'; then
-    ok 'AOC is the main screen at 0,0 with 1920x1080'
-  else
-    warn 'external screen is not 1920x1080 at 0,0; check xrandr'
-  fi
-else
-  printf 'INFO no X session; screen layout not checked (connectors checked above)\n'
-fi
-
-bl="$(ls -d /sys/class/backlight/* 2>/dev/null | head -n1)"
+bl="$(ls -d /sys/class/backlight/* 2>/dev/null | head -n1 || true)"
 if [ -n "$bl" ]; then
   cur="$(head -n1 "$bl/brightness" 2>/dev/null || true)"
   max="$(head -n1 "$bl/max_brightness" 2>/dev/null || true)"

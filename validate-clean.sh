@@ -52,44 +52,47 @@ grep -Fq './foundation.nix' "$ROOT/system/configuration.nix" \
   && grep -Fq './thermal.nix' "$ROOT/system/configuration.nix" \
   && grep -Fq './audio.nix' "$ROOT/system/configuration.nix" \
   && ok 'configuration imports foundation, power, thermal and audio' || bad 'configuration imports'
-grep -Fq 'services.getty.autologinOnce = true;' "$ROOT/system/desktop.nix" && ok 'tty autologin runs once per boot' || bad 'autologinOnce'
-grep -Fq 'services.xserver = {' "$ROOT/system/desktop.nix" && ok 'X11 server enabled' || bad 'X11 server'
-grep -Fq 'displayManager.startx.enable = true;' "$ROOT/system/desktop.nix" && ok 'startx starts the session' || bad 'startx'
-grep -Fq 'programs.slock.enable = true;' "$ROOT/system/desktop.nix" && ok 'slock uses the setuid wrapper' || bad 'slock wrapper'
-grep -Fq 'windowManager.fluxbox = {' "$ROOT/user/home.nix" && ok 'Fluxbox session enabled' || bad 'Fluxbox session'
-grep -Fq 'scriptPath = ".xinitrc";' "$ROOT/user/home.nix" && ok 'Home Manager writes .xinitrc for startx' || bad 'xinitrc path'
-grep -Fq 'session.screen0.toolbar.tools: workspacename, clock' "$ROOT/user/home.nix" && ok 'thin clock/workspace bar configured' || bad 'Fluxbox toolbar'
-grep -Fq 'window.title.focus: Flat Solid' "$ROOT/user/theme.nix" && ok 'Fluxbox rio-style flat title bars' || bad 'Fluxbox style'
-
-printf '\nFVWM rio desktop\n'
-[ -s "$ROOT/user/fvwm/config.in" ] && ok 'FVWM config template present' || bad 'FVWM template'
-[ -s "$ROOT/user/fvwm/wp.png" ] && ok 'FVWM wallpaper present' || bad 'FVWM wallpaper'
-xpm_count="$(find "$ROOT/user/fvwm" -name '*.xpm' | wc -l | tr -d ' ')"
-[ "$xpm_count" -eq 11 ] && ok 'eleven FVWM pixmaps present' || bad "FVWM pixmaps: $xpm_count of 11"
-for p in dots.xpm dots-dark.xpm title.xpm button-square-active.xpm button-square-inactive.xpm \
-         button-cross-active.xpm button-cross-inactive.xpm button-fullsquare-active.xpm \
-         button-fullsquare-inactive.xpm button-lines-active.xpm button-lines-inactive.xpm; do
-  [ -s "$ROOT/user/fvwm/$p" ] || bad "missing pixmap: $p"
+printf '\nGNOME desktop (same setup as the live ISO)\n'
+grep -Fq 'services.xserver = {' "$ROOT/system/desktop.nix" && ok 'X11 server enabled for GNOME' || bad 'X11 server'
+grep -Fq 'services.displayManager.gdm.enable = true;' "$ROOT/system/desktop.nix" && ok 'GDM login screen enabled' || bad 'gdm'
+grep -Fq 'services.displayManager.autoLogin = {' "$ROOT/system/desktop.nix" && ok 'GDM logs in eyit by itself' || bad 'gdm autologin'
+grep -Fq 'services.desktopManager.gnome = {' "$ROOT/system/desktop.nix" && ok 'GNOME Shell enabled' || bad 'GNOME shell'
+grep -Fq 'favoriteAppsOverride' "$ROOT/system/desktop.nix" && ok 'launcher list is set like the live ISO' || bad 'launcher list'
+grep -Fq "'gparted.desktop'" "$ROOT/system/desktop.nix" && ok 'launcher holds GParted like the live ISO' || bad 'launcher GParted'
+for p in firefox gparted gnome-terminal vim nano; do
+  grep -Fq "    $p" "$ROOT/system/desktop.nix" && ok "live ISO app installed: $p" || bad "live ISO app: $p"
 done
-grep -Fq 'EwmhBaseStruts 0 0 0 26' "$ROOT/user/fvwm/config.in" && ok 'FVWM taskbar space is reserved' || bad 'FVWM struts'
-! grep -Eq 'DP-0|DP-4|HDMI-0|Mouseaccel|mouseaccel' "$ROOT/user/fvwm/config.in" && ok 'no foreign monitor names or missing programs' || bad 'FVWM machine-specific names'
-grep -Fq '@W@' "$ROOT/user/fvwm/config.in" && ok 'FVWM taskbar width comes from the screen' || bad 'FVWM width placeholder'
-grep -Fq 'ImagePath $[FVWM_USERDIR]:$[HOME]/.config/rice/fvwm' "$ROOT/user/fvwm/config.in" && ok 'FVWM pixmap path is set' || bad 'FVWM ImagePath'
-grep -Fq 'fvwm3' "$ROOT/user/apps.nix" && ok 'FVWM3 is installed' || bad 'fvwm3 package'
-grep -Fq 'stalonetray' "$ROOT/user/apps.nix" && ok 'system tray for the FVWM bar is installed' || bad 'stalonetray'
-grep -Fq 'home.file.".config/rice/fvwm".source = ./fvwm;' "$ROOT/user/theme.nix" && ok 'FVWM tree is installed read only' || bad 'FVWM tree install'
-for s in rice-wm rice-session rice-fvwm-config rice-clock; do
-  grep -Fq ".local/bin/$s\" = { source = ./scripts/$s;" "$ROOT/user/theme.nix" && ok "script installed: $s" || bad "script install: $s"
+grep -Fq 'services.gnome.localsearch.enable = false;' "$ROOT/system/desktop.nix" && ok 'no local search indexer (lean)' || bad 'localsearch'
+grep -Fq 'services.gnome.tinysparql.enable = false;' "$ROOT/system/desktop.nix" && ok 'no file index database (lean)' || bad 'tinysparql'
+grep -Fq 'services.gnome.games.enable = false;' "$ROOT/system/desktop.nix" && ok 'no GNOME games' || bad 'gnome games'
+grep -Fq 'gdm.autoSuspend = false;' "$ROOT/system/desktop.nix" && ok 'desktop does not suspend by itself' || bad 'autoSuspend'
+grep -Fq 'environment.gnome.excludePackages' "$ROOT/system/desktop.nix" && ok 'tour and help viewer excluded' || bad 'excluded packages'
+grep -Fq 'services.speechd.enable = lib.mkForce false;' "$ROOT/system/desktop.nix" && ok 'speechd off' || bad 'speechd off'
+grep -Fq 'services.upower.enable = true;' "$ROOT/system/desktop.nix" && ok 'upower enabled for the battery widget' || bad 'upower'
+if grep -rEq 'fvwm|fluxbox|startx|slock|xinitrc|stalonetray' "$ROOT/system" "$ROOT/user" \
+     --include='*.nix' --include='*.sh'; then
+  bad 'old X11 rice code remains'
+else
+  ok 'no FVWM, Fluxbox or startx code remains'
+fi
+[ ! -d "$ROOT/user/fvwm" ] && ok 'FVWM tree is removed' || bad 'FVWM tree still present'
+[ ! -e "$ROOT/user/theme.nix" ] && ok 'the rice theme file is removed' || bad 'rice theme file still present'
+[ -s "$ROOT/user/helpers.nix" ] && ok 'helper module present' || bad 'helper module'
+grep -Fq './helpers.nix' "$ROOT/user/home.nix" && ok 'home.nix imports the helpers' || bad 'helpers import'
+for s in rice-doctor rice-check rice-fetch reaper-pw audio-lowlatency audio-normal nix-sync nix-apply; do
+  grep -Fq ".local/bin/$s\"" "$ROOT/user/helpers.nix" && ok "script installed: $s" || bad "script install: $s"
 done
-grep -Fq 'exec rice-session' "$ROOT/user/home.nix" && ok '.xinitrc hands over to rice-session' || bad 'rice-session handover'
-grep -Fq 'rice-wm stop' "$ROOT/user/home.nix" && ok 'Super+Shift+Q leaves X' || bad 'session exit key'
-grep -Fq 'xterm' "$ROOT/user/apps.nix" && ok 'xterm is the default terminal' || bad 'xterm'
-grep -Fq 'plan9port' "$ROOT/user/apps.nix" && ok 'Plan 9 tools installed' || bad 'plan9port'
-grep -Fq 'brightnessctl' "$ROOT/user/home.nix" && ok 'panel brightness keys are wired' || bad 'panel brightness'
+for s in rice-session rice-wm rice-fvwm-config rice-clock set-wallpaper wallpaper-menu rice-windows rice-plumb; do
+  [ ! -e "$ROOT/user/scripts/$s" ] && ok "rice script removed: $s" || bad "rice script still present: $s"
+done
+grep -Fq 'brightnessctl' "$ROOT/user/apps.nix" && ok 'brightness control installed' || bad 'brightnessctl'
+grep -Fq 'wineWow64Packages.stable' "$ROOT/user/apps.nix" && ok 'Wine stays for Windows plugins' || bad 'Wine'
+grep -Fq 'reaper' "$ROOT/user/apps.nix" && ok 'REAPER is installed' || bad 'REAPER'
 doctor_boot="$(bash "$ROOT/user/scripts/rice-doctor" 2>&1 || true)"
 printf '%s' "$doctor_boot" | grep -Fq '== First boot ==' && ok 'rice-doctor prints the first-boot list' || bad 'rice-doctor first boot'
-printf '%s' "$doctor_boot" | grep -Fq 'taskbar width in ~/.fvwm/config' && ok 'rice-doctor checks the bar width' || bad 'rice-doctor bar width'
-printf '%s' "$doctor_boot" | grep -Fq 'pkill -x X' && ok 'rice-doctor prints the way back to login' || bad 'rice-doctor way back'
+grep -Fq "ok 'GNOME login screen (gdm) is running'" "$ROOT/user/scripts/rice-doctor" && ok 'rice-doctor checks gdm' || bad 'rice-doctor gdm check'
+printf '%s' "$doctor_boot" | grep -Fq 'restart gdm' && ok 'rice-doctor prints the way back to the login screen' || bad 'rice-doctor way back'
+printf '%s' "$doctor_boot" | grep -Fq '== Desktop ==' && ok 'rice-doctor prints the desktop section' || bad 'rice-doctor desktop section'
 grep -Fq 'First boot checklist' "$ROOT/docs/TEST-LIVE-ISO.md" && ok 'first boot checklist in the docs' || bad 'first boot checklist'
 grep -Fq 'profile.d/rice-local-bin.sh' "$ROOT/system/desktop.nix" && ok 'login shells get ~/.local/bin on PATH' || bad '~/.local/bin PATH drop-in'
 grep -Fq 'local/bin is on PATH' "$ROOT/user/scripts/rice-doctor" && ok 'rice-doctor checks ~/.local/bin on PATH' || bad 'rice-doctor PATH check'
@@ -195,7 +198,7 @@ grep -Fq 'alsa_output\\.usb-' "$ROOT/system/audio.nix" && ok 'sink rule matches 
 ! grep -Fq 'jack.enable = true;' "$ROOT/system/audio.nix" && ok 'no deprecated services.pipewire.jack option' || bad 'deprecated JACK option'
 [ "$(grep -Fc '\./system/audio\.nix' "$ROOT/flake.nix")" -eq 0 ] && ok 'flake.nix does not import audio.nix twice' || bad 'duplicate audio.nix import in flake.nix'
 grep -Fq 'writeShellScriptBin "audio-safe"' "$ROOT/system/audio.nix" && ok 'audio-safe tool is installed' || bad 'audio-safe tool'
-! grep -rFq 'reaper-pw' "$ROOT/system" "$ROOT/README.md" && ok 'no reference to a tool that does not exist (reaper-pw)' || bad 'stale reaper-pw reference'
+grep -Fq '.local/bin/reaper-pw' "$ROOT/user/helpers.nix" && ok 'reaper-pw exists and is installed' || bad 'reaper-pw is missing'
 ! grep -Fq 'nix-sync' "$ROOT/install-clean.sh" && ok 'no reference to a tool that does not exist (nix-sync)' || bad 'stale nix-sync reference'
 ! grep -Fq 'kept, on purpose' "$ROOT/docs/MANUAL-REVIEW.md" && ok 'manual review matches the JACK removal' || bad 'stale JACK note in manual review'
 grep -Fq 'pw-jack' "$ROOT/docs/MANUAL-REVIEW.md" && grep -Fq 'pw-jack' "$ROOT/system/audio.nix" && ok 'the JACK replacement is documented in both places' || bad 'pw-jack replacement not documented'
