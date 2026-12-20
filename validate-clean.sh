@@ -88,6 +88,11 @@ done
 grep -Fq 'brightnessctl' "$ROOT/user/apps.nix" && ok 'brightness control installed' || bad 'brightnessctl'
 grep -Fq 'wineWow64Packages.stable' "$ROOT/user/apps.nix" && ok 'Wine stays for Windows plugins' || bad 'Wine'
 grep -Fq 'reaper' "$ROOT/user/apps.nix" && ok 'REAPER is installed' || bad 'REAPER'
+! grep -Fq 'xdg.desktopEntries.reaper =' "$ROOT/user/helpers.nix" && ok 'no second REAPER entry in the app grid' || bad 'REAPER has two app grid entries'
+grep -Fq 'xdg.desktopEntries.cockos-reaper' "$ROOT/user/helpers.nix" && ok 'the REAPER icon replaces the packaged one' || bad 'REAPER icon does not replace the packaged file'
+grep -Fq 'icon = "cockos-reaper"' "$ROOT/user/helpers.nix" && ok 'the REAPER icon uses the icon name of the package' || bad 'REAPER icon name is not cockos-reaper'
+grep -Fxq '    yabridge' "$ROOT/user/apps.nix" && ok 'yabridge is installed for Windows plugins' || bad 'yabridge is missing'
+grep -Fxq '    yabridgectl' "$ROOT/user/apps.nix" && ok 'yabridgectl is installed' || bad 'yabridgectl is missing'
 doctor_boot="$(bash "$ROOT/user/scripts/rice-doctor" 2>&1 || true)"
 printf '%s' "$doctor_boot" | grep -Fq '== First boot ==' && ok 'rice-doctor prints the first-boot list' || bad 'rice-doctor first boot'
 grep -Fq "ok 'GNOME login screen (gdm) is running'" "$ROOT/user/scripts/rice-doctor" && ok 'rice-doctor checks gdm' || bad 'rice-doctor gdm check'

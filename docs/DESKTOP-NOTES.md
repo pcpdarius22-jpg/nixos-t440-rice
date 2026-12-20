@@ -71,5 +71,28 @@ REAPER with the studio buffer, through `pw-jack`. The app grid icon uses the
 same helper; a plain `reaper` start has no JACK link and no audio device. `audio-lowlatency` and `audio-normal` switch the
 buffer size by hand.
 
+There is one REAPER icon. `user/helpers.nix` writes
+`~/.local/share/applications/cockos-reaper.desktop`, the same file name the
+package uses, so it replaces the packaged entry and does not add a second one.
+The icon name is `cockos-reaper`, the name the package ships. The first attempt
+used the key `reaper` and the icon name `reaper`: the grid showed two REAPER
+icons and the new one had a grey gear, because that icon name does not exist.
+
+Windows plugins go through yabridge. It starts the plugin in its own Wine
+process and hands it to REAPER as a normal VST. Set up once:
+
+```bash
+mkdir -p ~/wine-plugins && WINEPREFIX=~/wine-plugins winecfg   # once
+# install the Windows plugin into ~/wine-plugins, as on Windows
+mkdir -p ~/.vst ~/.vst3 ~/.clap
+yabridgectl add ~/wine-plugins/drive_c/Program\ Files/VstPlugins
+yabridgectl set --path ~/.vst:~/.vst3:~/.clap
+yabridgectl sync
+```
+
+Then start REAPER from the icon and run "Rescan" in Preferences -> Plug-ins.
+After a Wine or yabridge update, run `yabridgectl sync` again. The plugin files
+live in `~/.vst`, so a backup of `/home/eyit` keeps them.
+
 The old Sway tree is still in Git at commit `1df9bb1`, and the X11 rice at the
 commit before this change. Both are history only.

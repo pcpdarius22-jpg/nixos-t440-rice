@@ -19,16 +19,31 @@ in
   home.file.".local/bin/nix-snapshot"       = { source = ./scripts/nix-snapshot; executable = true; };
   home.file.".local/bin/flatpak-bootstrap"  = { source = ./scripts/flatpak-bootstrap; executable = true; };
 
-  # The app grid icon must start REAPER through the helper, not by itself. A
-  # plain start has no `pw-jack`, so REAPER finds no audio device.
-  xdg.desktopEntries.reaper = {
+  # The app grid must start REAPER through the helper, not by itself. A plain
+  # start has no `pw-jack`, so REAPER finds no audio device.
+  #
+  # The key `cockos-reaper` is the file name that the REAPER package uses:
+  # share/applications/cockos-reaper.desktop. Home Manager writes to
+  # ~/.local/share/applications, which comes first in the search path, so this
+  # file replaces the packaged one. A different key made a second icon, and the
+  # name `reaper` is not an icon in the theme, so the copy showed a grey gear.
+  # The icon name comes from the packaged file: `cockos-reaper`.
+  xdg.desktopEntries.cockos-reaper = {
     name = "REAPER";
     genericName = "Digital Audio Workstation";
-    exec = "reaper-pw %f";
-    icon = "reaper";
-    categories = [ "AudioVideo" "Audio" "Qt" ];
-    mimeType = [ "application/x-reaper-project" ];
+    comment = "Audio recording and editing";
+    exec = "reaper-pw %F";
+    icon = "cockos-reaper";
+    categories = [ "AudioVideo" "Audio" "AudioVideoEditing" "Recorder" ];
+    mimeType = [
+      "application/x-reaper-project"
+      "application/x-reaper-project-backup"
+      "application/x-reaper-theme"
+    ];
     startupNotify = true;
+    settings = {
+      StartupWMClass = "REAPER";
+    };
   };
 
   # Keep audio tuning in one obvious source file and emit a shell-readable copy.

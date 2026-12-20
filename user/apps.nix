@@ -30,6 +30,13 @@ in
     wineWow64Packages.stable
     winetricks
 
+    # yabridge runs a Windows VST2/VST3 plugin inside its own Windows process
+    # and shows it to Linux hosts as a normal plugin. REAPER then loads it
+    # through `pw-jack` like any other plugin. `yabridgectl` links the bridged
+    # files into ~/.vst and ~/.vst3, which is where REAPER looks.
+    yabridge
+    yabridgectl
+
     # RetroArch intentionally lives on Flathub so cores/assets can be managed
     # inside RetroArch instead of rebuilding NixOS.
   ] ++ lib.optionals rice.optionalApps.qpwgraph [
