@@ -9,7 +9,7 @@ info(){ printf 'INFO %s\n' "$1"; }
 printf 'v12 RC7 (foundation split) pre-install static/regression validation\n\n'
 
 printf 'Shell syntax\n'
-for f in "$ROOT/install-clean.sh" "$ROOT/validate-clean.sh" "$ROOT/user/scripts/"* "$ROOT/system/scripts/"*; do
+for f in "$ROOT/install-clean.sh" "$ROOT/validate-clean.sh" "$ROOT/user/scripts/"* "$ROOT/system/scripts/"* "$ROOT/tools/"*.sh; do
   if bash -n "$f"; then ok "bash: ${f#$ROOT/}"; else bad "bash: ${f#$ROOT/}"; fi
 done
 
@@ -25,6 +25,12 @@ grep -Fq '"ref": "release-26.11"' "$ROOT/flake.lock" && ok 'flake.lock pins home
 ! grep -Fq 'nixos-26.05' "$ROOT/flake.lock" && ok 'no 26.05 input left in flake.lock' || bad 'stale 26.05 input'
 grep -Fq 'system.stateVersion = "26.05"' "$ROOT/system/foundation.nix" && ok 'stateVersion not bumped by the release move' || bad 'stateVersion bumped'
 grep -Fq 'users.users.eyit' "$ROOT/system/foundation.nix" && ok 'system account is eyit' || bad 'system account name'
+grep -Fq 'console.packages = [ pkgs.terminus_font ];' "$ROOT/system/foundation.nix" && ok 'console font package is declared' || bad 'console font package'
+grep -Fq 'services.journald.settings.Journal' "$ROOT/system/foundation.nix" && ok 'journal cap uses the 26.11 typed settings' || bad 'journal cap option'
+[ -s "$ROOT/docs/nixos-manual-26.11.html" ] && ok 'offline 26.11 manual present' || bad 'offline manual'
+[ -s "$ROOT/docs/LAPTOP-STEPS.md" ] && ok 'laptop steps present' || bad 'laptop steps'
+[ -s "$ROOT/docs/MANUAL-REVIEW.md" ] && ok 'manual review present' || bad 'manual review'
+[ -x "$ROOT/tools/check-manual-options.sh" ] && ok 'manual option checker present and executable' || bad 'manual option checker'
 grep -Fq 'home.username = "eyit"' "$ROOT/user/home.nix" && grep -Fq 'home.homeDirectory = "/home/eyit"' "$ROOT/user/home.nix" && ok 'home-manager user is eyit' || bad 'home-manager user'
 ! grep -rFq 'sloth' "$ROOT/system" "$ROOT/user" "$ROOT/flake.nix" "$ROOT/install-clean.sh" && ok 'no old account name left' || bad 'stale old account name'
 grep -Fq 'flake check "path:$WORK"' "$ROOT/install-clean.sh" && ok 'real flake check happens before installation' || bad 'pre-install flake check'

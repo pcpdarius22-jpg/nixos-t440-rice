@@ -61,7 +61,10 @@
   i18n.defaultLocale = "en_US.UTF-8";
   console.keyMap = "us";
   # Readable console, because the text-only fallback must stay usable.
+  # The font name is looked up in console.packages, so the package that ships
+  # it must be listed too, or setfont finds nothing and keeps the default font.
   console.font = "Lat2-Terminus16";
+  console.packages = [ pkgs.terminus_font ];
 
   # ── Nix ────────────────────────────────────────────────────────────────────
   nix.settings = {

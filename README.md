@@ -19,6 +19,16 @@ zones around the painting's centre instead of appearing randomly.
 - NixOS 26.11 + Home Manager 26.11 pinned by `flake.lock`
 - `stateVersion` stays at `26.05` (see Support window)
 
+## Docs
+
+| File | Use |
+|---|---|
+| `docs/LAPTOP-STEPS.md` | Exact steps to run on the laptop: copy the files, rename the account, build, switch. |
+| `docs/MANUAL-REVIEW.md` | Comparison of this config with the NixOS 26.11 manual, and the problems it found. |
+| `docs/nixos-manual-26.11.html` | Offline copy of the complete NixOS 26.11 manual. |
+| `CHANGE-SAFETY.md` | Rescue and rollback detail. |
+| `tools/check-manual-options.sh` | Checks all 66 options of this config against the 26.11 manual. |
+
 The download intentionally contains a failing placeholder
 `system/hardware-configuration.nix`. The installer replaces it with the target
 machine's real generated configuration and runs a full `nix flake check` before

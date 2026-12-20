@@ -29,6 +29,7 @@ OK   bash: user/scripts/set-wallpaper
 OK   bash: user/scripts/theme-sync
 OK   bash: user/scripts/wallpaper-menu
 OK   bash: system/scripts/system-doctor
+OK   bash: tools/check-manual-options.sh
 
 Clean-install safety
 OK   system stateVersion 26.05
@@ -43,6 +44,12 @@ OK   flake.lock pins home-manager 26.11
 OK   no 26.05 input left in flake.lock
 OK   stateVersion not bumped by the release move
 OK   system account is eyit
+OK   console font package is declared
+OK   journal cap uses the 26.11 typed settings
+OK   offline 26.11 manual present
+OK   laptop steps present
+OK   manual review present
+OK   manual option checker present and executable
 OK   home-manager user is eyit
 OK   no old account name left
 OK   real flake check happens before installation
