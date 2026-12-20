@@ -31,8 +31,11 @@ roll back.
 sizes, the swap file size and the optional `qpwgraph` app.
 
 The download intentionally contains a failing placeholder
-`system/hardware-configuration.nix`. The installer replaces it with the real
-machine configuration and runs `nix flake check` before `nixos-install`.
+`system/hardware-configuration.nix`. The installer writes the real machine
+configuration to `system/hardware-local.nix`, which is not in Git, and runs
+`nix flake check` before `nixos-install`. `system/configuration.nix` imports
+the local file when it exists, so a `git pull` or `git reset --hard` never
+overwrites the disk UUIDs of the running machine.
 
 ## Docs
 
@@ -73,6 +76,12 @@ sudo bash ./install-clean.sh --disk /dev/YOUR_DISK
 
 The installer refuses an ambiguous target: it needs a whole non-removable disk,
 a typed confirmation, and it stops if anything on the disk is still mounted.
+
+The same command gives the same system again: `flake.lock` pins nixpkgs and
+Home Manager, and the two passwords are the only thing typed by hand. Files in
+`/home/eyit` are not part of a reinstall. Steps and the rollback commands are in
+`docs/LAPTOP-STEPS.md`, sections "Reinstall from zero" and "Go back one
+generation".
 
 ## Validation without installing
 

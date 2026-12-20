@@ -12,15 +12,25 @@ Target state:
 
 ---
 
-## Step 0 — Make a copy of the current config
+## Step 0 — Move this laptop's disk data out of Git
 
 ```bash
+cd /etc/nixos
+cp -a system/hardware-configuration.nix system/hardware-local.nix
 cp -a /etc/nixos ~/nixos-config-backup-$(date +%F)
-cp -a /etc/nixos/system/hardware-configuration.nix ~/hw-backup.nix
 ```
 
-`hardware-configuration.nix` holds the disk UUIDs of this laptop. The next step
-replaces it with a placeholder on purpose, so keep this copy.
+`system/hardware-local.nix` holds the disk UUIDs of this laptop. It is not in
+Git, so the next step cannot overwrite it, and a later `git pull` cannot either.
+The file in Git, `system/hardware-configuration.nix`, stays a placeholder that
+stops the build with a clear message when the local file is missing.
+
+Check it:
+
+```bash
+grep -q 'by-uuid' system/hardware-local.nix && echo "disk config OK"
+git check-ignore -q system/hardware-local.nix && echo "disk config stays out of Git"
+```
 
 ---
 
@@ -31,13 +41,15 @@ cd /etc/nixos
 git remote add origin https://github.com/pcpdarius22-jpg/nixos-t440-rice.git   # skip if it exists
 git fetch origin main
 git reset --hard origin/main
-cp ~/hw-backup.nix /etc/nixos/system/hardware-configuration.nix
 ```
+
+No copy back is needed: `system/hardware-local.nix` is not tracked, so the reset
+leaves it alone.
 
 Check it:
 
 ```bash
-grep -q 'by-uuid' /etc/nixos/system/hardware-configuration.nix && echo "disk config OK"
+grep -q 'by-uuid' /etc/nixos/system/hardware-local.nix && echo "disk config OK"
 grep -n 'system.stateVersion' /etc/nixos/system/foundation.nix   # must say 26.05
 ```
 
@@ -174,3 +186,65 @@ cd /etc/nixos && git add -A && git -c user.name=eyit -c user.email=eyit@thinkpad
 
 Full detail: `CHANGE-SAFETY.md`. The desktop and the reason GNOME was chosen are
 in `docs/DESKTOP-NOTES.md`.
+
+---
+
+## Reinstall from zero (same system again)
+
+The same files give the same system. `flake.lock` pins nixpkgs and Home
+Manager, so the versions match too.
+
+1. Boot the NixOS 26.11 live ISO in UEFI mode.
+2. Get the files and install:
+
+```bash
+git clone https://github.com/pcpdarius22-jpg/nixos-t440-rice.git
+cd nixos-t440-rice
+sudo bash ./install-clean.sh --disk /dev/YOUR_DISK
+```
+
+The installer reads the new disk, writes `system/hardware-local.nix`, runs
+`nix flake check`, installs, and asks for the password of `eyit` and root.
+
+After the reboot the system is the same as before: same packages, same desktop,
+same audio settings, same fan curve. Only three things are not in Git:
+
+| Not in Git | How it comes back |
+|---|---|
+| disk UUIDs | written by the installer from the new disk |
+| the passwords | typed once by you at install time |
+| files in `/home/eyit` | not restored: a reinstall starts with an empty home |
+
+The last row is why a reinstall does not bring back your projects.
+
+Check that the reinstall matches:
+
+```bash
+nixos-version                       # 26.11
+system-doctor                        # no FAIL
+cd /etc/nixos && git log --oneline -1   # the commit you expected
+```
+
+---
+
+## Go back one generation (no reinstall)
+
+Every switch saves a generation and a boot entry. Try this first when a change
+breaks something: it takes one reboot, and it touches no files.
+
+1. Reboot. At the boot menu, press a key to stop the 5 s timer.
+2. Pick the line under the current one. The lines say `Generation N`.
+3. Log in and check with `nixos-version` and `system-doctor`.
+
+From a working shell, without a reboot:
+
+```bash
+sudo nixos-rebuild switch --rollback          # back to the generation before this one
+sudo nix-env --list-generations -p /nix/var/nix/profiles/system | tail -5
+```
+
+Ten generations are kept. A weekly timer deletes only older ones.
+
+Warning: a generation brings back the system, not the files in `/home`. If a
+change touched `~/.config` or `~/REAPER`, the old settings start again only when
+you pick an older generation, and the new files stay on disk as `*.v12-backup`.

@@ -134,6 +134,31 @@ grep -Fq 'rm -rf "$WORK/.git"' "$ROOT/install-clean.sh" && ok 'bootstrap Git rem
 grep -Fq 'foundation clean-install baseline' "$ROOT/install-clean.sh" && ok 'local Git baseline created' || bad 'Git baseline'
 ! grep -Fq 'magick' "$ROOT/install-clean.sh" && ok 'installer needs no image tools' || bad 'image tool dependency'
 
+printf '\nReproducible rebuild and rollback\n'
+grep -Fq 'builtins.pathExists ./hardware-local.nix' "$ROOT/system/configuration.nix" \
+  && ok 'the real hardware file is imported when it exists' || bad 'hardware-local import'
+grep -Fq 'system/hardware-local.nix' "$ROOT/.gitignore" \
+  && ok 'the real hardware file stays out of Git' || bad 'hardware-local is not ignored'
+grep -Fq 'cp /mnt/etc/nixos/hardware-configuration.nix "$WORK/system/hardware-local.nix"' "$ROOT/install-clean.sh" \
+  && ok 'the installer writes the real hardware file outside Git' || bad 'installer hardware file target'
+! grep -Fq 'cp /mnt/etc/nixos/hardware-configuration.nix "$WORK/system/hardware-configuration.nix"' "$ROOT/install-clean.sh" \
+  && ok 'the installer does not overwrite the tracked placeholder' || bad 'installer writes the tracked placeholder'
+grep -Fq 'generated hardware-local.nix has no root filesystem' "$ROOT/install-clean.sh" \
+  && ok 'the installer rejects a generated file without a root filesystem' || bad 'installer root filesystem guard'
+grep -Fq 'that reset cannot overwrite it' "$ROOT/install-clean.sh" \
+  && ok 'the installer explains that Git cannot overwrite the disk data' || bad 'installer reset note'
+grep -Fq '"narHash"' "$ROOT/flake.lock" && ok 'flake.lock pins exact store hashes' || bad 'flake.lock narHash'
+grep -Fq '## Reinstall from zero' "$ROOT/docs/LAPTOP-STEPS.md" \
+  && ok 'the docs explain a reinstall from zero' || bad 'reinstall docs'
+grep -Fq '## Go back one generation' "$ROOT/docs/LAPTOP-STEPS.md" \
+  && ok 'the docs explain the rollback to one generation' || bad 'rollback docs'
+grep -Fq 'sudo nixos-rebuild switch --rollback' "$ROOT/docs/LAPTOP-STEPS.md" \
+  && ok 'the documented rollback command is the real one' || bad 'rollback command'
+grep -Fq 'not restored: a reinstall starts with an empty home' "$ROOT/docs/LAPTOP-STEPS.md" \
+  && ok 'the docs say a reinstall does not bring back /home' || bad 'reinstall home note'
+grep -Fq 'system/hardware-local.nix' "$ROOT/docs/LAPTOP-STEPS.md" \
+  && ok 'the laptop steps use the untracked hardware file' || bad 'laptop steps hardware file'
+
 printf '\nStorage, memory and power\n'
 grep -Fq 'SystemMaxUse = "500M"' "$ROOT/system/foundation.nix" && ok 'journal size capped' || bad 'journal cap'
 grep -Fq 'services.journald.settings.Journal' "$ROOT/system/foundation.nix" && ok 'journal cap uses the 26.11 typed settings' || bad 'journal cap option'
@@ -232,10 +257,10 @@ grep -Fq 'thinkfan 2.0.0' "$ROOT/docs/FAN-CURVE.md" && ok 'fan curve record name
 [ -s "$ROOT/docs/nixos-manual-26.11.html" ] && ok 'offline 26.11 manual present' || bad 'offline manual'
 [ -x "$ROOT/tools/check-manual-options.sh" ] && ok 'manual option checker present' || bad 'manual option checker'
 
-if command -v nix >/dev/null 2>&1 && ! grep -Fq 'assertion = false;' "$ROOT/system/hardware-configuration.nix"; then
+if command -v nix >/dev/null 2>&1 && { [ -e "$ROOT/system/hardware-local.nix" ] || ! grep -Fq 'assertion = false;' "$ROOT/system/hardware-configuration.nix"; }; then
   nix --extra-experimental-features 'nix-command flakes' flake check "path:$ROOT" && ok 'nix flake check' || bad 'nix flake check'
 else
-  info 'Full Nix evaluation is deferred: the tree ships an invalid hardware placeholder. install-clean.sh replaces it and runs nix flake check before nixos-install.'
+  info 'Full Nix evaluation is deferred: no system/hardware-local.nix in this tree, so the placeholder is active. install-clean.sh writes that file and runs nix flake check before nixos-install.'
 fi
 
 printf '\n'

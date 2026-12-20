@@ -1,0 +1,8 @@
+# This laptop's own disk UUIDs. install-clean.sh writes the file, and
+# system/configuration.nix imports it. It stays out of Git so that a
+# `git reset --hard` or a `git pull` can never overwrite the real hardware data.
+system/hardware-local.nix
+
+# Build output of `nixos-rebuild build` and `nix flake check`.
+result
+result-*

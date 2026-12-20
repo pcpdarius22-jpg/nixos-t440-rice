@@ -77,7 +77,7 @@ and a fast network.
 git clone https://github.com/pcpdarius22-jpg/nixos-t440-rice.git
 cd nixos-t440-rice
 
-cat > system/hardware-configuration.nix <<'EOF'
+cat > system/hardware-local.nix <<'EOF'
 { ... }:
 {
   fileSystems."/" = { device = "/dev/vda1"; fsType = "ext4"; };

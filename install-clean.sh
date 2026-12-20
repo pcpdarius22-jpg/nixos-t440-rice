@@ -13,8 +13,10 @@ USAGE (from the NixOS 26.11 live ISO, booted in UEFI mode):
       SAFE FOR CUSTOM PARTITIONING: assumes your root is already mounted at
       /mnt and your EFI System Partition is mounted at /mnt/boot.
 
-The installer generates hardware-configuration.nix from the actual mounted
-machine. No UUID from another installation is ever reused.
+The installer generates this machine's hardware configuration (disk UUIDs)
+from the mounted target, writes it to system/hardware-local.nix, and runs
+`nix flake check` before nixos-install. The file is not in Git, so a later
+`git pull` or `git reset --hard` never overwrites it.
 TXT
 }
 
@@ -110,11 +112,15 @@ printf '\n[1/7] Generating THIS machine\x27s hardware/filesystem configuration..
 rm -rf /mnt/etc/nixos
 nixos-generate-config --root /mnt
 [ -s /mnt/etc/nixos/hardware-configuration.nix ] || die 'nixos-generate-config did not produce hardware-configuration.nix'
-cp /mnt/etc/nixos/hardware-configuration.nix "$WORK/system/hardware-configuration.nix"
+# Outside Git on purpose: the real disk UUIDs must survive a `git pull`.
+cp /mnt/etc/nixos/hardware-configuration.nix "$WORK/system/hardware-local.nix"
 
 # Basic guard against accidentally retaining the clean-package placeholder.
-if grep -Fq 'This clean-install package intentionally ships no disk UUIDs' "$WORK/system/hardware-configuration.nix"; then
+if grep -Fq 'This clean-install package intentionally ships no disk UUIDs' "$WORK/system/hardware-local.nix"; then
   die 'hardware placeholder was not replaced'
+fi
+if ! grep -Fq 'fileSystems."/"' "$WORK/system/hardware-local.nix"; then
+  die 'generated hardware-local.nix has no root filesystem'
 fi
 
 printf '[2/7] Checking the complete flake with the generated hardware config...\n'
@@ -166,9 +172,14 @@ fi
 
 printf '\n[7/7] Installation complete.\n'
 printf 'Config: /etc/nixos (also available as ~/nixos-config)\n'
+printf 'Disk UUIDs: /etc/nixos/system/hardware-local.nix (not in Git)\n'
+printf 'To get later commits on the machine:\n'
+printf '  cd /etc/nixos && git remote add origin <your repo URL> && git fetch origin main && git reset --hard origin/main\n'
+printf '  The real hardware file is not in Git, so that reset cannot overwrite it.\n'
 printf 'First boot: the machine starts GDM and logs in eyit to GNOME by itself.\n'
 printf 'After first login, run: system-doctor   (foundation health report)\n'
 printf 'Check a change without switching: system-check\n'
 printf 'Rescue: pick an older generation in the boot menu, or log in as root on tty2.\n'
+printf 'Roll back a bad switch: sudo nixos-rebuild switch --rollback\n'
 printf 'Weekly trimming keeps ten system generations; nothing is deleted twice.\n\n'
 printf 'You can now reboot.\n'
