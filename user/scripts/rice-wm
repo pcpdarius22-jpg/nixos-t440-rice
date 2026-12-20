@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# Pick the desktop for the next session, or switch to it now.
+#
+#   rice-wm            show the choice
+#   rice-wm fvwm       use the FVWM rio desktop
+#   rice-wm fluxbox    use the Fluxbox desktop
+#   rice-wm menu       choose from a dmenu list
+#   rice-wm stop       leave X and go back to the console
+set -u
+
+state="$HOME/.config/rice/session"
+statefile="$state/wm"
+mkdir -p "$state"
+
+current() {
+  if [ -s "$statefile" ]; then head -n1 "$statefile"; else printf 'fvwm\n'; fi
+}
+
+set_wm() {
+  case "$1" in
+    fluxbox|fvwm) ;;
+    *) printf 'rice-wm: choose fluxbox or fvwm, not "%s".\n' "$1" >&2; return 2 ;;
+  esac
+  printf '%s\n' "$1" > "$statefile"
+  printf 'Next desktop: %s\n' "$1"
+}
+
+# Stop the running window manager. rice-session then starts the chosen one.
+stop_wm() {
+  pkill -x fluxbox 2>/dev/null || true
+  pkill -x fvwm3 2>/dev/null || true
+  pkill -x rice-clock 2>/dev/null || true
+}
+
+case "${1:-status}" in
+  status)
+    printf 'Current desktop: %s\n' "$(current)"
+    ;;
+  fluxbox|fvwm)
+    set_wm "$1"
+    if [ -n "${DISPLAY:-}" ]; then
+      printf 'Switching now. Running programs stay open.\n'
+      stop_wm
+    else
+      printf 'It starts with the next X session.\n'
+    fi
+    ;;
+  menu)
+    pick="$(printf 'fvwm\nfluxbox\n' | dmenu -i -p 'desktop')"
+    [ -n "$pick" ] || exit 0
+    set_wm "$pick"
+    if [ -n "${DISPLAY:-}" ]; then stop_wm; fi
+    ;;
+  stop)
+    : > "$state/stop"
+    printf 'Leaving X. Log in on tty1 and run startx to come back.\n'
+    stop_wm
+    ;;
+  -h|--help|help)
+    sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'
+    ;;
+  *)
+    printf 'rice-wm: unknown command "%s".\n' "$1" >&2
+    exit 2
+    ;;
+esac

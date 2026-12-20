@@ -1,7 +1,7 @@
 # ThinkPad T440 — NixOS 26.11 foundation
 
-A small, recoverable system for the ThinkPad T440: a checked foundation and a
-Sway desktop layer on top. We add the system in steps and check each step. It
+A small, recoverable system for the ThinkPad T440: a checked foundation and an
+X11 desktop layer on top. We add the system in steps and check each step. It
 boots, connects, plays audio, saves power and can always roll back.
 
 ## Target
@@ -22,8 +22,8 @@ boots, connects, plays audio, saves power and can always roll back.
 | `system/power.nix` | TLP, thermald, deep suspend, 25% zram, optional 4 GiB disk swap file |
 | `system/thermal.nix` | fan curve copied from the shape of the macOS curve: quiet up to 60 °C, full speed above 85 °C |
 | `system/audio.nix` | PipeWire, the `pw-jack` wrapper for JACK programs, `audio-safe`, realtime limits, ESI U22 XT as default sink |
-| `system/desktop.nix` | Sway session, PolicyKit agent, window placement service, fonts, GUI apps |
-| `user/` | Home Manager: packages, theme, Sway config, helper scripts, wallpaper |
+| `system/desktop.nix` | X11 server, startx, the desktop session, PolicyKit, fonts, GUI apps |
+| `user/` | Home Manager: X session, Fluxbox and FVWM config, packages, theme, helper scripts |
 | `system/configuration.nix` | composition point |
 
 `rice-settings.nix` holds the three knobs that are safe to change: audio buffer
@@ -41,7 +41,8 @@ machine configuration and runs `nix flake check` before `nixos-install`.
 | `docs/LAPTOP-STEPS.md` | Exact steps on the laptop: copy the files, rename the account, build, switch. |
 | `docs/MANUAL-REVIEW.md` | Comparison with the NixOS 26.11 manual, and the defects it found. |
 | `docs/FAN-CURVE.md` | The fan curve, checked against thinkfan 2.0.0, the start and stop temperatures, and the reason the fan is off on a cool machine. |
-| `docs/DESKTOP-NOTES.md` | The desktop layer, how it came back from commit `1df9bb1`, and the Noctalia decision. |
+| `docs/TEST-LIVE-ISO.md` | How to install and test the desktop from the live ISO. |
+| `docs/DESKTOP-NOTES.md` | The X11 desktop: Fluxbox and FVWM3, the Plan 9 look, and the reason Wayland was dropped. |
 | `docs/nixos-manual-26.11.html` | Offline copy of the complete NixOS 26.11 manual. |
 | `CHANGE-SAFETY.md` | Rescue and rollback detail. |
 | `tools/check-manual-options.sh` | Checks the listed options of this config against the 26.11 manual. |
@@ -58,7 +59,7 @@ storage, firmware and units. It also checks the desk hardware:
 
 - which screens are connected, from `/sys/class/drm` (works without a desktop)
 - the laptop panel brightness
-- the screen layout, but only inside a running compositor
+- the screen layout, but only inside a running X session
 - the default audio sink, and whether it is the USB interface
 
 ## Clean install

@@ -13,6 +13,8 @@ Nothing here is started before the step above it passes.
 | 4 | Optimizations: Mac-style fan curve, `noatime` on `/`, batched writeback, TRIM kept | 2026-12-20 | `validate-clean.sh` |
 | 5 | Laptop optimizations: deep suspend pinned, Wi-Fi power saving off in both TLP and NetworkManager, SSD health warnings | 2026-12-20 | `validate-clean.sh`, eval exit 0 |
 | 6 | Bring the Sway desktop layer back from `1df9bb1`: Home Manager input, `desktop.nix` import, theme and scripts | 2026-12-20 | `validate-clean.sh`, eval exit 0 |
+| 7 | Replace Sway with the X11 + Fluxbox base: Plan 9 look, xterm, acme, 9term and the X11 app set | 2026-12-20 | `validate-clean.sh`, eval exit 0 |
+| 8 | Add the FVWM3 rio desktop from the Reddit bundle: generated pixel taskbar, pagers, `rice-wm` switch | 2026-12-20 | `validate-clean.sh` |
 
 ## Optimizations taken from other systems
 

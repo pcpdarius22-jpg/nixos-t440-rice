@@ -4,7 +4,7 @@
 #   power.nix       TLP, thermald, zram and the optional swap file
 #   thermal.nix     the fan curve
 #   audio.nix       PipeWire, JACK compatibility and realtime limits
-#   desktop.nix     Sway, the session services and the GUI apps
+#   desktop.nix     X11, Fluxbox and the session helpers
 { ... }:
 
 {

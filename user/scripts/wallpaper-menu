@@ -1,7 +1,19 @@
 #!/usr/bin/env bash
 set -euo pipefail
-mapfile -t files < <(find "$HOME/Pictures" -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \) 2>/dev/null | sort)
-[ "${#files[@]}" -gt 0 ] || { notify-send "Wallpaper" "No images in ~/Pictures"; exit 0; }
-choice="$(printf '%s\n' "${files[@]}" | fuzzel --dmenu --config "$HOME/.config/rice/generated/fuzzel.ini" --prompt='wallpaper > ')"
+
+dir="${RICE_WALLPAPER_DIR:-$HOME/Pictures/Wallpapers}"
+[ -d "$dir" ] || { notify-send "wallpaper" "No directory: $dir"; exit 0; }
+
+mapfile -t files < <(find "$dir" -maxdepth 2 -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \) | sort)
+if [ "${#files[@]}" -eq 0 ]; then
+  notify-send "wallpaper" "No images in $dir"
+  exit 0
+fi
+
+choice="$(printf '%s\n' "${files[@]}" | dmenu -i \
+  -fn 'PxPlus IBM VGA 8x16-10' \
+  -nb '#000000' -nf '#e8e8e8' -sb '#303030' -sf '#ffffff' \
+  -p 'wallpaper > ' || true)"
 [ -n "$choice" ] || exit 0
-exec set-wallpaper "$choice"
+
+exec feh --bg-fill "$choice"

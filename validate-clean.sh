@@ -41,7 +41,7 @@ if comm -12 <(printf '%s\n' "$ROOT"/user/scripts/* | xargs -n1 basename | sort) 
 else
   ok 'no script name is installed twice'
 fi
-if grep -Eq 'programs\.sway|waybar|qutebrowser|foot|flatpak|getty|swaylock' \
+if grep -Eq 'programs\.sway|waybar|foot|qutebrowser|flatpak|getty|swaylock' \
      "$ROOT/system/foundation.nix" "$ROOT/system/power.nix" "$ROOT/system/audio.nix"; then
   bad 'desktop packages leaked into the foundation'
 else
@@ -53,10 +53,46 @@ grep -Fq './foundation.nix' "$ROOT/system/configuration.nix" \
   && grep -Fq './audio.nix' "$ROOT/system/configuration.nix" \
   && ok 'configuration imports foundation, power, thermal and audio' || bad 'configuration imports'
 grep -Fq 'services.getty.autologinOnce = true;' "$ROOT/system/desktop.nix" && ok 'tty autologin runs once per boot' || bad 'autologinOnce'
-grep -Fq 'output DP-1 position 0 0 mode 1920x1080@75Hz' "$ROOT/user/sway/config" \
-  && grep -Fq 'output eDP-1 position 1920 0' "$ROOT/user/sway/config" \
-  && ok 'AOC is the main screen, the laptop panel is second' || bad 'screen layout'
-grep -Fq 'brightnessctl -d intel_backlight set 25%' "$ROOT/user/sway/config" && ok 'laptop panel starts at low brightness' || bad 'panel brightness'
+grep -Fq 'services.xserver = {' "$ROOT/system/desktop.nix" && ok 'X11 server enabled' || bad 'X11 server'
+grep -Fq 'displayManager.startx.enable = true;' "$ROOT/system/desktop.nix" && ok 'startx starts the session' || bad 'startx'
+grep -Fq 'programs.slock.enable = true;' "$ROOT/system/desktop.nix" && ok 'slock uses the setuid wrapper' || bad 'slock wrapper'
+grep -Fq 'windowManager.fluxbox = {' "$ROOT/user/home.nix" && ok 'Fluxbox session enabled' || bad 'Fluxbox session'
+grep -Fq 'scriptPath = ".xinitrc";' "$ROOT/user/home.nix" && ok 'Home Manager writes .xinitrc for startx' || bad 'xinitrc path'
+grep -Fq 'session.screen0.toolbar.tools: workspacename, clock' "$ROOT/user/home.nix" && ok 'thin clock/workspace bar configured' || bad 'Fluxbox toolbar'
+grep -Fq 'window.title.focus: Flat Solid' "$ROOT/user/theme.nix" && ok 'Fluxbox rio-style flat title bars' || bad 'Fluxbox style'
+
+printf '\nFVWM rio desktop\n'
+[ -s "$ROOT/user/fvwm/config.in" ] && ok 'FVWM config template present' || bad 'FVWM template'
+[ -s "$ROOT/user/fvwm/wp.png" ] && ok 'FVWM wallpaper present' || bad 'FVWM wallpaper'
+xpm_count="$(find "$ROOT/user/fvwm" -name '*.xpm' | wc -l | tr -d ' ')"
+[ "$xpm_count" -eq 11 ] && ok 'eleven FVWM pixmaps present' || bad "FVWM pixmaps: $xpm_count of 11"
+for p in dots.xpm dots-dark.xpm title.xpm button-square-active.xpm button-square-inactive.xpm \
+         button-cross-active.xpm button-cross-inactive.xpm button-fullsquare-active.xpm \
+         button-fullsquare-inactive.xpm button-lines-active.xpm button-lines-inactive.xpm; do
+  [ -s "$ROOT/user/fvwm/$p" ] || bad "missing pixmap: $p"
+done
+grep -Fq 'EwmhBaseStruts 0 0 0 26' "$ROOT/user/fvwm/config.in" && ok 'FVWM taskbar space is reserved' || bad 'FVWM struts'
+! grep -Eq 'DP-0|DP-4|HDMI-0|Mouseaccel|mouseaccel' "$ROOT/user/fvwm/config.in" && ok 'no foreign monitor names or missing programs' || bad 'FVWM machine-specific names'
+grep -Fq '@W@' "$ROOT/user/fvwm/config.in" && ok 'FVWM taskbar width comes from the screen' || bad 'FVWM width placeholder'
+grep -Fq 'ImagePath $[FVWM_USERDIR]:$[HOME]/.config/rice/fvwm' "$ROOT/user/fvwm/config.in" && ok 'FVWM pixmap path is set' || bad 'FVWM ImagePath'
+grep -Fq 'fvwm3' "$ROOT/user/apps.nix" && ok 'FVWM3 is installed' || bad 'fvwm3 package'
+grep -Fq 'stalonetray' "$ROOT/user/apps.nix" && ok 'system tray for the FVWM bar is installed' || bad 'stalonetray'
+grep -Fq 'home.file.".config/rice/fvwm".source = ./fvwm;' "$ROOT/user/theme.nix" && ok 'FVWM tree is installed read only' || bad 'FVWM tree install'
+for s in rice-wm rice-session rice-fvwm-config rice-clock; do
+  grep -Fq ".local/bin/$s\" = { source = ./scripts/$s;" "$ROOT/user/theme.nix" && ok "script installed: $s" || bad "script install: $s"
+done
+grep -Fq 'exec rice-session' "$ROOT/user/home.nix" && ok '.xinitrc hands over to rice-session' || bad 'rice-session handover'
+grep -Fq 'rice-wm stop' "$ROOT/user/home.nix" && ok 'Super+Shift+Q leaves X' || bad 'session exit key'
+grep -Fq 'xterm' "$ROOT/user/apps.nix" && ok 'xterm is the default terminal' || bad 'xterm'
+grep -Fq 'plan9port' "$ROOT/user/apps.nix" && ok 'Plan 9 tools installed' || bad 'plan9port'
+grep -Fq 'brightnessctl' "$ROOT/user/home.nix" && ok 'panel brightness keys are wired' || bad 'panel brightness'
+[ ! -d "$ROOT/user/sway" ] && ok 'no Sway config left' || bad 'Sway config still present'
+if grep -rEq 'programs\.sway|swaymsg|waybar|footclient|wl-copy|wl-paste|grim|slurp' \
+     "$ROOT/system" "$ROOT/user"; then
+  bad 'Wayland-only desktop code remains'
+else
+  ok 'no Wayland-only desktop code remains'
+fi
 for mod in foundation power thermal audio; do
   [ -s "$ROOT/system/$mod.nix" ] && ok "module present: system/$mod.nix" || bad "missing module: system/$mod.nix"
 done
@@ -160,8 +196,9 @@ grep -Fq 'pw-jack' "$ROOT/docs/MANUAL-REVIEW.md" && grep -Fq 'pw-jack' "$ROOT/sy
 printf '\nDesk checks in system-doctor\n'
 grep -Fq 'section "Displays"' "$ROOT/system/scripts/system-doctor" && ok 'doctor reports the displays' || bad 'doctor displays'
 grep -Fq 'section "Default audio sink"' "$ROOT/system/scripts/system-doctor" && ok 'doctor reports the default sink' || bad 'doctor sink'
-grep -Fq 'want_main="1920x1080@75"' "$ROOT/system/scripts/system-doctor" && ok 'doctor expects 1920x1080@75' || bad 'doctor expected mode'
-grep -Fq 'want_panel_x=1920' "$ROOT/system/scripts/system-doctor" && ok 'doctor expects the panel at x=1920' || bad 'doctor panel position'
+grep -Fq 'xrandr --query' "$ROOT/system/scripts/system-doctor" && ok 'doctor reads the X11 layout with xrandr' || bad 'doctor xrandr'
+grep -Fq '1920x1080' "$ROOT/system/scripts/system-doctor" && ok 'doctor expects 1920x1080' || bad 'doctor expected main mode'
+grep -Fq '1600x900' "$ROOT/system/scripts/system-doctor" && ok 'doctor expects the 1600x900 panel' || bad 'doctor expected panel mode'
 grep -Fq 'alsa_output.usb-' "$ROOT/system/scripts/system-doctor" && ok 'doctor expects the USB interface as sink' || bad 'doctor sink match'
 grep -Fq '/sys/class/drm' "$ROOT/system/scripts/system-doctor" && ok 'doctor reads screens without a desktop' || bad 'doctor DRM check'
 doctor_out="$(bash "$ROOT/system/scripts/system-doctor" 2>&1 || true)"

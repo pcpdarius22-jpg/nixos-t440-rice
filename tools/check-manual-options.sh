@@ -115,6 +115,22 @@ services.pipewire.pulse.enable
 services.pipewire.wireplumber.enable
 services.pipewire.extraConfig.pipewire
 services.pipewire.wireplumber.configPackages
+services.xserver.enable
+services.xserver.xkb.layout
+services.libinput.enable
+services.xserver.videoDrivers
+services.xserver.displayManager.startx.enable
+services.blueman.enable
+services.flatpak.enable
+xdg.portal.enable
+xdg.portal.extraPortals
+xdg.portal.config
+services.speechd.enable
+programs.slock.enable
+services.getty.autologinUser
+services.getty.autologinOnce
+fonts.packages
+fonts.fontconfig.defaultFonts.monospace
 OPTS
 
 # Not checked here: nixpkgs.config.allowUnfree is a nixpkgs option, documented

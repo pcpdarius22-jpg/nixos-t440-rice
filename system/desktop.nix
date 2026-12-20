@@ -1,75 +1,67 @@
-# Desktop layer: Sway session, session helper services and GUI apps.
+# Desktop layer: X11 session, Fluxbox and the session helpers.
 # ./configuration.nix imports this file. The foundation in ./foundation.nix,
 # ./power.nix and ./audio.nix works without it: drop the import to boot to a
 # text login.
-{ config, lib, pkgs, ... }:
+#
+# X11 is chosen on purpose. Most audio plugin GUIs and Wine/yabridge windows are
+# X11 programs. On Wayland they run through XWayland, where some plugin windows
+# open black or with a wrong mouse position. X11 also gives Fluxbox reliable
+# window rules for a DAW and its plugin windows.
+{ pkgs, ... }:
 
 {
-  # Native Wayland desktop. XWayland remains available for legacy apps/Wine.
-  programs.sway = {
+  services.libinput.enable = true;
+
+  services.xserver = {
     enable = true;
-    wrapperFeatures.gtk = true;
-    xwayland.enable = true;
-    extraSessionCommands = ''
-      export XDG_SESSION_TYPE=wayland
-      export XDG_SESSION_DESKTOP=sway
-      export NIXOS_OZONE_WL=1
-      export MOZ_ENABLE_WAYLAND=1
-      export QT_QPA_PLATFORM=wayland
-      export QT_WAYLAND_DISABLE_WINDOWDECORATION=1
-      export SDL_VIDEODRIVER=wayland
-    '';
+    # The T440 trackpoint has three buttons, which is the right input for
+    # Plan 9 mouse chording. libinput is enabled above.
+    xkb.layout = "us";
+    # Haswell graphics through the kernel modesetting driver.
+    videoDrivers = [ "modesetting" ];
+    # No display manager and no greeter: tty1 logs in and starts X.
+    displayManager.startx.enable = true;
   };
 
-  # Portals for file pickers, screenshots and Flatpak apps.
-  xdg.portal.enable = true;
-  services.flatpak.enable = true;
+  # Keep every graphical client on X11. Wine, Qt and GTK then use their native
+  # X11 paths instead of a Wayland bridge.
+  environment.sessionVariables = {
+    XDG_SESSION_TYPE = "x11";
+    XDG_CURRENT_DESKTOP = "Fluxbox";
+    QT_QPA_PLATFORM = "xcb";
+    GDK_BACKEND = "x11";
+    MOZ_ENABLE_WAYLAND = "0";
+    NIXOS_OZONE_WL = "0";
+    SDL_VIDEODRIVER = "x11";
+  };
 
-  # Bluetooth control panel (the Bluetooth stack itself is in the foundation).
+  # slock needs the setuid wrapper from its NixOS module. A plain package in
+  # Home Manager cannot lock the screen.
+  programs.slock.enable = true;
+
+  # Bluetooth control panel. The Bluetooth stack itself is in the foundation.
   services.blueman.enable = true;
 
-  # Sway enables the generic graphical-desktop module, which defaults speechd
-  # on. This machine has no screen reader use.
+  # Flatpak stays for RetroArch. The first install is still manual. Flatpak
+  # needs the portal service even when the session is X11.
+  xdg.portal = {
+    enable = true;
+    extraPortals = [ pkgs.xdg-desktop-portal-gtk ];
+    config.common.default = [ "gtk" ];
+  };
+  services.flatpak.enable = true;
+
+  # The generic desktop module defaults speechd on. This machine has no screen
+  # reader use.
   services.speechd.enable = false;
 
-  # Keep the graphical polkit agent supervised. A user service restarts it
-  # without a logout if it crashes.
-  systemd.user.services.rice-polkit-agent = {
-    description = "Rice PolicyKit authentication agent";
-    wantedBy = [ "sway-session.target" ];
-    partOf = [ "sway-session.target" ];
-    unitConfig.ConditionUser = "eyit";
-    environment = {
-      QT_QPA_PLATFORM = "wayland";
-      QT_WAYLAND_DISABLE_WINDOWDECORATION = "1";
-    };
-    serviceConfig = {
-      Type = "simple";
-      ExecStart = "${pkgs.bash}/bin/bash /home/eyit/.local/bin/rice-polkit-agent";
-      Restart = "on-failure";
-      RestartSec = 2;
-    };
-  };
-
-  # Sway IPC subscriber which applies the art-directed window policy.
-  systemd.user.services.rice-window-placement = {
-    description = "Rice art-directed window placement";
-    wantedBy = [ "sway-session.target" ];
-    partOf = [ "sway-session.target" ];
-    unitConfig.ConditionUser = "eyit";
-    serviceConfig = {
-      Type = "simple";
-      ExecStart = "${pkgs.bash}/bin/bash /home/eyit/.local/bin/rice-window-placement";
-      Restart = "on-failure";
-      RestartSec = 1;
-    };
-  };
-
+  # One bitmap face for the whole rice. Web pages and documents keep their own
+  # proportional fonts.
   fonts.packages = with pkgs; [ ultimate-oldschool-pc-font-pack ];
-  # Only the generic monospace face is overridden; web pages and documents
-  # keep their normal proportional fonts.
   fonts.fontconfig.defaultFonts.monospace = [ "PxPlus IBM VGA 8x16" ];
 
+  # The PolicyKit dialog is the only system-level GUI helper. Everything else
+  # lives in the Home Manager tree.
   environment.systemPackages = with pkgs; [ lxqt.lxqt-policykit ];
 
   # One-shot tty1 autologin: it starts the desktop once per boot only.

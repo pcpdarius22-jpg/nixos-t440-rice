@@ -1,165 +1,183 @@
 #!/usr/bin/env bash
 set -euo pipefail
+
 fail=0
 ok()   { printf 'OK   %s\n' "$1"; }
 bad()  { printf 'FAIL %s\n' "$1"; fail=1; }
 warn() { printf 'WARN %s\n' "$1"; }
 need() { command -v "$1" >/dev/null 2>&1 && ok "command: $1" || bad "command: $1"; }
+section() { printf '\n== %s ==\n' "$*"; }
 
-printf 'v12 RC7 T440 workstation checks\n\n'
+printf 'T440 X11/Fluxbox/FVWM workstation checks\n'
 
+section "Commands"
 for c in \
-  sway swaymsg foot footclient qutebrowser dunst dunstctl waybar fuzzel \
-  magick jq wpctl pw-metadata reaper brightnessctl grim slurp swayidle swaylock \
-  wl-copy wl-paste cliphist notify-send nvim yazi htop rice-fetch nmtui \
-  blueman-manager flatpak lxqt-policykit-agent rice-plumb rice-windows \
-  rice-window-placement rice-clipboard file udisksctl vainfo
+  X startx fluxbox fvwm3 fvwm-root stalonetray xterm dmenu dunst dunstctl xclip maim slop wmctrl \
+  qutebrowser zathura mpv reaper carla jq wpctl pw-metadata brightnessctl \
+  playerctl notify-send nvim yazi htop rice-fetch rice-display nmtui blueman-manager \
+  flatpak lxqt-policykit-agent rice-plumb rice-windows file udisksctl \
+  vainfo xrdb xsetroot xrandr feh slock xss-lock 9
  do
   need "$c"
 done
 
+section "Files"
 for f in \
-  "$HOME/.config/sway/config" \
-  "$HOME/.config/foot/foot.ini" \
-  "$HOME/.config/rice/reference/reference.png" \
-  "$HOME/.local/share/rice/wallpaper.jpg" \
+  "$HOME/.Xresources" \
+  "$HOME/.fluxbox/init" \
+  "$HOME/.fluxbox/styles/rio" \
+  "$HOME/.fluxbox/keys" \
+  "$HOME/.fluxbox/menu" \
+  "$HOME/.fluxbox/apps" \
+  "$HOME/.config/rice/fvwm/config.in" \
+  "$HOME/.config/rice/fvwm/wp.png" \
+  "$HOME/.config/rice/dunstrc" \
+  "$HOME/.config/zathura/zathurarc" \
   "$HOME/.config/rice/audio.env" \
-  "$HOME/.config/rice/generated/palette.json" \
-  "$HOME/.config/rice/generated/sway-colors.conf" \
-  "$HOME/.config/rice/generated/qute-colors.py" \
-  "$HOME/.config/rice/generated/web.css" \
-  "$HOME/.config/rice/generated/dunstrc" \
-  "$HOME/.config/rice/yazi/theme.toml" \
-  "$HOME/.config/rice/waybar/config.json" \
-  "$HOME/.config/rice/waybar/style.css" \
-  "$HOME/.config/rice/qt-square.qss"
+  "$HOME/.config/rice/qt-square.qss" \
+  "$HOME/.config/rice/nvim-colors.lua" \
+  "$HOME/.config/rice/qute-colors.py"
 do
   [ -s "$f" ] && ok "file: $f" || bad "file: $f"
 done
 
-printf '\nSyntax/theme\n'
-if fc-match -f '%{family}\n' 'PxPlus IBM VGA 8x16' | head -1 | grep -Fq 'PxPlus IBM VGA 8x16'; then ok 'font: PxPlus IBM VGA 8x16'; else bad 'font: PxPlus IBM VGA 8x16'; fi
-if foot -C -c "$HOME/.config/foot/foot.ini" >/dev/null 2>&1; then ok 'Foot config'; else bad 'Foot config'; fi
-if sway -C -c "$HOME/.config/sway/config" >/dev/null 2>&1; then ok 'Sway config'; else bad 'Sway config'; fi
+section "Theme"
+if fc-match -f '%{family}\n' 'PxPlus IBM VGA 8x16' | head -1 | grep -Fq 'PxPlus IBM VGA 8x16'; then
+  ok 'font: PxPlus IBM VGA 8x16'
+else
+  bad 'font: PxPlus IBM VGA 8x16'
+fi
+grep -Fq 'window.title.focus: Flat Solid' "$HOME/.fluxbox/styles/rio" && ok 'Fluxbox flat title bars' || bad 'Fluxbox style'
+if [ -s "$HOME/.fvwm/config" ]; then
+  grep -Fq 'TiledPixmap dots.xpm' "$HOME/.fvwm/config" && ok 'FVWM rio taskbar colorset' || bad 'FVWM taskbar colorset'
+  grep -Fq 'Geometry ' "$HOME/.fvwm/config" && ok 'FVWM taskbar width was generated' || bad 'FVWM taskbar geometry'
+else
+  warn '~/.fvwm/config is missing; FVWM has not started yet'
+fi
+grep -Fq 'corner_radius = 0' "$HOME/.config/rice/dunstrc" && ok 'Dunst square corners' || bad 'Dunst square corners'
+grep -Fq 'border-radius: 0' "$HOME/.config/gtk-3.0/gtk.css" && ok 'GTK3 square CSS' || bad 'GTK3 square CSS'
+grep -Fq 'border-radius: 0' "$HOME/.config/gtk-4.0/gtk.css" && ok 'GTK4 square CSS' || bad 'GTK4 square CSS'
 if python3 - <<'PY' >/dev/null 2>&1
 from pathlib import Path
 compile(Path.home().joinpath('.config/qutebrowser/config.py').read_text(), 'config.py', 'exec')
 PY
 then ok 'qutebrowser config syntax'; else bad 'qutebrowser config syntax'; fi
-if python3 - <<'PY' >/dev/null 2>&1
-import tomllib
-from pathlib import Path
-tomllib.loads(Path.home().joinpath('.config/rice/yazi/theme.toml').read_text())
-PY
-then ok 'Yazi theme TOML'; else bad 'Yazi theme TOML'; fi
-if jq -e . "$HOME/.config/rice/waybar/config.json" >/dev/null 2>&1; then ok 'Waybar JSON'; else bad 'Waybar JSON'; fi
 
-if jq -e '
-  length == 2 and
-  .[0]["modules-left"] == ["clock"] and
-  (.[0]["modules-right"] // []) == [] and
-  .[1]["modules-right"] == ["custom/rice-status"] and
-  (.[1]["modules-left"] // []) == []
-' "$HOME/.config/rice/waybar/config.json" >/dev/null 2>&1; then
-  ok 'original sparse bars: clock only + rice-status only'
-else
-  bad 'Waybar gained extra modules/clutter'
+section "Session"
+[ "${XDG_SESSION_TYPE:-}" = x11 ] && ok 'XDG_SESSION_TYPE=x11' || warn "XDG_SESSION_TYPE=${XDG_SESSION_TYPE:-unset}"
+[ "${XDG_CURRENT_DESKTOP:-}" = Fluxbox ] || [ "${XDG_CURRENT_DESKTOP:-}" = FVWM ] && ok "XDG_CURRENT_DESKTOP=${XDG_CURRENT_DESKTOP:-}" || warn "XDG_CURRENT_DESKTOP=${XDG_CURRENT_DESKTOP:-unset}"
+if [ -n "${DISPLAY:-}" ]; then
+  wm_running="$(rice-wm 2>/dev/null || true)"
+  [ -n "$wm_running" ] && ok "$wm_running" || warn 'rice-wm did not report the desktop'
 fi
+[ -n "${DISPLAY:-}" ] && ok "DISPLAY=$DISPLAY" || warn 'DISPLAY is not set'
+if systemctl --user is-active --quiet dunst.service 2>/dev/null; then ok 'dunst active'; else warn 'dunst is not active'; fi
+if pgrep -x lxqt-policykit-agent >/dev/null 2>&1; then ok 'PolicyKit agent running'; else warn 'PolicyKit agent not running'; fi
 
-if fuzzel --check-config --config="$HOME/.config/rice/generated/fuzzel.ini" >/dev/null 2>&1; then ok 'Fuzzel config'; else bad 'Fuzzel config'; fi
-if awk '
-  /^\[border\]$/ { in_border=1; next }
-  /^\[/ { in_border=0 }
-  in_border && /^radius=0$/ { radius=1 }
-  in_border && /^selection-radius=0$/ { selection=1 }
-  END { exit !(radius && selection) }
-' "$HOME/.config/rice/generated/fuzzel.ini"; then ok 'Fuzzel square corners'; else bad 'Fuzzel square corners'; fi
-grep -Eq '^[[:space:]]*corner_radius[[:space:]]*=[[:space:]]*0$' "$HOME/.config/rice/generated/dunstrc" && ok 'Dunst square corners' || bad 'Dunst square corners'
-grep -Fq 'border-radius: 0' "$HOME/.config/rice/waybar/style.css" && ok 'Waybar square corners' || bad 'Waybar square corners'
-grep -Fq 'border-radius: 0' "$HOME/.config/gtk-3.0/gtk.css" && ok 'GTK3 square CSS' || bad 'GTK3 square CSS'
-grep -Fq 'border-radius: 0' "$HOME/.config/gtk-4.0/gtk.css" && ok 'GTK4 square CSS' || bad 'GTK4 square CSS'
-
-if grep -Eiq 'filter[[:space:]]*:|grayscale\(|invert\(' "$HOME/.config/rice/generated/web.css"; then
-  bad 'web CSS contains media recoloring/filtering'
-else
-  ok 'web content has no grayscale/invert filter'
-fi
-if grep -Eq 'colors\.webpage\.darkmode\.enabled.*(False|false)' "$HOME/.config/qutebrowser/config.py" 2>/dev/null; then
-  ok 'qutebrowser forced webpage dark filter disabled'
-else
-  warn 'could not confirm qutebrowser darkmode.enabled=False in generated config'
-fi
-
-printf '\nWindow policy/session\n'
-grep -Fq 'dwt disabled' "$HOME/.config/sway/config" && ok 'touchpad DWT disabled' || bad 'touchpad DWT not disabled'
-if grep -E 'for_window.*(resize set|move position [0-9])' "$HOME/.config/sway/config" >/dev/null; then
-  bad 'hard-coded staged window coordinates remain in Sway config'
-else
-  ok 'Sway config has no staged app coordinates'
-fi
-if ! grep -Fq 'RANDOM' "$HOME/.local/bin/rice-window-placement" \
-   && grep -Fq "printf '2\\n'" "$HOME/.local/bin/rice-window-placement" \
-   && grep -Fq "printf '3\\n'" "$HOME/.local/bin/rice-window-placement" \
-   && grep -Fq "printf '4\\n'" "$HOME/.local/bin/rice-window-placement" \
-   && grep -Fq 'fullscreen enable' "$HOME/.local/bin/rice-window-placement"; then
-  ok 'art-directed workspace placement + fullscreen policy present'
-else
-  bad 'window placement policy missing'
-fi
-
-[ "${XDG_CURRENT_DESKTOP:-}" = "sway" ] && ok 'XDG_CURRENT_DESKTOP=sway' || warn "XDG_CURRENT_DESKTOP=${XDG_CURRENT_DESKTOP:-unset}"
-[ "${XDG_SESSION_TYPE:-}" = "wayland" ] && ok 'XDG_SESSION_TYPE=wayland' || warn "XDG_SESSION_TYPE=${XDG_SESSION_TYPE:-unset}"
-[ "${XDG_SESSION_DESKTOP:-}" = "sway" ] && ok 'XDG_SESSION_DESKTOP=sway' || warn "XDG_SESSION_DESKTOP=${XDG_SESSION_DESKTOP:-unset}"
-for unit in sway-session.target xdg-desktop-portal.service xdg-desktop-portal-wlr.service; do
-  if systemctl --user cat "$unit" >/dev/null 2>&1; then ok "user unit present: $unit"; else warn "user unit missing/not visible: $unit"; fi
+section "Displays"
+ext_name=""
+has_panel=0
+for status in /sys/class/drm/card*-*/status; do
+  [ -r "$status" ] || continue
+  [ "$(head -n1 "$status" 2>/dev/null || true)" = connected ] || continue
+  name="$(basename "$(dirname "$status")")"
+  name="${name#*-}"
+  mode="$(head -n1 "$(dirname "$status")/modes" 2>/dev/null || true)"
+  ok "$name connected (preferred mode: ${mode:-unknown})"
+  case "$name" in
+    eDP-*) has_panel=1 ;;
+    *) [ -n "$ext_name" ] || ext_name="$name" ;;
+  esac
 done
-for unit in rice-polkit-agent.service rice-window-placement.service rice-cliphist-text.service; do
-  if systemctl --user is-active --quiet "$unit" 2>/dev/null; then ok "active: $unit"; else warn "not active: $unit"; fi
-done
+[ "$has_panel" -eq 1 ] && ok 'laptop panel (eDP) is connected' || warn 'laptop panel (eDP) is not connected'
+[ -n "$ext_name" ] && ok "external screen on $ext_name" || warn 'no external screen connected'
 
-printf '\nAudio\n'
+if command -v xrandr >/dev/null 2>&1 && [ -n "${DISPLAY:-}" ]; then
+  layout="$(xrandr --query 2>/dev/null || true)"
+  if printf '%s\n' "$layout" | grep -Eq '^eDP-[^ ]* connected.*1600x900\+1920\+0'; then
+    ok 'laptop panel is the second screen at 1920,0'
+  else
+    warn 'laptop panel is not at 1920,0; check xrandr'
+  fi
+  if printf '%s\n' "$layout" | grep -Eq '^(DP-1|HDMI-A-1) connected.*1920x1080\+0\+0'; then
+    ok 'AOC is the main screen at 0,0 with 1920x1080'
+  else
+    warn 'external screen is not 1920x1080 at 0,0; check xrandr'
+  fi
+else
+  printf 'INFO no X session; screen layout not checked (connectors checked above)\n'
+fi
+
+bl="$(ls -d /sys/class/backlight/* 2>/dev/null | head -n1)"
+if [ -n "$bl" ]; then
+  cur="$(head -n1 "$bl/brightness" 2>/dev/null || true)"
+  max="$(head -n1 "$bl/max_brightness" 2>/dev/null || true)"
+  if [[ "$cur" =~ ^[0-9]+$ ]] && [[ "$max" =~ ^[0-9]+$ ]] && [ "$max" -gt 0 ]; then
+    ok "panel brightness $((cur * 100 / max))%"
+  fi
+fi
+
+section "Audio"
 if wpctl status >/dev/null 2>&1; then ok 'PipeWire/WirePlumber responding'; else bad 'PipeWire/WirePlumber not responding'; fi
 # shellcheck disable=SC1090
 . "$HOME/.config/rice/audio.env"
-if [[ "${RICE_AUDIO_RATE:-}" =~ ^[0-9]+$ ]]    && [[ "${RICE_STUDIO_QUANTUM:-}" =~ ^[0-9]+$ ]]    && [[ "${RICE_SAFE_QUANTUM:-}" =~ ^[0-9]+$ ]]; then
+if [[ "${RICE_AUDIO_RATE:-}" =~ ^[0-9]+$ ]] && [[ "${RICE_STUDIO_QUANTUM:-}" =~ ^[0-9]+$ ]] && [[ "${RICE_SAFE_QUANTUM:-}" =~ ^[0-9]+$ ]]; then
   ok "audio profile: ${RICE_AUDIO_RATE} Hz / ${RICE_STUDIO_QUANTUM} studio / ${RICE_SAFE_QUANTUM} safe"
 else
-  bad "invalid audio profile values: rate=${RICE_AUDIO_RATE:-?} studio=${RICE_STUDIO_QUANTUM:-?} safe=${RICE_SAFE_QUANTUM:-?}"
+  bad 'invalid audio profile values'
 fi
 rt="$(ulimit -r 2>/dev/null || echo 0)"
-if [[ "$rt" =~ ^[0-9]+$ ]] && [ "$rt" -ge 90 ]; then ok "realtime priority limit: $rt"; else warn "realtime priority limit: $rt (expected about 95 after login)"; fi
+if [[ "$rt" =~ ^[0-9]+$ ]] && [ "$rt" -ge 90 ]; then ok "realtime priority limit: $rt"; else warn "realtime priority limit: $rt"; fi
 ml="$(ulimit -l 2>/dev/null || true)"
-[ "$ml" = "unlimited" ] && ok 'memlock: unlimited' || warn "memlock: ${ml:-unknown}"
-printf 'INFO PipeWire quantum metadata:\n'
-pw-metadata -n settings 2>/dev/null | grep -E 'clock\.(force-quantum|quantum|min-quantum|max-quantum)' || true
+[ "$ml" = unlimited ] && ok 'memlock: unlimited' || warn "memlock: ${ml:-unknown}"
+if wpctl inspect @DEFAULT_AUDIO_SINK@ >/dev/null 2>&1; then
+  sink="$(wpctl inspect @DEFAULT_AUDIO_SINK@ 2>/dev/null | grep -o 'node\.name = "[^"]*"' | head -n1 | cut -d'"' -f2)"
+  case "$sink" in
+    alsa_output.usb-*) ok "USB interface is the default sink: $sink" ;;
+    '') warn 'default sink name not reported' ;;
+    *) warn "default sink is not the USB interface: $sink" ;;
+  esac
+else
+  warn 'no default audio sink; is PipeWire running?'
+fi
 
-printf '\nHardware/system\n'
+section "Hardware/system"
 if compgen -G '/sys/class/power_supply/BAT*' >/dev/null; then ok 'battery sysfs'; else warn 'battery sysfs: no BAT* found'; fi
 if vainfo >/dev/null 2>&1; then ok 'Intel VA-API'; else warn 'VA-API test failed (may be harmless outside a graphical session)'; fi
-if systemctl is-enabled --quiet udisks2.service 2>/dev/null || systemctl cat udisks2.service >/dev/null 2>&1; then ok 'udisks2 available'; else warn 'udisks2 service not visible'; fi
-if systemctl is-enabled --quiet speech-dispatcher.service 2>/dev/null; then warn 'speechd appears enabled (minimal profile expected it off)'; else ok 'speechd not enabled'; fi
-if systemctl is-enabled --quiet systemd-oomd.service 2>/dev/null; then warn 'systemd-oomd enabled (RC7 expects it disabled)'; else ok 'systemd-oomd disabled'; fi
+if systemctl is-enabled --quiet udisks2.service 2>/dev/null || systemctl cat udisks2.service >/dev/null 2>&1; then
+  ok 'udisks2 available'
+else
+  warn 'udisks2 service not visible'
+fi
+if systemctl is-enabled --quiet speech-dispatcher.service 2>/dev/null; then
+  warn 'speechd appears enabled'
+else
+  ok 'speechd not enabled'
+fi
+if systemctl is-enabled --quiet systemd-oomd.service 2>/dev/null; then
+  warn 'systemd-oomd enabled'
+else
+  ok 'systemd-oomd disabled'
+fi
 if command -v tlp-stat >/dev/null 2>&1; then
   printf 'TLP processor summary:\n'
   tlp-stat -p 2>/dev/null | grep -E 'scaling_driver|scaling_governor|energy_performance' | head -12 || true
 fi
 if command -v swapon >/dev/null 2>&1; then printf 'Swap inventory:\n'; swapon --show || true; fi
 
-printf '\nFlatpak\n'
-if flatpak remote-list --user --columns=name 2>/dev/null | grep -Fxq flathub; then ok 'Flathub user remote'; else warn 'Flathub not ready yet; run flatpak-bootstrap'; fi
+section "Flatpak"
+if flatpak remote-list --user --columns=name 2>/dev/null | grep -Fxq flathub; then
+  ok 'Flathub user remote'
+else
+  warn 'Flathub not ready yet; run flatpak-bootstrap'
+fi
 if flatpak info --user org.libretro.RetroArch >/dev/null 2>&1; then
   ok 'Flatpak app: org.libretro.RetroArch'
 else
   warn 'RetroArch Flatpak missing (flatpak-bootstrap installs it)'
 fi
-retro_override="$(flatpak override --user --show org.libretro.RetroArch 2>/dev/null || true)"
-if grep -Fq '!host' <<<"$retro_override" && grep -Eq 'Games(:create)?([;]|$)' <<<"$retro_override"; then
-  ok 'RetroArch host filesystem removed; Games directory retained'
-else
-  warn 'RetroArch filesystem overrides not fully confirmed; rerun flatpak-bootstrap'
-fi
 
-printf '\nFailed units (informational)\n'
+section "Failed units"
 failed_system="$(systemctl --failed --no-legend --plain 2>/dev/null || true)"
 if [ -z "${failed_system//[[:space:]]/}" ]; then ok 'no failed system units'; else warn 'failed system units present'; printf '%s\n' "$failed_system"; fi
 failed_user="$(systemctl --user --failed --no-legend --plain 2>/dev/null || true)"

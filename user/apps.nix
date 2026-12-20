@@ -4,28 +4,36 @@ let
 in
 {
   home.packages = with pkgs; [
-    # Core rice stack
-    foot
-    waybar
-    fuzzel
-    imagemagick
-    wireplumber
-    pipewire
+    # X11 base and Plan 9 tools
+    xterm
+    plan9port
+    dmenu
+    fvwm3
+    stalonetray
+    feh
+    xclip
+    maim
+    slop
+    wmctrl
+    xss-lock
+    dunst
     libnotify
-    blueman
+    xrdb
+    xsetroot
+    xrandr
+    setxkbmap
+    xkill
+    xwininfo
 
-    # Wayland/Sway utilities
-    swayidle
-    swaylock
-    grim
-    slurp
-    wl-clipboard
-    cliphist
+    # Desktop helpers
+    blueman
     brightnessctl
     playerctl
 
-    # Terminal-first daily tools. Avoid duplicate GUI utilities and tools that
-    # are not wired into the workflow.
+    # Terminal-first daily tools
+    qutebrowser
+    zathura
+    mpv
     yazi
     htop
     fzf
@@ -39,15 +47,12 @@ in
     socat
     procps
     python3
-
-    # Lightweight viewers / media
-    imv
-    zathura
     yt-dlp
 
-    # Music production / Windows compatibility stay native for direct
-    # PipeWire/JACK/realtime and device access.
+    # Music production. Native REAPER and Wine stay on X11 so plugin GUIs use
+    # their normal paths, not XWayland.
     reaper
+    carla
     wineWow64Packages.stable
     winetricks
 
@@ -96,8 +101,7 @@ in
       content.blocking.method = "auto";
       content.notifications.presenter = "libnotify";
 
-      # Monochrome browser chrome, untouched web media. This is the fix for the
-      # old grayscale YouTube/images behavior.
+      # Monochrome browser chrome, untouched web media.
       colors.webpage.darkmode.enabled = false;
       colors.webpage.preferred_color_scheme = "dark";
       colors.webpage.bg = "#000000";
@@ -109,7 +113,7 @@ in
       url.start_pages = [ "about:blank" ];
       url.default_page = "about:blank";
 
-      editor.command = [ "rice-foot" "-a" "qute-editor" "nvim" "+call cursor({line}, {column})" "{file}" ];
+      editor.command = [ "xterm" "-e" "nvim" "+call cursor({line}, {column})" "{file}" ];
     };
     extraConfig = ''
       c.tabs.padding = {
@@ -126,18 +130,15 @@ in
       }
 
       import os
-      _rice_theme = os.path.expanduser('~/.config/rice/generated/qute-colors.py')
+      _rice_theme = os.path.expanduser('~/.config/rice/qute-colors.py')
       if os.path.isfile(_rice_theme):
           config.source(_rice_theme)
-      _rice_web = os.path.expanduser('~/.config/rice/generated/web.css')
-      if os.path.isfile(_rice_web):
-          c.content.user_stylesheets = [_rice_web]
     '';
   };
 
   services.dunst = {
     enable = true;
-    configFile = "/home/eyit/.config/rice/generated/dunstrc";
+    # Keep the hand-written theme outside the path the Dunst module owns.
+    configFile = "/home/eyit/.config/rice/dunstrc";
   };
-
 }

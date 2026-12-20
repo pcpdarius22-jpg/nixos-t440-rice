@@ -86,19 +86,12 @@ firmware curve at once if the laptop runs hot or the fan does not start:
 If thinkfan fails to start, it never touches the fan. The laptop then keeps the
 firmware automatic mode, which is the original behaviour.
 
-## Where the desktop layer went
+## Desktop layer
 
-The Sway desktop, the user dotfiles and the extra applications were removed from
-this tree on 2026-12-20 to keep the foundation small and step by step. Nothing
-is lost: they are in Git at commit `1df9bb1`.
+The desktop is X11 with Fluxbox. Sway and the Wayland tools were removed on
+2026-12-20. The old Sway tree is still in Git at commit `1df9bb1` for reference.
+Read `docs/DESKTOP-NOTES.md` for the new base and the reason it was chosen.
 
-Restore them later with:
-
-```bash
-cd /etc/nixos
-git checkout 1df9bb1 -- user system/desktop.nix flake.nix rice-settings.nix
-```
-
-Then read `docs/DESKTOP-NOTES.md`. The screen layout and the saved audio setup are
-written there. A restore needs a review of `flake.nix` (Home Manager comes back)
-before you switch.
+If the X session breaks, log in on tty2 as root and use
+`nixos-rebuild switch --rollback`. To stop the graphical start, create
+`~/.disable-gui` as `eyit`; the next tty1 login stays in text mode.

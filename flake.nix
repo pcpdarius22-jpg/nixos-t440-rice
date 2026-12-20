@@ -1,5 +1,5 @@
 {
-  description = "ThinkPad T440 NixOS 26.11 — foundation with a Sway desktop layer";
+  description = "ThinkPad T440 NixOS 26.11 — foundation with an X11 desktop layer";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";

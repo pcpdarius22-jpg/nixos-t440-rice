@@ -1,24 +1,65 @@
 #!/usr/bin/env bash
-set -euo pipefail
-[ -s "$HOME/.config/rice/generated/palette.sh" ] || theme-sync --startup >/dev/null
+# Start the desktop that rice-wm selected.
+#
+# ~/.xinitrc execs this script. It reads ~/.config/rice/session/wm, then starts
+# Fluxbox or FVWM3. When a window manager exits without a stop request, the
+# next one starts in the same X server, so a switch needs no logout.
+set -u
 
-# Original rice edge text: one transparent Waybar process creates only the tiny
-# top-left clock and bottom-right workspace/battery/RAM line. No space reserved.
-pkill -x waybar 2>/dev/null || true
-systemctl --user import-environment \
-  WAYLAND_DISPLAY DISPLAY SWAYSOCK XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP XDG_SESSION_TYPE \
-  >/dev/null 2>&1 || true
+state="$HOME/.config/rice/session"
+mkdir -p "$state"
 
-# These are also wanted by sway-session.target. Explicit starts make live
-# `nixos-rebuild test` work even if the target was already active beforehand.
-for unit in \
-  rice-polkit-agent.service \
-  rice-window-placement.service \
-  rice-cliphist-text.service
- do
-  systemctl --user start "$unit" >/dev/null 2>&1 || true
+if [ ! -s "$state/wm" ]; then
+  printf 'fvwm\n' > "$state/wm"
+fi
+
+override=""
+
+while :; do
+  if [ -n "$override" ]; then
+    wm="$override"
+    override=""
+  else
+    wm="$(head -n1 "$state/wm" 2>/dev/null || true)"
+  fi
+  case "$wm" in fluxbox|fvwm) ;; *) wm=fvwm ;; esac
+
+  rm -f "$state/stop"
+  started="$(date +%s)"
+
+  if [ "$wm" = fvwm ]; then
+    export XDG_CURRENT_DESKTOP=FVWM
+    if ! rice-fvwm-config; then
+      printf 'rice-session: could not write the FVWM config.\n' >&2
+    fi
+    if command -v fvwm3 >/dev/null 2>&1; then
+      fvwm3
+    else
+      printf 'rice-session: fvwm3 is not installed.\n' >&2
+    fi
+  else
+    export XDG_CURRENT_DESKTOP=Fluxbox
+    if command -v fluxbox >/dev/null 2>&1; then
+      fluxbox
+    else
+      printf 'rice-session: fluxbox is not installed.\n' >&2
+    fi
+  fi
+
+  # A stop request ends the X session.
+  [ -e "$state/stop" ] && break
+  rm -f "$state/stop"
+
+  # A window manager that dies in a few seconds is broken, not switched.
+  if [ $(( $(date +%s) - started )) -lt 5 ]; then
+    if [ "$wm" != fluxbox ]; then
+      printf 'rice-session: %s stopped at once. Falling back to Fluxbox.\n' "$wm" >&2
+      override=fluxbox
+      continue
+    fi
+    printf 'rice-session: Fluxbox stopped at once. Staying on the console.\n' >&2
+    break
+  fi
 done
 
-systemctl --user restart dunst.service >/dev/null 2>&1 || true
-waybar -c "$HOME/.config/rice/waybar/config.json" -s "$HOME/.config/rice/waybar/style.css" \
-  >/tmp/rice-waybar.log 2>&1 &
+exit 0

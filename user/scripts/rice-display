@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+query="$(xrandr --query 2>/dev/null || true)"
+ext=""
+for out in DP-1 HDMI-A-1; do
+  if printf '%s\n' "$query" | grep -Eq "^${out} connected"; then
+    ext="$out"
+    break
+  fi
+done
+
+if [ -n "$ext" ]; then
+  # 75 Hz first; some cables only expose 60 Hz.
+  xrandr --output "$ext" --mode 1920x1080 --rate 75 --pos 0x0 --primary \
+    || xrandr --output "$ext" --mode 1920x1080 --pos 0x0 --primary
+  xrandr --output eDP-1 --mode 1600x900 --pos 1920x0 || true
+else
+  xrandr --output eDP-1 --mode 1600x900 --pos 0x0 --primary || true
+fi
+
+# The panel is the second screen at the desk. Keep it dim.
+brightnessctl -d intel_backlight set 25% >/dev/null 2>&1 || true
