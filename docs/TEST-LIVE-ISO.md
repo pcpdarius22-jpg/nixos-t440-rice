@@ -25,6 +25,17 @@ reboot
 
 Log in on tty1 as `eyit`. X starts by itself. FVWM is the default desktop.
 
+If the password step says `passwords do not match`, the disk is already
+installed. Set the passwords by hand, then reboot:
+
+```bash
+sudo nixos-enter --root /mnt -c "passwd eyit"
+sudo nixos-enter --root /mnt -c "passwd root"
+```
+
+Type the same password twice at each prompt. `passwd` shows nothing while you
+type. That is normal.
+
 Check it:
 
 ```bash

@@ -137,14 +137,36 @@ printf '[5/7] Creating a local Git baseline for safe future experiments...\n'
 nixos-enter --root /mnt -c 'git -C /etc/nixos init -q && git -C /etc/nixos config user.name eyit && git -C /etc/nixos config user.email eyit@thinkpad.local && git -C /etc/nixos add -A && git -C /etc/nixos commit -qm "foundation clean-install baseline"'
 nixos-enter --root /mnt -c 'chown -R eyit:users /etc/nixos /home/eyit'
 
+# `passwd` fails when the two entries differ. That is a typing mistake, not a
+# broken install, so ask again instead of stopping here.
+set_password() {
+  local account="$1" try
+  for try in 1 2 3; do
+    if nixos-enter --root /mnt -c "passwd $account"; then return 0; fi
+    printf '\nThe two passwords did not match. Try again (attempt %s of 3).\n' "$try" >&2
+  done
+  return 1
+}
+
 printf '\n[6/7] Set the password for eyit (required for sudo/PolicyKit):\n'
-nixos-enter --root /mnt -c 'passwd eyit'
+if ! set_password eyit; then
+  printf '\nThe system is installed, but eyit has no password yet.\n' >&2
+  printf 'Run this and type the same password twice:\n' >&2
+  printf '  sudo nixos-enter --root /mnt -c "passwd eyit"\n' >&2
+  printf 'Then run the same command with root, and reboot.\n' >&2
+  exit 1
+fi
 printf '\nAlso set a root recovery password. If the eyit account or sudo breaks,\nthis is the account you can still log in with on tty2.\n'
-nixos-enter --root /mnt -c 'passwd root'
+if ! set_password root; then
+  printf '\nNo root password. Run this and type the same password twice:\n' >&2
+  printf '  sudo nixos-enter --root /mnt -c "passwd root"\n' >&2
+  printf 'Then reboot.\n' >&2
+  exit 1
+fi
 
 printf '\n[7/7] Installation complete.\n'
 printf 'Config: /etc/nixos (also available as ~/nixos-config)\n'
-printf 'First boot: log in on tty1 as eyit. X11 and Fluxbox start after that login.\n'
+printf 'First boot: log in on tty1 as eyit. X11 and FVWM start after that login.\n'
 printf 'After first login, run: system-doctor   (foundation health report)\n'
 printf 'Check a change without switching: system-check\n'
 printf 'Rescue: pick an older generation in the boot menu, or log in as root on tty2.\n'
