@@ -1,4 +1,4 @@
-v12 RC7 pre-install static/regression validation
+v12 RC7 (foundation split) pre-install static/regression validation
 
 Shell syntax
 OK   bash: install-clean.sh
@@ -28,11 +28,23 @@ OK   bash: user/scripts/rice-yazi
 OK   bash: user/scripts/set-wallpaper
 OK   bash: user/scripts/theme-sync
 OK   bash: user/scripts/wallpaper-menu
+OK   bash: system/scripts/system-doctor
 
 Clean-install safety
 OK   system stateVersion 26.05
 OK   home stateVersion 26.05
 OK   hardware config is deliberate failing placeholder
+
+Release inputs
+OK   nixpkgs input is nixos-26.11
+OK   home-manager input is release-26.11
+OK   flake.lock pins nixpkgs 26.11
+OK   flake.lock pins home-manager 26.11
+OK   no 26.05 input left in flake.lock
+OK   stateVersion not bumped by the release move
+OK   system account is eyit
+OK   home-manager user is eyit
+OK   no old account name left
 OK   real flake check happens before installation
 OK   whole-disk target type guard
 OK   removable/live-USB erase guard
@@ -40,8 +52,28 @@ OK   ext4 root reserves 1%, not wasteful default 5%
 OK   bootstrap Git remote stripped before local baseline
 OK   local Git baseline created
 OK   tty autologin limited to first tty/once per boot
-OK   five visible boot generations
-OK   eight system generations retained before GC
+OK   ten visible boot generations
+OK   ten system generations retained before GC
+OK   root recovery password is set at install
+
+Foundation / desktop separation
+OK   module present: system/foundation.nix
+OK   module present: system/power.nix
+OK   module present: system/audio.nix
+OK   module present: system/desktop.nix
+OK   configuration imports foundation, power and audio
+OK   desktop layer is optional
+OK   desktop switch defaults to on
+OK   foundation has no desktop coupling
+OK   Intel microcode updates enabled
+OK   WiFi/Bluetooth firmware enabled
+OK   fwupd enabled
+OK   journal size capped
+OK   SysRq rescue keys enabled
+OK   /tmp cleaned on boot
+OK   disk swap safety net configured
+OK   system-doctor is installed
+OK   system-doctor checks failed units
 
 Performance / resource policy
 OK   unused systemd-oomd daemon disabled

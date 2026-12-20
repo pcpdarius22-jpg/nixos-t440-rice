@@ -5,7 +5,7 @@ usage() {
   cat <<'TXT'
 ThinkPad T440 v12 RC7 clean NixOS installer
 
-USAGE (from the NixOS 26.05 live ISO, booted in UEFI mode):
+USAGE (from the NixOS 26.11 live ISO, booted in UEFI mode):
   sudo bash ./install-clean.sh --disk /dev/sdX
       DESTRUCTIVE: creates a 1 GiB EFI partition + ext4 root on the whole disk.
 
@@ -121,7 +121,7 @@ fi
 printf '[2/7] Checking the complete flake with the generated hardware config...\n'
 nix --extra-experimental-features 'nix-command flakes' flake check "path:$WORK"
 
-printf '[3/7] Installing NixOS 26.05 configuration...\n'
+printf '[3/7] Installing NixOS 26.11 configuration...\n'
 # Root remains locked; the normal user password is set interactively below.
 nixos-install --no-root-passwd --flake "path:$WORK#thinkpad"
 
@@ -129,23 +129,28 @@ printf '[4/7] Installing the editable config at /etc/nixos...\n'
 rm -rf /mnt/etc/nixos
 mkdir -p /mnt/etc/nixos
 cp -a "$WORK"/. /mnt/etc/nixos/
-mkdir -p /mnt/home/sloth /mnt/home/sloth/Games /mnt/home/sloth/Pictures /mnt/home/sloth/Downloads /mnt/home/sloth/Music
-ln -sfn /etc/nixos /mnt/home/sloth/nixos-config
+mkdir -p /mnt/home/eyit /mnt/home/eyit/Games /mnt/home/eyit/Pictures /mnt/home/eyit/Downloads /mnt/home/eyit/Music
+ln -sfn /etc/nixos /mnt/home/eyit/nixos-config
 
 printf '[5/7] Creating a local Git baseline for safe future experiments...\n'
 # git is part of the installed system profile. The config stays local unless the
 # user explicitly adds a remote later.
-nixos-enter --root /mnt -c 'git -C /etc/nixos init -q && git -C /etc/nixos config user.name sloth && git -C /etc/nixos config user.email sloth@thinkpad.local && git -C /etc/nixos add -A && git -C /etc/nixos commit -qm "v12 RC7 clean-install baseline"'
-nixos-enter --root /mnt -c 'chown -R sloth:users /etc/nixos /home/sloth'
+nixos-enter --root /mnt -c 'git -C /etc/nixos init -q && git -C /etc/nixos config user.name eyit && git -C /etc/nixos config user.email eyit@thinkpad.local && git -C /etc/nixos add -A && git -C /etc/nixos commit -qm "v12 RC7 clean-install baseline"'
+nixos-enter --root /mnt -c 'chown -R eyit:users /etc/nixos /home/eyit'
 
-printf '\n[6/7] Set the password for sloth (required for sudo/PolicyKit):\n'
-nixos-enter --root /mnt -c 'passwd sloth'
+printf '\n[6/7] Set the password for eyit (required for sudo/PolicyKit):\n'
+nixos-enter --root /mnt -c 'passwd eyit'
+printf '\nAlso set a root recovery password. If the eyit account or sudo breaks,\nthis is the account you can still log in with on tty2.\n'
+nixos-enter --root /mnt -c 'passwd root'
 
 printf '\n[7/7] Installation complete.\n'
 printf 'Config: /etc/nixos (also available as ~/nixos-config)\n'
-printf 'First boot: tty1 autologins as sloth and starts Sway.\n'
+printf 'First boot: tty1 autologins as eyit and starts Sway (desktop.enable = true).\n'
+printf 'Foundation only: set desktop.enable = false in rice-settings.nix, then nix-apply.\n'
+printf 'After first login, run: system-doctor   (foundation health report)\n'
+printf 'Then run: rice-doctor                  (desktop/session checks)\n'
+printf 'Check a change without switching: system-check\n'
 printf 'Rescue: touch ~/.disable-gui and restart Sway/tty1 to stay in text mode.\n'
-printf 'After first login, run: rice-doctor\n'
 printf 'Before experiments: nix-snapshot "before change"; test with nix-test; commit with nix-snapshot when happy.\n'
 printf 'After first boot, run flatpak-bootstrap manually when you want RetroArch; no large Flatpak download starts automatically.\n\n'
 printf 'You can now reboot.\n'

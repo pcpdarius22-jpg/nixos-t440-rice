@@ -6,42 +6,81 @@ ok(){ printf 'OK   %s\n' "$1"; }
 bad(){ printf 'FAIL %s\n' "$1"; fail=1; }
 info(){ printf 'INFO %s\n' "$1"; }
 
-printf 'v12 RC7 pre-install static/regression validation\n\n'
+printf 'v12 RC7 (foundation split) pre-install static/regression validation\n\n'
 
 printf 'Shell syntax\n'
-for f in "$ROOT/install-clean.sh" "$ROOT/validate-clean.sh" "$ROOT/user/scripts/"*; do
+for f in "$ROOT/install-clean.sh" "$ROOT/validate-clean.sh" "$ROOT/user/scripts/"* "$ROOT/system/scripts/"*; do
   if bash -n "$f"; then ok "bash: ${f#$ROOT/}"; else bad "bash: ${f#$ROOT/}"; fi
 done
 
 printf '\nClean-install safety\n'
-grep -Fq 'system.stateVersion = "26.05"' "$ROOT/system/configuration.nix" && ok 'system stateVersion 26.05' || bad 'system stateVersion'
+grep -Fq 'system.stateVersion = "26.05"' "$ROOT/system/foundation.nix" && ok 'system stateVersion 26.05' || bad 'system stateVersion'
 grep -Fq 'home.stateVersion = "26.05"' "$ROOT/user/home.nix" && ok 'home stateVersion 26.05' || bad 'home stateVersion'
 grep -Fq 'This clean-install package intentionally ships no disk UUIDs' "$ROOT/system/hardware-configuration.nix" && ok 'hardware config is deliberate failing placeholder' || bad 'hardware placeholder'
+printf '\nRelease inputs\n'
+grep -Fq 'github:NixOS/nixpkgs/nixos-26.11' "$ROOT/flake.nix" && ok 'nixpkgs input is nixos-26.11' || bad 'nixpkgs input release'
+grep -Fq 'github:nix-community/home-manager/release-26.11' "$ROOT/flake.nix" && ok 'home-manager input is release-26.11' || bad 'home-manager input release'
+grep -Fq '"ref": "nixos-26.11"' "$ROOT/flake.lock" && ok 'flake.lock pins nixpkgs 26.11' || bad 'flake.lock nixpkgs ref'
+grep -Fq '"ref": "release-26.11"' "$ROOT/flake.lock" && ok 'flake.lock pins home-manager 26.11' || bad 'flake.lock home-manager ref'
+! grep -Fq 'nixos-26.05' "$ROOT/flake.lock" && ok 'no 26.05 input left in flake.lock' || bad 'stale 26.05 input'
+grep -Fq 'system.stateVersion = "26.05"' "$ROOT/system/foundation.nix" && ok 'stateVersion not bumped by the release move' || bad 'stateVersion bumped'
+grep -Fq 'users.users.eyit' "$ROOT/system/foundation.nix" && ok 'system account is eyit' || bad 'system account name'
+grep -Fq 'home.username = "eyit"' "$ROOT/user/home.nix" && grep -Fq 'home.homeDirectory = "/home/eyit"' "$ROOT/user/home.nix" && ok 'home-manager user is eyit' || bad 'home-manager user'
+! grep -rFq 'sloth' "$ROOT/system" "$ROOT/user" "$ROOT/flake.nix" "$ROOT/install-clean.sh" && ok 'no old account name left' || bad 'stale old account name'
 grep -Fq 'flake check "path:$WORK"' "$ROOT/install-clean.sh" && ok 'real flake check happens before installation' || bad 'pre-install flake check'
 grep -Fq 'target must be a whole disk' "$ROOT/install-clean.sh" && grep -Fq 'lsblk -dn -o TYPE' "$ROOT/install-clean.sh" && ok 'whole-disk target type guard' || bad 'whole-disk guard'
 grep -Fq 'target is marked removable' "$ROOT/install-clean.sh" && ok 'removable/live-USB erase guard' || bad 'removable-media guard'
 grep -Fq "mkfs.ext4 -F -m 1" "$ROOT/install-clean.sh" && ok 'ext4 root reserves 1%, not wasteful default 5%' || bad 'ext4 reserved-block setting'
 grep -Fq 'rm -rf "$WORK/.git"' "$ROOT/install-clean.sh" && ok 'bootstrap Git remote stripped before local baseline' || bad 'Git bootstrap isolation'
 grep -Fq 'v12 RC7 clean-install baseline' "$ROOT/install-clean.sh" && ok 'local Git baseline created' || bad 'Git baseline'
-grep -Fq 'services.getty.autologinOnce = true;' "$ROOT/system/configuration.nix" && ok 'tty autologin limited to first tty/once per boot' || bad 'autologinOnce'
-grep -Fq 'configurationLimit = 5;' "$ROOT/system/configuration.nix" && ok 'five visible boot generations' || bad 'boot generation limit'
-grep -Fq -- '--delete-generations +8' "$ROOT/system/configuration.nix" && ok 'eight system generations retained before GC' || bad 'generation retention'
+grep -Fq 'services.getty.autologinOnce = true;' "$ROOT/system/desktop.nix" && ok 'tty autologin limited to first tty/once per boot' || bad 'autologinOnce'
+grep -Fq 'configurationLimit = 10;' "$ROOT/system/foundation.nix" && ok 'ten visible boot generations' || bad 'boot generation limit'
+grep -Fq -- '--delete-generations +10' "$ROOT/system/foundation.nix" && ok 'ten system generations retained before GC' || bad 'generation retention'
+grep -Fq 'passwd root' "$ROOT/install-clean.sh" && ok 'root recovery password is set at install' || bad 'root recovery password'
+
+printf '\nFoundation / desktop separation\n'
+for mod in foundation power audio desktop; do
+  [ -s "$ROOT/system/$mod.nix" ] && ok "module present: system/$mod.nix" || bad "missing module: system/$mod.nix"
+done
+grep -Fq './foundation.nix' "$ROOT/system/configuration.nix" \
+  && grep -Fq './power.nix' "$ROOT/system/configuration.nix" \
+  && grep -Fq './audio.nix' "$ROOT/system/configuration.nix" \
+  && ok 'configuration imports foundation, power and audio' || bad 'configuration imports'
+grep -Fq 'lib.optional settings.desktop.enable ./desktop.nix' "$ROOT/system/configuration.nix" \
+  && ok 'desktop layer is optional' || bad 'desktop switch'
+grep -Fq 'desktop.enable = true;' "$ROOT/rice-settings.nix" && ok 'desktop switch defaults to on' || bad 'desktop default'
+if grep -Eq 'programs\.sway|waybar|qutebrowser|foot|flatpak|getty' "$ROOT/system/foundation.nix" "$ROOT/system/power.nix"; then
+  bad 'desktop packages leaked into the foundation'
+else
+  ok 'foundation has no desktop coupling'
+fi
+grep -Fq 'hardware.cpu.intel.updateMicrocode = true;' "$ROOT/system/foundation.nix" && ok 'Intel microcode updates enabled' || bad 'microcode'
+grep -Fq 'hardware.enableRedistributableFirmware = true;' "$ROOT/system/foundation.nix" && ok 'WiFi/Bluetooth firmware enabled' || bad 'firmware'
+grep -Fq 'services.fwupd.enable = true;' "$ROOT/system/foundation.nix" && ok 'fwupd enabled' || bad 'fwupd'
+grep -Fq 'SystemMaxUse = "500M"' "$ROOT/system/foundation.nix" && ok 'journal size capped' || bad 'journal cap'
+grep -Fq '"kernel.sysrq" = 1;' "$ROOT/system/foundation.nix" && ok 'SysRq rescue keys enabled' || bad 'sysrq'
+grep -Fq 'boot.tmp.cleanOnBoot = true;' "$ROOT/system/foundation.nix" && ok '/tmp cleaned on boot' || bad 'tmp clean'
+grep -Fq 'settings.swap.enable' "$ROOT/system/power.nix" \
+  && grep -Fq 'sizeMiB = 4096;' "$ROOT/rice-settings.nix" \
+  && ok 'disk swap safety net configured' || bad 'swap file'
+grep -Fq 'writeShellScriptBin "system-doctor"' "$ROOT/system/foundation.nix" && ok 'system-doctor is installed' || bad 'system-doctor package'
+grep -Fq 'systemctl --failed' "$ROOT/system/scripts/system-doctor" && ok 'system-doctor checks failed units' || bad 'system-doctor content'
 
 printf '\nPerformance / resource policy\n'
-grep -Fq 'systemd.oomd.enable = false;' "$ROOT/system/configuration.nix" && ok 'unused systemd-oomd daemon disabled' || bad 'oomd policy'
-grep -Fq 'CPU_SCALING_GOVERNOR_ON_AC = "schedutil";' "$ROOT/system/configuration.nix" \
-  && grep -Fq 'CPU_SCALING_GOVERNOR_ON_BAT = "schedutil";' "$ROOT/system/configuration.nix" \
+grep -Fq 'systemd.oomd.enable = false;' "$ROOT/system/power.nix" && ok 'unused systemd-oomd daemon disabled' || bad 'oomd policy'
+grep -Fq 'CPU_SCALING_GOVERNOR_ON_AC = "schedutil";' "$ROOT/system/power.nix" \
+  && grep -Fq 'CPU_SCALING_GOVERNOR_ON_BAT = "schedutil";' "$ROOT/system/power.nix" \
   && ok 'Haswell governor uses schedutil' || bad 'CPU governor'
-grep -Fq 'CPU_ENERGY_PERF_POLICY_ON_AC = "balance_performance";' "$ROOT/system/configuration.nix" \
-  && grep -Fq 'CPU_ENERGY_PERF_POLICY_ON_BAT = "balance_power";' "$ROOT/system/configuration.nix" \
+grep -Fq 'CPU_ENERGY_PERF_POLICY_ON_AC = "balance_performance";' "$ROOT/system/power.nix" \
+  && grep -Fq 'CPU_ENERGY_PERF_POLICY_ON_BAT = "balance_power";' "$ROOT/system/power.nix" \
   && ok 'balanced Intel energy policy' || bad 'CPU energy policy'
-if grep -Eq 'sansSerif[[:space:]]*=|serif[[:space:]]*=' "$ROOT/system/configuration.nix" "$ROOT/user/home.nix"; then
+if grep -Eq 'sansSerif[[:space:]]*=|serif[[:space:]]*=' "$ROOT/system/desktop.nix" "$ROOT/user/home.nix"; then
   bad 'bitmap font still overrides generic serif/sans'
 else
   ok 'bitmap font limited to monospace/UI use'
 fi
-grep -Fq 'zramSwap' "$ROOT/system/configuration.nix" && grep -Fq 'memoryPercent = 25;' "$ROOT/system/configuration.nix" && ok 'modest 25% zram safety net' || bad 'zram'
-! grep -Fq 'libvdpau-va-gl' "$ROOT/system/configuration.nix" && ok 'unused VDPAU bridge removed' || bad 'unused VDPAU bridge remains'
+grep -Fq 'zramSwap' "$ROOT/system/power.nix" && grep -Fq 'memoryPercent = 25;' "$ROOT/system/power.nix" && ok 'modest 25% zram safety net' || bad 'zram'
+! grep -Fq 'libvdpau-va-gl' "$ROOT/system/foundation.nix" && ok 'unused VDPAU bridge removed' || bad 'unused VDPAU bridge remains'
 
 printf '\nAudio profile\n'
 grep -Fq 'studioQuantum = 512;' "$ROOT/rice-settings.nix" && ok 'studio quantum 512' || bad 'studio quantum'
@@ -121,7 +160,7 @@ grep -Fq 'org.libretro.RetroArch' "$ROOT/user/scripts/flatpak-bootstrap" \
 printf '\nWindow/workspace policy\n'
 grep -Fq 'dwt disabled' "$ROOT/user/sway/config" && ok 'touchpad DWT disabled for DAW input' || bad 'touchpad DWT'
 if grep -Fq 'RANDOM' "$ROOT/user/scripts/rice-window-placement"; then bad 'random placement logic remains'; else ok 'placement is deterministic, not random'; fi
-grep -Fq 'systemd.user.services.rice-window-placement' "$ROOT/system/configuration.nix" && ok 'placement service supervised' || bad 'placement service'
+grep -Fq 'systemd.user.services.rice-window-placement' "$ROOT/system/desktop.nix" && ok 'placement service supervised' || bad 'placement service'
 grep -Fq 'Main content apps use dedicated workspaces' "$ROOT/user/sway/config" && ok 'workspace model documented in Sway config' || bad 'workspace model comment'
 grep -Fq 'htop -C' "$ROOT/user/sway/config" && ok 'htop launcher is monochrome' || bad 'htop monochrome launcher'
 if grep -Eq '^[[:space:]]*programs\.tmux[[:space:]]*=' "$ROOT/user/home.nix"; then bad 'unused tmux still enabled'; else ok 'tmux removed from minimal base'; fi

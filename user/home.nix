@@ -1,7 +1,7 @@
 { config, lib, pkgs, ... }:
 {
-  home.username = "sloth";
-  home.homeDirectory = "/home/sloth";
+  home.username = "eyit";
+  home.homeDirectory = "/home/eyit";
   # Fresh NixOS 26.05 install: keep this pinned from now on.
   home.stateVersion = "26.05";
 

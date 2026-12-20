@@ -5,8 +5,8 @@ DIR="${NIXOS_CONFIG_DIR:-$HOME/nixos-config}"
 cd "$DIR"
 if [ ! -d .git ]; then
   git init -q
-  git config user.name 'sloth'
-  git config user.email 'sloth@thinkpad.local'
+  git config user.name 'eyit'
+  git config user.email 'eyit@thinkpad.local'
 fi
 git add -A
 if git diff --cached --quiet; then
