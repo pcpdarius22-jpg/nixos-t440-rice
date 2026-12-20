@@ -75,8 +75,12 @@ program like this:
 pw-jack reaper
 ```
 
-`pw-jack` comes with the `pipewire` package, which the PipeWire module already
-installs. Nothing else in the config depended on the old option.
+`pw-jack` comes with the `pipewire` package, but in the `jack` output, and the
+PipeWire module does not put it in PATH. The first rebuild without the old
+option showed `bash: pw-jack: command not found`. `system/audio.nix` now adds
+`pkgs.pipewire` and `pkgs.pipewire.jack` to `environment.systemPackages`, so
+`pw-jack` and `pw-metadata` exist for the user. Nothing else in the config
+depended on the old option.
 
 ## Points that match the manual
 

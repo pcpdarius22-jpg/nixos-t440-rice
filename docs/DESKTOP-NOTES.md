@@ -67,7 +67,8 @@ Brightness uses the normal GNOME keys and the panel slider.
 
 Unchanged: PipeWire, `pw-jack`, the ESI U22 XT as the default sink, the
 512-frame studio quantum, realtime limits and the fan curve. `reaper-pw` starts
-REAPER with the studio buffer. `audio-lowlatency` and `audio-normal` switch the
+REAPER with the studio buffer, through `pw-jack`. The app grid icon uses the
+same helper; a plain `reaper` start has no JACK link and no audio device. `audio-lowlatency` and `audio-normal` switch the
 buffer size by hand.
 
 The old Sway tree is still in Git at commit `1df9bb1`, and the X11 rice at the

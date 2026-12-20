@@ -19,6 +19,18 @@ in
   home.file.".local/bin/nix-snapshot"       = { source = ./scripts/nix-snapshot; executable = true; };
   home.file.".local/bin/flatpak-bootstrap"  = { source = ./scripts/flatpak-bootstrap; executable = true; };
 
+  # The app grid icon must start REAPER through the helper, not by itself. A
+  # plain start has no `pw-jack`, so REAPER finds no audio device.
+  xdg.desktopEntries.reaper = {
+    name = "REAPER";
+    genericName = "Digital Audio Workstation";
+    exec = "reaper-pw %f";
+    icon = "reaper";
+    categories = [ "AudioVideo" "Audio" "Qt" ];
+    mimeType = [ "application/x-reaper-project" ];
+    startupNotify = true;
+  };
+
   # Keep audio tuning in one obvious source file and emit a shell-readable copy.
   home.file.".config/rice/audio.env".text = ''
     RICE_AUDIO_RATE=${toString rice.audio.rate}

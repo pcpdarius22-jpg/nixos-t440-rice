@@ -202,6 +202,7 @@ grep -Fq '.local/bin/reaper-pw' "$ROOT/user/helpers.nix" && ok 'reaper-pw exists
 ! grep -Fq 'nix-sync' "$ROOT/install-clean.sh" && ok 'no reference to a tool that does not exist (nix-sync)' || bad 'stale nix-sync reference'
 ! grep -Fq 'kept, on purpose' "$ROOT/docs/MANUAL-REVIEW.md" && ok 'manual review matches the JACK removal' || bad 'stale JACK note in manual review'
 grep -Fq 'pw-jack' "$ROOT/docs/MANUAL-REVIEW.md" && grep -Fq 'pw-jack' "$ROOT/system/audio.nix" && ok 'the JACK replacement is documented in both places' || bad 'pw-jack replacement not documented'
+grep -Fq 'pkgs.pipewire.jack' "$ROOT/system/audio.nix" && ok 'pw-jack is installed, not only mentioned' || bad 'pw-jack missing from systemPackages'
 
 printf '\nDesk checks in system-doctor\n'
 grep -Fq 'section "Displays"' "$ROOT/system/scripts/system-doctor" && ok 'doctor reports the displays' || bad 'doctor displays'

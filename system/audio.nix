@@ -75,7 +75,14 @@ assert safe >= studio;
 
   # audio-safe switches the buffer between the studio default and a larger,
   # safer one while the project is open. See system/scripts/audio-safe.
+  # `pw-jack` is in the `jack` output of the pipewire package, and `pw-metadata`
+  # is in the normal output. The PipeWire module starts its services by full
+  # path, so it puts neither tool in PATH. Without these two packages
+  # `pw-jack reaper` prints "command not found", and `reaper-pw` stops at its
+  # `pw-metadata` line before REAPER starts.
   environment.systemPackages = [
     (pkgs.writeShellScriptBin "audio-safe" (builtins.readFile ./scripts/audio-safe))
+    pkgs.pipewire
+    pkgs.pipewire.jack
   ];
 }
