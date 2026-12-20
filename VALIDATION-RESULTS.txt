@@ -3,6 +3,7 @@ Foundation pre-install static/regression validation
 Shell syntax
 OK   bash: install-clean.sh
 OK   bash: validate-clean.sh
+OK   bash: system/scripts/audio-safe
 OK   bash: system/scripts/system-doctor
 OK   bash: tools/check-manual-options.sh
 
@@ -20,9 +21,10 @@ OK   no user dotfile tree
 OK   no Home Manager input
 OK   no Home Manager lock entry
 OK   foundation has no desktop coupling
-OK   configuration imports foundation, power and audio
+OK   configuration imports foundation, power, thermal and audio
 OK   module present: system/foundation.nix
 OK   module present: system/power.nix
+OK   module present: system/thermal.nix
 OK   module present: system/audio.nix
 
 Boot and recovery
@@ -51,16 +53,41 @@ Storage, memory and power
 OK   journal size capped
 OK   journal cap uses the 26.11 typed settings
 OK   weekly TRIM enabled
+OK   noatime on the root filesystem
+OK   batched writeback (15 s)
+OK   hardware watchdog timer off
 OK   disk swap safety net configured
 OK   modest 25% zram
 OK   unused userspace OOM daemon disabled
 OK   Haswell governor uses schedutil
 OK   both batteries stop charging at 80%
 OK   thermald enabled
+OK   suspend pinned to deep (S3)
+OK   TLP keeps Wi-Fi power saving off on AC and battery
+OK   NetworkManager keeps Wi-Fi power saving off (same value as TLP)
+OK   SSD health warnings enabled (smartd)
+OK   USB autosuspend off (audio interface stays awake)
+OK   system-check reads the working tree, not the last commit
+OK   doctor reports the suspend state
+
+Fan curve
+OK   thinkfan enabled
+OK   fan curve reads the coretemp sensors
+OK   sensor name is coretemp
+OK   sensor index 1 (package temp) is set; thinkfan 2.0 needs it
+OK   fan curve uses the ThinkPad fan interface
+OK   fan first running step: on at 55°C, off below 50°C
+OK   fan reaches full speed above 85°C
+OK   no fan step is missing a limit
+OK   every fan step overlaps the one above it (thinkfan 2.0 rule)
+OK   every fan step has a lower and an upper bound
+OK   doctor reports the fan
+OK   doctor runs and prints the fan section
 OK   unused VDPAU bridge absent
 
 Console
 OK   readable console font
+OK   VA-API driver set for graphical sessions too
 OK   console font package declared
 
 Audio profile
@@ -71,6 +98,13 @@ OK   32-bit ALSA support
 OK   USB interface wins the default sink
 OK   sink rule ships as a WirePlumber config package
 OK   sink rule matches USB cards
+OK   no deprecated services.pipewire.jack option
+OK   flake.nix does not import audio.nix twice
+OK   audio-safe tool is installed
+OK   no reference to a tool that does not exist (reaper-pw)
+OK   no reference to a tool that does not exist (nix-sync)
+OK   manual review matches the JACK removal
+OK   the JACK replacement is documented in both places
 
 Desk checks in system-doctor
 OK   doctor reports the displays
@@ -83,6 +117,10 @@ OK   doctor runs and prints the display section
 OK   doctor runs and prints the sink section
 
 Docs and manual
+OK   roadmap present
+OK   roadmap lists the fan curve
+OK   fan curve check record present
+OK   fan curve record names the thinkfan version
 OK   laptop steps present
 OK   manual review present
 OK   saved desktop notes present

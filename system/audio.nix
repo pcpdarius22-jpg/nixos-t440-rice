@@ -28,12 +28,12 @@ assert safe >= studio;
     wireplumber.enable = true;
 
     # T440 music profile: prioritize stability over chasing tiny buffer sizes.
-    # REAPER uses the same 512-frame default through reaper-pw. audio-safe can
-    # temporarily force 1024 for very heavy projects.
+    # REAPER uses the same 512-frame default through `pw-jack reaper`.
+    # audio-safe can temporarily force 1024 for very heavy projects.
     #
-    # JACK applications are not started through libjack anymore
-    # (services.pipewire.jack.enable is deprecated in 26.11). Start them with
-    # the pw-jack wrapper instead: `pw-jack reaper`, `pw-jack ardour`.
+    # JACK applications are started with the pw-jack wrapper, not through a
+    # global libjack path (services.pipewire.jack.enable is deprecated in 26.11):
+    # `pw-jack reaper`, `pw-jack ardour`.
     extraConfig.pipewire."92-t440" = {
       "context.properties" = {
         "default.clock.rate" = rate;
@@ -49,7 +49,8 @@ assert safe >= studio;
   # the default sink as soon as it is plugged in, and the internal card is used
   # when it is not. The Truthear Gate headphones sit in the U22 XT headphone
   # jack, so they follow the same default sink; volume is on the front panel.
-  # 26.11 has no wireplumber.extraConfig, so the rule ships as a config package.
+  # The rule ships as a config package: that is the supported path in 26.11, and
+  # the old environment.etc."wireplumber/..." files no longer work.
   services.pipewire.wireplumber.configPackages = [
     (pkgs.writeTextDir "share/wireplumber/wireplumber.conf.d/51-esi-u22xt-default.conf" ''
       monitor.alsa.rules = [

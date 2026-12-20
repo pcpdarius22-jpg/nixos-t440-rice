@@ -3,12 +3,12 @@
 # It touches nothing on disk. A reboot or `audio-safe studio` puts it back.
 #
 #   audio-safe          1024 frames (fewer xruns, more latency)
-#   audio-safe studio   512 frames again (the default in system/audio.nix)
+#   audio-safe studio   clear the override: back to the 512 frames of audio.nix
 set -uo pipefail
 
 case "${1:-safe}" in
   safe)   frames=1024 ;;
-  studio) frames=512 ;;
+  studio) frames=0 ;;
   *)
     printf 'usage: audio-safe [safe|studio]\n' >&2
     exit 2
@@ -19,4 +19,9 @@ if ! pw-metadata -n settings 0 clock.force-quantum "$frames" >/dev/null; then
   printf 'audio-safe: cannot talk to PipeWire. Is the audio session running?\n' >&2
   exit 1
 fi
-printf 'PipeWire quantum is now %s frames.\n' "$frames"
+
+if [ "$frames" -eq 0 ]; then
+  printf 'PipeWire uses the configured buffer size again.\n'
+else
+  printf 'PipeWire buffer is now %s frames.\n' "$frames"
+fi

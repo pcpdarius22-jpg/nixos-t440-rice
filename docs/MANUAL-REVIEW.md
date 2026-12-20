@@ -18,7 +18,7 @@ bash tools/check-manual-options.sh
 
 ## Result of the option check
 
-All 62 options in the checker list exist in the 26.11 manual. Exit code 0.
+Every option in the checker list exists in the 26.11 manual. Exit code 0.
 
 One option name differs between the manual and the config, and the check uses
 the manual name: the user options are documented as `users.users._name_.*`, and
@@ -62,16 +62,21 @@ console.font = "Lat2-Terminus16";
 console.packages = [ pkgs.terminus_font ];
 ```
 
-### 3. `services.pipewire.jack.enable` is deprecated — kept, on purpose
+### 3. `services.pipewire.jack.enable` is deprecated — removed
 
 The 26.11 evaluation prints a warning: the option is deprecated because it
-exports a global `LD_LIBRARY_PATH`. The manual does not mark it deprecated yet,
-and it still works. It stays on because the music setup needs the JACK names
-visible to every audio application, not only to programs started through
-`pw-jack`.
+exports a global `LD_LIBRARY_PATH`. The option was removed from
+`system/audio.nix` on 2026-12-20, so the evaluation is now free of warnings.
 
-If a later release removes it, the replacement is `pipewire.jack` plus a
-`pw-jack` wrapper per application. Nothing else in the config depends on it.
+The replacement is `pipewire.jack` plus the `pw-jack` wrapper. Start a JACK
+program like this:
+
+```bash
+pw-jack reaper
+```
+
+`pw-jack` comes with the `pipewire` package, which the PipeWire module already
+installs. Nothing else in the config depended on the old option.
 
 ## Points that match the manual
 

@@ -67,6 +67,7 @@ hardware.bluetooth.powerOnBoot
 hardware.graphics.enable
 hardware.graphics.enable32Bit
 hardware.graphics.extraPackages
+environment.sessionVariables
 environment.variables
 environment.systemPackages
 services.fwupd.enable
@@ -111,7 +112,6 @@ services.pipewire.enable
 services.pipewire.alsa.enable
 services.pipewire.alsa.support32Bit
 services.pipewire.pulse.enable
-services.pipewire.jack.enable
 services.pipewire.wireplumber.enable
 services.pipewire.extraConfig.pipewire
 services.pipewire.wireplumber.configPackages

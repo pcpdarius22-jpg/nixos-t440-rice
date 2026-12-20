@@ -36,9 +36,8 @@ WORK="$(mktemp -d /tmp/t440-v12-clean.XXXXXX)"
 trap 'rm -rf "$WORK"' EXIT
 cp -a "$SRC_DIR"/. "$WORK"/
 # A GitHub clone may carry its bootstrap .git/origin. The installed config must
-# start as an independent machine-local repository so generated hardware data
-# cannot accidentally be pushed and `nix-sync` cannot later diverge from the
-# bootstrap remote.
+# start as an independent machine-local repository, so the generated hardware
+# data (disk UUIDs) cannot be pushed to the bootstrap remote by accident.
 rm -rf "$WORK/.git"
 
 case "$mode" in

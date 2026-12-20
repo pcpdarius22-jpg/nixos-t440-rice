@@ -134,6 +134,10 @@ grep -Fq 'alsa_output\\.usb-' "$ROOT/system/audio.nix" && ok 'sink rule matches 
 ! grep -Fq 'jack.enable = true;' "$ROOT/system/audio.nix" && ok 'no deprecated services.pipewire.jack option' || bad 'deprecated JACK option'
 [ "$(grep -Fc '\./system/audio\.nix' "$ROOT/flake.nix")" -eq 0 ] && ok 'flake.nix does not import audio.nix twice' || bad 'duplicate audio.nix import in flake.nix'
 grep -Fq 'writeShellScriptBin "audio-safe"' "$ROOT/system/audio.nix" && ok 'audio-safe tool is installed' || bad 'audio-safe tool'
+! grep -rFq 'reaper-pw' "$ROOT/system" "$ROOT/README.md" && ok 'no reference to a tool that does not exist (reaper-pw)' || bad 'stale reaper-pw reference'
+! grep -Fq 'nix-sync' "$ROOT/install-clean.sh" && ok 'no reference to a tool that does not exist (nix-sync)' || bad 'stale nix-sync reference'
+! grep -Fq 'kept, on purpose' "$ROOT/docs/MANUAL-REVIEW.md" && ok 'manual review matches the JACK removal' || bad 'stale JACK note in manual review'
+grep -Fq 'pw-jack' "$ROOT/docs/MANUAL-REVIEW.md" && grep -Fq 'pw-jack' "$ROOT/system/audio.nix" && ok 'the JACK replacement is documented in both places' || bad 'pw-jack replacement not documented'
 
 printf '\nDesk checks in system-doctor\n'
 grep -Fq 'section "Displays"' "$ROOT/system/scripts/system-doctor" && ok 'doctor reports the displays' || bad 'doctor displays'
