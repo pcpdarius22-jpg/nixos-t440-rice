@@ -120,6 +120,7 @@ printf '%s' "$doctor_fan" | grep -Fq '== Fan ==' && ok 'doctor runs and prints t
 
 printf '\nConsole\n'
 grep -Fq 'console.font = "Lat2-Terminus16";' "$ROOT/system/foundation.nix" && ok 'readable console font' || bad 'console font'
+grep -Fq 'environment.sessionVariables.LIBVA_DRIVER_NAME = "i965";' "$ROOT/system/foundation.nix" && ok 'VA-API driver set for graphical sessions too' || bad 'VA-API driver variable'
 grep -Fq 'console.packages = [ pkgs.terminus_font ];' "$ROOT/system/foundation.nix" && ok 'console font package declared' || bad 'console font package'
 
 printf '\nAudio profile\n'
@@ -130,6 +131,9 @@ grep -Fq 'alsa.support32Bit = true;' "$ROOT/system/audio.nix" && ok '32-bit ALSA
 grep -Fq 'priority.session = 3000' "$ROOT/system/audio.nix" && ok 'USB interface wins the default sink' || bad 'default sink rule'
 grep -Fq '51-esi-u22xt-default.conf' "$ROOT/system/audio.nix" && ok 'sink rule ships as a WirePlumber config package' || bad 'sink config package'
 grep -Fq 'alsa_output\\.usb-' "$ROOT/system/audio.nix" && ok 'sink rule matches USB cards' || bad 'sink rule match'
+! grep -Fq 'jack.enable = true;' "$ROOT/system/audio.nix" && ok 'no deprecated services.pipewire.jack option' || bad 'deprecated JACK option'
+[ "$(grep -Fc '\./system/audio\.nix' "$ROOT/flake.nix")" -eq 0 ] && ok 'flake.nix does not import audio.nix twice' || bad 'duplicate audio.nix import in flake.nix'
+grep -Fq 'writeShellScriptBin "audio-safe"' "$ROOT/system/audio.nix" && ok 'audio-safe tool is installed' || bad 'audio-safe tool'
 
 printf '\nDesk checks in system-doctor\n'
 grep -Fq 'section "Displays"' "$ROOT/system/scripts/system-doctor" && ok 'doctor reports the displays' || bad 'doctor displays'

@@ -198,11 +198,8 @@ if [ -n "$bl" ]; then
   max="$(read_first "$bl/max_brightness")"
   if [ -n "$cur" ] && [ -n "$max" ] && [ "$max" -gt 0 ]; then
     pct=$(( cur * 100 / max ))
-    if [ "$pct" -le 40 ]; then
-      ok "panel brightness ${pct}% (low, as the config asks)"
-    else
-      warn "panel brightness ${pct}%; the config sets 25% at session start"
-    fi
+    # No module sets the brightness. Only report the value.
+    ok "panel brightness ${pct}% (change it with the brightness keys)"
   fi
 fi
 

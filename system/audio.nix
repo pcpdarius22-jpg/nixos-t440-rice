@@ -25,12 +25,15 @@ assert safe >= studio;
     alsa.enable = true;
     alsa.support32Bit = true;
     pulse.enable = true;
-    jack.enable = true;
     wireplumber.enable = true;
 
     # T440 music profile: prioritize stability over chasing tiny buffer sizes.
     # REAPER uses the same 512-frame default through reaper-pw. audio-safe can
     # temporarily force 1024 for very heavy projects.
+    #
+    # JACK applications are not started through libjack anymore
+    # (services.pipewire.jack.enable is deprecated in 26.11). Start them with
+    # the pw-jack wrapper instead: `pw-jack reaper`, `pw-jack ardour`.
     extraConfig.pipewire."92-t440" = {
       "context.properties" = {
         "default.clock.rate" = rate;
@@ -67,5 +70,11 @@ assert safe >= studio;
   security.pam.loginLimits = [
     { domain = "@audio"; type = "-"; item = "rtprio"; value = "95"; }
     { domain = "@audio"; type = "-"; item = "memlock"; value = "unlimited"; }
+  ];
+
+  # audio-safe switches the buffer between the studio default and a larger,
+  # safer one while the project is open. See system/scripts/audio-safe.
+  environment.systemPackages = [
+    (pkgs.writeShellScriptBin "audio-safe" (builtins.readFile ./scripts/audio-safe))
   ];
 }

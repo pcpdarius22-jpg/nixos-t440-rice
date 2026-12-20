@@ -6,9 +6,10 @@
   outputs = { nixpkgs, ... }: {
     nixosConfigurations.thinkpad = nixpkgs.lib.nixosSystem {
       system = "x86_64-linux";
+      # configuration.nix imports the other modules, audio.nix included.
+      # Listing a module here twice would define every option twice.
       modules = [
         ./system/configuration.nix
-        ./system/audio.nix
       ];
     };
   };

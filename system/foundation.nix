@@ -54,7 +54,10 @@
     enable32Bit = true;
     extraPackages = with pkgs; [ intel-vaapi-driver ];
   };
-  environment.variables.LIBVA_DRIVER_NAME = "i965";
+  # Haswell is Gen7.5: the i965 driver is the right one (iHD needs Broadwell or
+  # newer). sessionVariables are set by PAM at login, so graphical programs see
+  # this too; environment.variables only reaches login shells.
+  environment.sessionVariables.LIBVA_DRIVER_NAME = "i965";
 
   # Firmware updates (BIOS/SSD) from the vendor when they exist.
   services.fwupd.enable = true;

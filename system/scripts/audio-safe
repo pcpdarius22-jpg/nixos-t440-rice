@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# audio-safe — change the PipeWire buffer size while the system runs.
+# It touches nothing on disk. A reboot or `audio-safe studio` puts it back.
+#
+#   audio-safe          1024 frames (fewer xruns, more latency)
+#   audio-safe studio   512 frames again (the default in system/audio.nix)
+set -uo pipefail
+
+case "${1:-safe}" in
+  safe)   frames=1024 ;;
+  studio) frames=512 ;;
+  *)
+    printf 'usage: audio-safe [safe|studio]\n' >&2
+    exit 2
+    ;;
+esac
+
+if ! pw-metadata -n settings 0 clock.force-quantum "$frames" >/dev/null; then
+  printf 'audio-safe: cannot talk to PipeWire. Is the audio session running?\n' >&2
+  exit 1
+fi
+printf 'PipeWire quantum is now %s frames.\n' "$frames"
