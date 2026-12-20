@@ -26,6 +26,7 @@ Nothing here is started before the step above it passes.
 | Suspend set to `deep` (S3), not `s2idle` | Windows and macOS both power the machine down when the lid closes | `system/power.nix` |
 | Wi-Fi power saving off in both TLP and NetworkManager (one value, stable link) | the NetworkManager + TLP conflict that causes dropped links, and the Intel 7260 that drops links with power saving on | `system/foundation.nix`, `system/power.nix` |
 | SSD SMART warnings from `smartd` | the disk-failure warning every other OS ships by default | `system/foundation.nix` |
+| USB autosuspend off, so the ESI U22 XT never sleeps mid-session | the audio-interface dropout that USB autosuspend causes | `system/power.nix` |
 
 ## Next steps, in order
 
@@ -45,6 +46,12 @@ watch -n2 'sensors | grep -E "Core|Package"; cat /proc/acpi/ibm/fan'
 **Check:** the fan stays at level 0 or 1 at idle (45-52 °C), starts to step up
 near 60 °C, and reaches full speed well before 90 °C. `systemctl status thinkfan`
 must be `active`.
+
+While there, check the two batteries: `sudo tlp-stat -b` must show the 40–80 %
+window on both. If a battery rests at 60 % on the charger, that is the window at
+work, not a fault; `sudo tlp fullcharge` fills it before a trip. On T440s-class
+dual-battery models the controller may let BAT0 reach 100 % before BAT1 resumes;
+TLP says the controller, not Linux, decides that.
 
 **If it is wrong, or too quiet for you:** change `levels` in
 `system/thermal.nix`, run `system-check`, then switch. To go back to firmware

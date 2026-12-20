@@ -80,7 +80,7 @@ Undo: `usermod -l sloth -d /home/sloth -m eyit && groupmod -n sloth eyit`.
 
 ```bash
 cd /etc/nixos
-sudo nixos-rebuild build --flake /etc/nixos#thinkpad
+sudo nixos-rebuild build --flake path:/etc/nixos#thinkpad
 ```
 
 This only builds. Nothing on the running system changes.
@@ -92,7 +92,7 @@ If it fails, stop and read the last 20 lines. Nothing is broken yet.
 ## Step 4 — Switch to 26.11
 
 ```bash
-sudo nixos-rebuild switch --flake /etc/nixos#thinkpad
+sudo nixos-rebuild switch --flake path:/etc/nixos#thinkpad
 sudo reboot
 ```
 
@@ -161,5 +161,8 @@ cd /etc/nixos && git add -A && git -c user.name=eyit -c user.email=eyit@thinkpad
 | System hangs | `Alt+SysRq+R E I S U B`. |
 | No sound | Plug the ESI U22 XT, then `wpctl status` and `wpctl set-default <id>`. |
 | Fan too loud or too quiet | Change `levels` in `system/thermal.nix`, or delete the `./thermal.nix` import. |
+| Battery rests at about 60 % on the charger | Normal: the 40–80 % window holds it there. For a full charge before a trip, `sudo tlp fullcharge`. |
+| Wi-Fi slows down or drops | Power saving is already off. If it still happens, add `boot.extraModprobeConfig = "options iwlmvm power_scheme=1";`, run `system-check`, then switch. |
+| The boot menu shows for 5 s | Normal: NixOS shows it for 5 seconds. Press a key to pick an older generation. |
 
 Full detail: `CHANGE-SAFETY.md`. The removed desktop is in `docs/DESKTOP-NOTES.md`.

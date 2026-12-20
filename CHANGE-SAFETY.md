@@ -11,10 +11,14 @@ system-check
 It runs `nixos-rebuild build --flake /etc/nixos#thinkpad`. It evaluates and
 builds, and switches nothing. If it fails, stop. The running system is untouched.
 
+`system-check` uses `path:/etc/nixos#thinkpad`, so it reads the files on disk.
+It sees a new module before you commit it. A plain `--flake /etc/nixos#thinkpad`
+would read only Git-tracked files and could build the old system without a word.
+
 ## Switch
 
 ```bash
-sudo nixos-rebuild switch --flake /etc/nixos#thinkpad
+sudo nixos-rebuild switch --flake path:/etc/nixos#thinkpad
 ```
 
 Reboot after a kernel, microcode or boot loader change.
@@ -31,7 +35,8 @@ Reboot after a kernel, microcode or boot loader change.
 
 Three independent safety layers:
 
-1. **Ten boot entries.** `boot.loader.systemd-boot.configurationLimit = 10`.
+1. **Ten boot entries.** `boot.loader.systemd-boot.configurationLimit = 10`,
+   shown in a menu for 5 seconds (the NixOS default). Press a key to choose.
 2. **Ten generations kept.** A weekly timer deletes only older ones, then runs
    `nix-collect-garbage`.
 3. **Boot editor.** `editor = true`. At the boot menu press `e`, add

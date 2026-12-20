@@ -152,8 +152,11 @@
     smartmontools
     (writeShellScriptBin "system-doctor" (builtins.readFile ./scripts/system-doctor))
     # Non-activating check: evaluates and builds, switches nothing.
+    # `path:` makes Nix read the working tree. Without it, /etc/nixos is a Git
+    # repository and Nix copies only committed files: a new module would be
+    # ignored and the check would quietly build the old system.
     (writeShellScriptBin "system-check" ''
-      exec ${pkgs.nixos-rebuild}/bin/nixos-rebuild build --flake /etc/nixos#thinkpad "$@"
+      exec ${pkgs.nixos-rebuild}/bin/nixos-rebuild build --flake path:/etc/nixos#thinkpad "$@"
     '')
   ];
 

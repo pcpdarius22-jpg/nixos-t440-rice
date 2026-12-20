@@ -82,6 +82,20 @@ else
 fi
 gov=$(read_first /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor)
 [ -n "$gov" ] && info "CPU governor: $gov"
+drv=$(read_first /sys/devices/system/cpu/cpu0/cpufreq/scaling_driver)
+case "$drv" in
+  '') info "CPU scaling driver not reported" ;;
+  intel_cpufreq|acpi-cpufreq) ok "CPU scaling driver: $drv (passive, schedutil available)" ;;
+  intel_pstate) warn "CPU driver is intel_pstate in active mode; schedutil is then not available" ;;
+  *) info "CPU scaling driver: $drv" ;;
+esac
+# Haswell has no S0ix. The config pins deep (S3) with mem_sleep_default=deep.
+sleep_state=$(read_first /sys/power/mem_sleep)
+case "$sleep_state" in
+  '') info "suspend state not readable" ;;
+  *'[deep]'*) ok "suspend uses deep (S3), as configured" ;;
+  *) warn "suspend mode is '$sleep_state'; the config asks for deep (S3)" ;;
+esac
 for bat in /sys/class/power_supply/BAT*; do
   [ -e "$bat" ] || continue
   name=$(basename "$bat")

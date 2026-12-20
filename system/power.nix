@@ -30,6 +30,10 @@ in
       # ./foundation.nix, so the two programs agree and the card stays stable.
       WIFI_PWR_ON_AC = "off";
       WIFI_PWR_ON_BAT = "off";
+      # The ESI U22 XT is a USB audio interface. TLP autosuspends USB devices by
+      # default, and a sleeping audio interface clicks, drops out or disappears
+      # in the middle of a session. A little battery is worth a stable session.
+      USB_AUTOSUSPEND = 0;
       # T440 has an internal and an external battery.
       START_CHARGE_THRESH_BAT0 = 40;
       STOP_CHARGE_THRESH_BAT0 = 80;

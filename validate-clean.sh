@@ -90,6 +90,9 @@ grep -Fq 'WIFI_PWR_ON_AC = "off";' "$ROOT/system/power.nix" \
   && ok 'TLP keeps Wi-Fi power saving off on AC and battery' || bad 'TLP wifi powersave'
 grep -Fq 'networking.networkmanager.wifi.powersave = false;' "$ROOT/system/foundation.nix" && ok 'NetworkManager keeps Wi-Fi power saving off (same value as TLP)' || bad 'NetworkManager wifi powersave'
 grep -Fq 'services.smartd.enable = true;' "$ROOT/system/foundation.nix" && ok 'SSD health warnings enabled (smartd)' || bad 'smartd'
+grep -Fq 'USB_AUTOSUSPEND = 0;' "$ROOT/system/power.nix" && ok 'USB autosuspend off (audio interface stays awake)' || bad 'USB autosuspend'
+grep -Fq 'path:/etc/nixos#thinkpad' "$ROOT/system/foundation.nix" && ok 'system-check reads the working tree, not the last commit' || bad 'system-check flake path'
+grep -Fq '/sys/power/mem_sleep' "$ROOT/system/scripts/system-doctor" && ok 'doctor reports the suspend state' || bad 'doctor suspend state'
 
 printf '\nFan curve\n'
 grep -Fq 'services.thinkfan = {' "$ROOT/system/thermal.nix" && grep -Fq 'enable = true;' "$ROOT/system/thermal.nix" && ok 'thinkfan enabled' || bad 'thinkfan'
