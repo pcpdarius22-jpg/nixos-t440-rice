@@ -21,7 +21,7 @@ Nothing here is started before the step above it passes.
 | Fan fully off on a cool machine (on at 55 °C, off below 50 °C) instead of idling slowly | macOS idle fan is 1130 rpm and silent; the T440 first step is loud, so off is closer in noise | `system/thermal.nix` |
 | `noatime` on `/` | macOS and FreeBSD default (fewer small writes) | `system/foundation.nix` |
 | Writeback every 15 s instead of 5 s | Windows and macOS laptop power policy | `system/foundation.nix` |
-| Hardware watchdog timer off | standard laptop power tuneable | `system/foundation.nix` |
+| NMI lockup watchdog off (frees a perf counter, fewer idle wakeups) | standard laptop power tuneable | `system/foundation.nix` |
 | Weekly `fstrim` instead of `discard` mount option | SSD guidance on Linux and Windows | `system/foundation.nix` |
 | Suspend set to `deep` (S3), not `s2idle` | Windows and macOS both power the machine down when the lid closes | `system/power.nix` |
 | Wi-Fi power saving off in both TLP and NetworkManager (one value, stable link) | the NetworkManager + TLP conflict that causes dropped links, and the Intel 7260 that drops links with power saving on | `system/foundation.nix`, `system/power.nix` |
@@ -81,18 +81,6 @@ kernel default (it is on since 6.2). TRIM then still runs weekly through
 
 **Check before the change:** `lsblk --discard` shows the SSD supports discard;
 `btrfs check` runs clean on a test install.
-
-### 5. Bring the desktop back
-
-Restore from `docs/DESKTOP-NOTES.md`, then re-check the screen layout and the
-panel brightness in `system-doctor`.
-
-Which shell: Noctalia 5 is in NixOS 26.11 as `programs.noctalia.enable` and it is
-a good fit here (about 50 MB of RAM, no Qt or GTK, OpenGL ES). It is a shell on
-top of a Wayland compositor, not a compositor itself, so a compositor must be
-chosen first. Notes and the decision: `docs/DESKTOP-NOTES.md`.
-
-**Check:** AOC at 0,0 in 1920x1080@75, panel at x=1920, brightness 25 %.
 
 ### 6. Protect the home folder
 

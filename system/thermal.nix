@@ -59,7 +59,7 @@
       [ 4 66 73 ]
       [ 5 69 77 ]
       [ 6 72 81 ]
-      [ 7 76 86 ]                    # step 7 is about 4500 rpm
+      [ 7 76 86 ]                    # step 7: fastest fixed step (rpm untested)
       [ "level full-speed" 85 32767 ] # above 85 °C, ignore the step table
     ];
   };

@@ -29,11 +29,13 @@
     "vm.page-cluster" = 0;
     # Write back dirty pages in fewer, larger batches (15 s) instead of every
     # 5 s. This is the laptop tuning Windows and macOS also do: fewer wakeups,
-    # longer SSD idle time, same data safety on a clean shutdown.
+    # longer SSD idle time. Trade-off: a power cut or a hard hang can lose up to
+    # 15 s of unsaved file data instead of 5 s. A clean shutdown loses nothing.
     "vm.dirty_writeback_centisecs" = 1500;
     "vm.dirty_expire_centisecs" = 3000;
-    # The hardware performance counter watchdog is not used by anything here and
-    # keeps a CPU awake. It is a standard laptop power tuneable.
+    # This is the NMI lockup detector (it uses a performance counter), not the
+    # iTCO hardware watchdog. Nothing here needs it, and it keeps a CPU awake.
+    # It is a standard laptop power tuneable.
     "kernel.nmi_watchdog" = 0;
   };
 

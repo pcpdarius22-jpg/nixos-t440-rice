@@ -1,5 +1,9 @@
 Foundation pre-install static/regression validation
 
+Snapshot, not a live report: this file holds the output of one run on
+2026-12-20, at commit 8ca6535. Run `bash validate-clean.sh` for the current
+result. The full Nix evaluation is listed at the end.
+
 Shell syntax
 OK   bash: install-clean.sh
 OK   bash: validate-clean.sh
@@ -126,6 +130,10 @@ OK   manual review present
 OK   saved desktop notes present
 OK   offline 26.11 manual present
 OK   manual option checker present
-INFO Full Nix evaluation is deferred: the tree ships an invalid hardware placeholder. install-clean.sh replaces it and runs nix flake check before nixos-install.
+INFO This static script does not evaluate Nix. The tree ships an invalid hardware placeholder, so it cannot.
+OK   Full evaluation, run by hand on 2026-12-20 with a generated hardware config:
+     nix flake check path:/work --show-trace --no-write-lock-file  ->  exit 0, no warning
+     builder: ...-nixos-system-thinkpad-26.11.20261218.458eea2.drv
+     install-clean.sh does the same check before nixos-install.
 
 ALL AVAILABLE STATIC/HELPER TESTS PASSED

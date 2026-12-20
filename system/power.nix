@@ -17,8 +17,11 @@ in
   services.tlp = {
     enable = true;
     settings = {
-      # Haswell uses the passive intel_pstate path; schedutil scales well on
-      # both AC and battery without pinning the CPU at performance.
+      # Haswell has no HWP, so from kernel 5.7 on intel_pstate runs in passive
+      # mode (driver name "intel_cpufreq") and schedutil is available: it is the
+      # kernel default on this path. Do not set "powersave" here: on
+      # intel_cpufreq it pins the CPU near its lowest frequency.
+      # Check on the laptop: `tlp-stat -p` shows the driver and the governors.
       CPU_SCALING_GOVERNOR_ON_AC = "schedutil";
       CPU_SCALING_GOVERNOR_ON_BAT = "schedutil";
       CPU_ENERGY_PERF_POLICY_ON_AC = "balance_performance";
