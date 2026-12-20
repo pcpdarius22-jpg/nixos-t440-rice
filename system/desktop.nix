@@ -35,6 +35,17 @@
     SDL_VIDEODRIVER = "x11";
   };
 
+  # Every session helper (rice-session, rice-doctor, rice-display) is a Home
+  # Manager file in ~/.local/bin. A login shell reads /etc/profile.d but not
+  # the Home Manager session file, so without this drop-in startx cannot find
+  # rice-session and the machine drops back to the console.
+  environment.etc."profile.d/rice-local-bin.sh".text = ''
+    case ":$PATH:" in
+      *":$HOME/.local/bin:"*) ;;
+      *) PATH="$HOME/.local/bin:$PATH"; export PATH ;;
+    esac
+  '';
+
   # slock needs the setuid wrapper from its NixOS module. A plain package in
   # Home Manager cannot lock the screen.
   programs.slock.enable = true;

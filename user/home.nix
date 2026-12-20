@@ -30,6 +30,8 @@
     enable = true;
     scriptPath = ".xinitrc";
     profileExtra = ''
+      # startx inherits this shell, and rice-session lives in ~/.local/bin.
+      export PATH="$HOME/.local/bin:$PATH"
       export XDG_SESSION_TYPE=x11
       export XDG_CURRENT_DESKTOP=Fluxbox
       export QT_QPA_PLATFORM=xcb
@@ -197,6 +199,11 @@
       fi
     '';
     bashrcExtra = ''
+      # The rice helpers are Home Manager files in ~/.local/bin.
+      case ":$PATH:" in
+        *":$HOME/.local/bin:"*) ;;
+        *) PATH="$HOME/.local/bin:$PATH"; export PATH ;;
+      esac
       PS1='\[\e[38;5;7m\]\u@\h\[\e[0m\] \w $ '
       alias htop='htop -C'
     '';

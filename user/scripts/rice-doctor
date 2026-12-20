@@ -133,6 +133,10 @@ if [ -n "${DISPLAY:-}" ]; then
   [ -n "$wm_running" ] && ok "$wm_running" || warn 'rice-wm did not report the desktop'
 fi
 [ -n "${DISPLAY:-}" ] && ok "DISPLAY=$DISPLAY" || warn 'DISPLAY is not set'
+case ":$PATH:" in
+  *":$HOME/.local/bin:"*) ok '~/.local/bin is on PATH' ;;
+  *) warn '~/.local/bin is not on PATH; run: export PATH="$HOME/.local/bin:$PATH"' ;;
+esac
 if systemctl --user is-active --quiet dunst.service 2>/dev/null; then ok 'dunst active'; else warn 'dunst is not active'; fi
 if pgrep -x lxqt-policykit-agent >/dev/null 2>&1; then ok 'PolicyKit agent running'; else warn 'PolicyKit agent not running'; fi
 

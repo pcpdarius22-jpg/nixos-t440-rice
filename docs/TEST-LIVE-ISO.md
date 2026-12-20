@@ -26,6 +26,13 @@ Log in on tty1 as `eyit`. X starts by itself. FVWM is the default desktop.
 
 ## First boot checklist
 
+If a `rice-` command says `command not found`, the helper directory is not on
+`PATH` yet. Run this first:
+
+```bash
+export PATH="$HOME/.local/bin:$PATH"
+```
+
 Run `rice-doctor`. The first block is called `First boot`. It prints these
 four things. They need a real screen and a real keyboard, so nothing here can
 check them for you.

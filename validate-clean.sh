@@ -91,6 +91,8 @@ printf '%s' "$doctor_boot" | grep -Fq '== First boot ==' && ok 'rice-doctor prin
 printf '%s' "$doctor_boot" | grep -Fq 'taskbar width in ~/.fvwm/config' && ok 'rice-doctor checks the bar width' || bad 'rice-doctor bar width'
 printf '%s' "$doctor_boot" | grep -Fq 'pkill -x X' && ok 'rice-doctor prints the way back to login' || bad 'rice-doctor way back'
 grep -Fq 'First boot checklist' "$ROOT/docs/TEST-LIVE-ISO.md" && ok 'first boot checklist in the docs' || bad 'first boot checklist'
+grep -Fq 'profile.d/rice-local-bin.sh' "$ROOT/system/desktop.nix" && ok 'login shells get ~/.local/bin on PATH' || bad '~/.local/bin PATH drop-in'
+grep -Fq 'local/bin is on PATH' "$ROOT/user/scripts/rice-doctor" && ok 'rice-doctor checks ~/.local/bin on PATH' || bad 'rice-doctor PATH check'
 [ ! -d "$ROOT/user/sway" ] && ok 'no Sway config left' || bad 'Sway config still present'
 if grep -rEq 'programs\.sway|swaymsg|waybar|footclient|wl-copy|wl-paste|grim|slurp' \
      "$ROOT/system" "$ROOT/user"; then
