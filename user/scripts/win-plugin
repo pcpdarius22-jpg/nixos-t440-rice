@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+set -euo pipefail
+# Add one 64-bit Windows plugin to the Wine prefix and make the Linux file that
+# REAPER loads. yabridge does not run 32-bit plugins.
+#
+# Use: win-plugin FILE.zip | FILE.dll | FOLDER
+PREFIX="$HOME/wine-plugins"
+VSTDIR="$PREFIX/drive_c/Program Files/VstPlugins"
+VSTHOME="$HOME/.vst"
+CFG="${XDG_CONFIG_HOME:-$HOME/.config}/yabridgectl/config.toml"
+
+if [ "$#" -ne 1 ]; then
+  printf 'Use: win-plugin FILE.zip | FILE.dll | FOLDER\n'
+  printf 'Example: win-plugin ~/Downloads/SPAN.zip\n'
+  exit 2
+fi
+src="$1"
+[ -e "$src" ] || { echo "not found: $src" >&2; exit 1; }
+
+# The Wine prefix. The first run opens winecfg; close its window to go on.
+if [ ! -d "$PREFIX" ]; then
+  printf 'First run: making the Wine prefix. Close the winecfg window when it opens.\n'
+  mkdir -p "$PREFIX"
+  WINEPREFIX="$PREFIX" winecfg || true
+fi
+
+mkdir -p "$VSTDIR" "$VSTHOME" "$HOME/.vst3" "$HOME/.clap"
+
+case "$src" in
+  *.zip)  unzip -o "$src" -d "$VSTDIR" >/dev/null ;;
+  *.dll)  cp -f "$src" "$VSTDIR/" ;;
+  *)      cp -r "$src" "$VSTDIR/" ;;
+esac
+
+printf 'Windows files in %s:\n' "$VSTDIR"
+find "$VSTDIR" -iname '*.dll' -printf '  %f\n' | sort || true
+if ! find "$VSTDIR" -iname '*.dll' -print -quit | grep -q .; then
+  echo 'No .dll found. A 32-bit plugin or an EXE installer needs a different step.' >&2
+  exit 1
+fi
+
+# Add the folder once. A second "add" of the same folder is an error.
+if [ -f "$CFG" ] && grep -Fq 'VstPlugins' "$CFG"; then
+  printf '\nThe folder is already known to yabridgectl.\n'
+else
+  yabridgectl add "$VSTDIR"
+fi
+
+# This makes the .so file in ~/.vst/yabridge. Do not use "yabridgectl set": it
+# crashes in yabridge 5.1.1 and it is not needed here.
+yabridgectl sync
+
+printf '\nLinux files in %s:\n' "$VSTHOME/yabridge"
+ls -1 "$VSTHOME/yabridge" 2>/dev/null || printf '  none yet\n'
+printf '\nNext: start REAPER from the app grid icon.\n'
+printf 'Then open Preferences -> Plug-ins -> VST, put %s in the path, and click Re-scan.\n' "$VSTHOME"

@@ -93,8 +93,20 @@ grep ^Exec ~/.local/share/applications/cockos-reaper.desktop
 
 It must show `Exec=/home/eyit/.local/bin/reaper-pw %F`.
 
+The helpers below do the work of this page. They are in `~/.local/bin`, so you
+type only the name:
+
+- `nix-pull` gets the newest config from Git and switches to it. It finds
+  `/etc/nixos` by itself. Local tracked edits go away; `system/hardware-local.nix`
+  stays, because Git ignores it.
+- `reaper-check` tests the icon file, the helper and the JACK link. Start REAPER
+  from the grid first, then run it.
+- `win-plugin FILE.zip` adds one 64-bit Windows plugin and runs `yabridgectl
+  sync`. The first run makes the Wine prefix.
+
 Windows plugins go through yabridge. It starts the plugin in its own Wine
-process and hands it to REAPER as a normal VST. Set up once:
+process and hands it to REAPER as a normal VST. Set up once by hand, or run
+`win-plugin` on the zip:
 
 ```bash
 mkdir -p ~/wine-plugins && WINEPREFIX=~/wine-plugins winecfg   # once

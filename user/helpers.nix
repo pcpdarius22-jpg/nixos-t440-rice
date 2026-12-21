@@ -8,6 +8,9 @@ in
   home.file.".local/bin/audio-lowlatency"   = { source = ./scripts/audio-lowlatency; executable = true; };
   home.file.".local/bin/audio-normal"       = { source = ./scripts/audio-normal; executable = true; };
   home.file.".local/bin/reaper-pw"          = { source = ./scripts/reaper-pw; executable = true; };
+  home.file.".local/bin/reaper-check"       = { source = ./scripts/reaper-check; executable = true; };
+  home.file.".local/bin/win-plugin"         = { source = ./scripts/win-plugin; executable = true; };
+  home.file.".local/bin/nix-pull"           = { source = ./scripts/nix-pull; executable = true; };
   home.file.".local/bin/rice-doctor"        = { source = ./scripts/rice-doctor; executable = true; };
   home.file.".local/bin/rice-check"         = { source = ./scripts/rice-check; executable = true; };
   home.file.".local/bin/rice-fetch"         = { source = ./scripts/rice-fetch; executable = true; };

@@ -3,6 +3,7 @@ set -euo pipefail
 find_repo() {
   [ -n "${NIXOS_CONFIG_DIR:-}" ] && [ -f "$NIXOS_CONFIG_DIR/flake.nix" ] && { printf '%s\n' "$NIXOS_CONFIG_DIR"; return; }
   [ -f "$PWD/flake.nix" ] && { printf '%s\n' "$PWD"; return; }
+  [ -f /etc/nixos/flake.nix ] && { printf '%s\n' /etc/nixos; return; }
   [ -f "$HOME/nixos-config/flake.nix" ] && { printf '%s\n' "$HOME/nixos-config"; return; }
   return 1
 }

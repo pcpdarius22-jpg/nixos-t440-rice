@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+set -euo pipefail
+# Check the REAPER app grid icon and the JACK link.
+# Run it after a switch, or when the icon gives "JACK: error creating client".
+fail=0
+ok()   { printf 'OK   %s\n' "$1"; }
+bad()  { printf 'FAIL %s\n' "$1"; fail=1; }
+warn() { printf 'WARN %s\n' "$1"; }
+
+ENTRY="$HOME/.local/share/applications/cockos-reaper.desktop"
+HELPER="$HOME/.local/bin/reaper-pw"
+
+if [ -f "$ENTRY" ]; then
+  ok "icon file: $ENTRY"
+else
+  bad "no icon file; run nix-apply, then log out and back in"
+fi
+
+if [ -f "$ENTRY" ] && grep -Fxq "Exec=$HELPER %F" "$ENTRY"; then
+  ok 'the icon calls the helper with its full path'
+else
+  bad "the icon does not call $HELPER; run nix-apply"
+fi
+
+if [ -x "$HELPER" ]; then
+  ok 'the helper is there and can run'
+else
+  bad "helper missing or not runnable: $HELPER"
+fi
+
+if [ -f "$ENTRY" ] && grep -Fxq 'Icon=cockos-reaper' "$ENTRY"; then
+  ok 'the icon uses the REAPER logo'
+else
+  warn 'the icon name is not cockos-reaper; the grid may show a grey gear'
+fi
+
+# PipeWire quantum: 512 is the studio size, 2048 the safe size.
+quantum="$(pw-metadata -n settings 2>/dev/null | awk -F"'" '/clock\.quantum /{print $4; exit}' || true)"
+if [ -n "${quantum:-}" ]; then
+  ok "PipeWire quantum: $quantum frames"
+else
+  warn 'cannot read the PipeWire quantum; is PipeWire running?'
+fi
+
+# A running REAPER must be a PipeWire client. Without pw-jack it is not.
+if pgrep -f 'bin/reaper' >/dev/null 2>&1; then
+  if pw-cli ls Node 2>/dev/null | grep -qi reaper; then
+    ok 'REAPER is connected to PipeWire as a JACK client'
+  else
+    bad 'REAPER runs but is not on JACK; start it from the grid, not from Terminal'
+  fi
+  printf '\nREAPER row in pw-top (look at ERR; it must stay 0):\n'
+  pw-top -b -n 2 2>/dev/null | grep -i reaper | tail -n 1 || warn 'cannot read pw-top'
+else
+  warn 'REAPER is not running; start it from the grid and run this again'
+fi
+
+printf '\n'
+if [ "$fail" -eq 0 ]; then
+  printf 'The icon is correct.\n'
+else
+  printf 'Something is wrong. Run nix-pull, then log out and back in.\n'
+  exit 1
+fi

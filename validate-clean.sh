@@ -79,9 +79,20 @@ fi
 [ ! -e "$ROOT/user/theme.nix" ] && ok 'the rice theme file is removed' || bad 'rice theme file still present'
 [ -s "$ROOT/user/helpers.nix" ] && ok 'helper module present' || bad 'helper module'
 grep -Fq './helpers.nix' "$ROOT/user/home.nix" && ok 'home.nix imports the helpers' || bad 'helpers import'
-for s in rice-doctor rice-check rice-fetch reaper-pw audio-lowlatency audio-normal nix-sync nix-apply; do
+for s in rice-doctor rice-check rice-fetch reaper-pw reaper-check win-plugin nix-pull nix-sync nix-apply; do
   grep -Fq ".local/bin/$s\"" "$ROOT/user/helpers.nix" && ok "script installed: $s" || bad "script install: $s"
 done
+for s in reaper-check win-plugin nix-pull; do
+  bash -n "$ROOT/user/scripts/$s" && ok "bash syntax: user/scripts/$s" || bad "bash syntax: user/scripts/$s"
+done
+grep -Fq 'yabridgectl sync' "$ROOT/user/scripts/win-plugin" && ok 'win-plugin runs yabridgectl sync' || bad 'win-plugin does not run sync'
+grep -Fq 'xdg.desktopEntries\|yabridgectl set' "$ROOT/user/scripts/win-plugin" \
+  && bad 'win-plugin uses a broken command' || ok 'win-plugin avoids yabridgectl set'
+grep -Fq 'clock\.quantum' "$ROOT/user/scripts/reaper-check" && ok 'reaper-check reads the PipeWire quantum' || bad 'reaper-check quantum check'
+grep -Fq 'Exec=$HELPER %F' "$ROOT/user/scripts/reaper-check" && ok 'reaper-check reads the icon file' || bad 'reaper-check icon check'
+grep -Fq 'hardware-local.nix' "$ROOT/user/scripts/nix-pull" && ok 'nix-pull says the disk data stays' || bad 'nix-pull warning'
+grep -Fq '/etc/nixos/flake.nix' "$ROOT/user/scripts/nix-pull" && ok 'nix-pull finds /etc/nixos' || bad 'nix-pull does not find /etc/nixos'
+grep -Fq '/etc/nixos/flake.nix' "$ROOT/user/scripts/nix-apply" && ok 'nix-apply finds /etc/nixos' || bad 'nix-apply does not find /etc/nixos'
 for s in rice-session rice-wm rice-fvwm-config rice-clock set-wallpaper wallpaper-menu rice-windows rice-plumb; do
   [ ! -e "$ROOT/user/scripts/$s" ] && ok "rice script removed: $s" || bad "rice script still present: $s"
 done

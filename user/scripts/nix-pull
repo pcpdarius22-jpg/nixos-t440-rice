@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+set -euo pipefail
+# Get the newest config from Git and switch to it.
+# Use this when the laptop only needs the pushed version. Local edits go away.
+find_repo() {
+  [ -n "${NIXOS_CONFIG_DIR:-}" ] && [ -f "$NIXOS_CONFIG_DIR/flake.nix" ] && { printf '%s\n' "$NIXOS_CONFIG_DIR"; return; }
+  [ -f "$PWD/flake.nix" ] && { printf '%s\n' "$PWD"; return; }
+  [ -f /etc/nixos/flake.nix ] && { printf '%s\n' /etc/nixos; return; }
+  [ -f "$HOME/nixos-config/flake.nix" ] && { printf '%s\n' "$HOME/nixos-config"; return; }
+  return 1
+}
+DIR="$(find_repo)" || { echo 'Cannot find the config; cd into it or set NIXOS_CONFIG_DIR.' >&2; exit 1; }
+printf 'Config: %s\n' "$DIR"
+
+git -C "$DIR" fetch origin main
+# Only tracked files change here. system/hardware-local.nix is ignored by Git,
+# so the disk UUIDs and the two passwords stay as they are.
+git -C "$DIR" reset --hard origin/main
+printf 'Now at: %s\n' "$(git -C "$DIR" rev-parse --short HEAD)"
+
+sudo nixos-rebuild switch --flake "path:$DIR#thinkpad"
+
+printf '\nActive generation:\n'
+nix-env --list-generations --profile /nix/var/nix/profiles/system | tail -n 3
+printf '\nIf the desktop changed, log out and back in:\n  gnome-session-quit --logout\n'
+printf 'If the new generation is broken, log in again and pick the older one in the GRUB menu.\n'
