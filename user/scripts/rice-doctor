@@ -46,11 +46,14 @@ printf 'Root recovery login: press Ctrl+Alt+F3 and log in as root.\n'
 printf 'In the session, log out with the top-right menu.\n'
 
 section "Commands"
+# gdm and wireplumber are started by their modules with full paths, so they are
+# not always on PATH. The checks above already test the gdm service, and wpctl
+# already talks to WirePlumber.
 for c in \
-  gnome-shell gdm nautilus gnome-terminal kgx firefox gparted dconf gsettings \
+  gnome-shell nautilus gnome-terminal kgx firefox gparted dconf gsettings \
   mpv reaper carla jq wpctl pw-metadata brightnessctl wine yabridgectl \
   playerctl notify-send nvim yazi htop rice-fetch nmtui blueman-manager \
-  flatpak vainfo wireplumber
+  flatpak vainfo
  do
   need "$c"
 done
@@ -118,8 +121,14 @@ fi
 
 section "Audio"
 if wpctl status >/dev/null 2>&1; then ok 'PipeWire/WirePlumber responding'; else bad 'PipeWire/WirePlumber not responding'; fi
-# shellcheck disable=SC1090
-. "$HOME/.config/rice/audio.env"
+# Read the profile only when the file is there. Without the guard, set -e stops
+# the whole report at this line and the later sections never print.
+if [ -r "$HOME/.config/rice/audio.env" ]; then
+  # shellcheck disable=SC1090
+  . "$HOME/.config/rice/audio.env"
+else
+  warn 'audio profile file is missing; audio values not checked'
+fi
 if [[ "${RICE_AUDIO_RATE:-}" =~ ^[0-9]+$ ]] && [[ "${RICE_STUDIO_QUANTUM:-}" =~ ^[0-9]+$ ]] && [[ "${RICE_SAFE_QUANTUM:-}" =~ ^[0-9]+$ ]]; then
   ok "audio profile: ${RICE_AUDIO_RATE} Hz / ${RICE_STUDIO_QUANTUM} studio / ${RICE_SAFE_QUANTUM} safe"
 else

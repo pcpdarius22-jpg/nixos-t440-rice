@@ -13,7 +13,9 @@
 set -uo pipefail
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 CACHE="${TMPDIR:-/tmp}/nixos-26.11-options.html"
-URL="https://nixos.org/manual/nixos/stable/options.html"
+# The versioned URL, not "stable": "stable" moves to the next release and this
+# check must stay on 26.11.
+URL="https://nixos.org/manual/nixos/26.11/options.html"
 
 if [ ! -s "$CACHE" ]; then
   printf 'Downloading the 26.11 option list (about 28 MB, one time) ...\n'

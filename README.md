@@ -21,7 +21,7 @@ roll back.
 |---|---|
 | `system/foundation.nix` | boot loader (10 entries), microcode, firmware, Bluetooth, graphics, network, locale, console font, users, journal cap, `noatime`, fstrim, SSD health warnings, generation trimming, `system-doctor` and `system-check` |
 | `system/power.nix` | TLP, thermald, deep suspend, 25% zram, optional 4 GiB disk swap file |
-| `system/thermal.nix` | fan curve copied from the shape of the macOS curve: quiet up to 60 °C, full speed above 85 °C |
+| `system/thermal.nix` | fan curve copied from the shape of the macOS curve: quiet up to 60 °C, full speed above 89 °C |
 | `system/audio.nix` | PipeWire, the `pw-jack` wrapper for JACK programs, `audio-safe`, realtime limits, ESI U22 XT as default sink |
 | `system/desktop.nix` | GNOME, GDM with auto-login, the live ISO app set, and the GNOME parts turned off to save CPU |
 | `user/` | Home Manager: shell, neovim, mpv, daily and music apps, helper scripts |

@@ -90,7 +90,17 @@ grep -Eq '(^|[;&|][[:space:]]*)yabridgectl set' "$ROOT/user/scripts/win-plugin" 
   && bad 'win-plugin runs the broken yabridgectl set' || ok 'win-plugin avoids yabridgectl set'
 grep -Fq 'unzip' "$ROOT/user/scripts/win-plugin" && bad 'win-plugin still unpacks' || ok 'win-plugin installs nothing'
 grep -Fq 'yabridgectl add' "$ROOT/user/scripts/win-plugin" && ok 'win-plugin adds the folder' || bad 'win-plugin does not add the folder'
-grep -Fq 'clock\.quantum' "$ROOT/user/scripts/reaper-check" && ok 'reaper-check reads the PipeWire quantum' || bad 'reaper-check quantum check'
+grep -Fq 'clock.quantum' "$ROOT/user/scripts/reaper-check" && ok 'reaper-check reads the PipeWire quantum' || bad 'reaper-check quantum check'
+# Run the same expression against a real pw-metadata line.
+printf '%s\n' "update: id:0 key:'clock.quantum' value:'512' type:'Spa:Int'" \
+  | awk -F"'" '$2=="clock.quantum"{print $4; exit}' | grep -Fxq 512 \
+  && ok 'the quantum line is understood (512)' || bad 'the quantum line is not understood'
+! grep -Fq 'pgrep' "$ROOT/user/scripts/reaper-check" && ok 'reaper-check needs no procps package' || bad 'reaper-check needs procps'
+grep -Fq 'if [ -r "$HOME/.config/rice/audio.env" ]; then' "$ROOT/user/scripts/rice-doctor" \
+  && ok 'rice-doctor survives a missing audio profile' || bad 'rice-doctor stops on a missing audio profile'
+grep -Fq 'full speed above 89 °C' "$ROOT/README.md" && ok 'README fan limit matches the curve' || bad 'README fan limit'
+grep -Fq '/etc/nixos/flake.nix' "$ROOT/user/scripts/nix-test" && ok 'nix-test finds /etc/nixos' || bad 'nix-test does not find /etc/nixos'
+grep -Fq '/etc/nixos/flake.nix' "$ROOT/user/scripts/nix-snapshot" && ok 'nix-snapshot finds /etc/nixos' || bad 'nix-snapshot does not find /etc/nixos'
 grep -Fq 'Exec=$HELPER %F' "$ROOT/user/scripts/reaper-check" && ok 'reaper-check reads the icon file' || bad 'reaper-check icon check'
 grep -Fq 'hardware-local.nix' "$ROOT/user/scripts/nix-pull" && ok 'nix-pull says the disk data stays' || bad 'nix-pull warning'
 grep -Fq '/etc/nixos/flake.nix' "$ROOT/user/scripts/nix-pull" && ok 'nix-pull finds /etc/nixos' || bad 'nix-pull does not find /etc/nixos'

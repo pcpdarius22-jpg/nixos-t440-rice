@@ -16,6 +16,8 @@ Nothing here is started before the step above it passes.
 | 7 | Replace Sway with the X11 + Fluxbox base: Plan 9 look, xterm, acme, 9term and the X11 app set | 2026-12-20 | `validate-clean.sh`, eval exit 0 |
 | 8 | Add the FVWM3 rio desktop from the Reddit bundle: generated pixel taskbar, pagers, `rice-wm` switch | 2026-12-20 | `validate-clean.sh` |
 | 9 | Drop every rice and use the desktop of the live ISO: GNOME, GDM auto-login, the ISO app set, indexer and games off | 2026-12-20 | `validate-clean.sh`, eval exit 0 |
+| 10 | REAPER from the app grid icon starts with `pw-jack`: the icon file is a plain file that calls the helper by full path | 2026-12-21 | user photo: `512spls ~16/16ms JACK`, no error box |
+| 11 | Windows plugins through yabridge, with `win-plugin`, `reaper-check` and `nix-pull` helpers | 2026-12-21 | `validate-clean.sh`; user photo of the plugin GUI in REAPER and of `yabridge-host.exe.so` in the process list |
 
 ## Optimizations taken from other systems
 
@@ -33,6 +35,9 @@ Nothing here is started before the step above it passes.
 | USB autosuspend off, so the ESI U22 XT never sleeps mid-session | the audio-interface dropout that USB autosuspend causes | `system/power.nix` |
 
 ## Next steps, in order
+
+Steps 1 and 3 are done on the laptop. Step 2 waits for a hot day. Step 4 to 6
+are still open.
 
 ### 1. Install on the laptop
 
@@ -99,7 +104,6 @@ rollback covers.
 |---|---|
 | Full-disk encryption | Needs a reinstall and changes the boot path. |
 | Hibernation | A wrong resume offset is a common way to lose a working boot. |
-| Music stack (REAPER, JACK routing) | Depends on step 5 and on the audio hardware being tested. |
 
 ## Rules for every step
 

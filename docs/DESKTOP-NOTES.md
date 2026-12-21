@@ -119,8 +119,8 @@ ls ~/.vst/yabridge
 ```
 
 Do not run `yabridgectl set`. That command is broken in yabridge 5.1.1: it
-panics with `arg 'path_auto''s 'ArgAction' should be one of 'SetTrue',
-'SetFalse'`. It is also not needed. `yabridgectl sync` puts the Linux files in
+panics with `arg 'path_auto'` `ArgAction` should be one of `SetTrue`,
+`SetFalse`. It is also not needed. `yabridgectl sync` puts the Linux files in
 `~/.vst/yabridge`, the default, and finds its own files through the Nix profile.
 Upstream bug: https://github.com/robbert-vdh/yabridge/issues/345
 

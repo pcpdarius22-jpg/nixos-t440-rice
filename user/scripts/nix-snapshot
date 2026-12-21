@@ -1,7 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
-DIR="${NIXOS_CONFIG_DIR:-$HOME/nixos-config}"
-[ -f "$DIR/flake.nix" ] || { echo "No flake at $DIR" >&2; exit 1; }
+find_repo() {
+  [ -n "${NIXOS_CONFIG_DIR:-}" ] && [ -f "$NIXOS_CONFIG_DIR/flake.nix" ] && { printf '%s\n' "$NIXOS_CONFIG_DIR"; return; }
+  [ -f "$PWD/flake.nix" ] && { printf '%s\n' "$PWD"; return; }
+  [ -f /etc/nixos/flake.nix ] && { printf '%s\n' /etc/nixos; return; }
+  [ -f "$HOME/nixos-config/flake.nix" ] && { printf '%s\n' "$HOME/nixos-config"; return; }
+  return 1
+}
+DIR="$(find_repo)" || { echo 'No flake found; cd into the config or set NIXOS_CONFIG_DIR.' >&2; exit 1; }
 cd "$DIR"
 if [ ! -d .git ]; then
   git init -q

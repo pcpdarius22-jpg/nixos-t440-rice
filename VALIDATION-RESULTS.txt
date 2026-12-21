@@ -1,14 +1,30 @@
 Foundation pre-install static/regression validation
 
 Snapshot, not a live report: this file holds the output of one run on
-2026-12-20, at commit 8ca6535. Run `bash validate-clean.sh` for the current
-result. The full Nix evaluation is listed at the end.
+2026-12-21. Run `bash validate-clean.sh` for the current result. The full Nix
+evaluation is listed at the end.
 
 Shell syntax
 OK   bash: install-clean.sh
 OK   bash: validate-clean.sh
 OK   bash: system/scripts/audio-safe
 OK   bash: system/scripts/system-doctor
+OK   bash: user/scripts/audio-lowlatency
+OK   bash: user/scripts/audio-normal
+OK   bash: user/scripts/flatpak-bootstrap
+OK   bash: user/scripts/nix-apply
+OK   bash: user/scripts/nix-pull
+OK   bash: user/scripts/nix-rollback
+OK   bash: user/scripts/nix-snapshot
+OK   bash: user/scripts/nix-sync
+OK   bash: user/scripts/nix-test
+OK   bash: user/scripts/reaper-check
+OK   bash: user/scripts/reaper-pw
+OK   bash: user/scripts/rice-check
+OK   bash: user/scripts/rice-doctor
+OK   bash: user/scripts/rice-fetch
+OK   bash: user/scripts/rice-yazi
+OK   bash: user/scripts/win-plugin
 OK   bash: tools/check-manual-options.sh
 
 Release inputs
@@ -19,13 +35,97 @@ OK   system stateVersion stays 26.05
 OK   system account is eyit
 OK   no old account name left
 
-Foundation only, no desktop layer
-OK   no desktop module
-OK   no user dotfile tree
-OK   no Home Manager input
-OK   no Home Manager lock entry
+Foundation and desktop layer
+OK   desktop module present
+OK   user dotfile tree present
+OK   Home Manager input is release-26.11
+OK   Home Manager module is wired in
+OK   Home Manager user is eyit
+OK   flake.lock pins home-manager 26.11
+OK   home-manager account is eyit and keeps stateVersion 26.05
+OK   configuration imports the desktop module
+OK   no script name is installed twice
 OK   foundation has no desktop coupling
 OK   configuration imports foundation, power, thermal and audio
+
+GNOME desktop (same setup as the live ISO)
+OK   X11 server enabled for GNOME
+OK   GDM login screen enabled
+OK   GDM logs in eyit by itself
+OK   GNOME Shell enabled
+OK   launcher list is set like the live ISO
+OK   launcher holds GParted like the live ISO
+OK   live ISO app installed: firefox
+OK   live ISO app installed: gparted
+OK   live ISO app installed: gnome-terminal
+OK   live ISO app installed: vim
+OK   live ISO app installed: nano
+OK   no local search indexer (lean)
+OK   no file index database (lean)
+OK   no GNOME games
+OK   desktop does not suspend by itself
+OK   tour and help viewer excluded
+OK   speechd off
+OK   upower enabled for the battery widget
+OK   no FVWM, Fluxbox or startx code remains
+OK   FVWM tree is removed
+OK   the rice theme file is removed
+OK   helper module present
+OK   home.nix imports the helpers
+OK   script installed: rice-doctor
+OK   script installed: rice-check
+OK   script installed: rice-fetch
+OK   script installed: reaper-pw
+OK   script installed: reaper-check
+OK   script installed: win-plugin
+OK   script installed: nix-pull
+OK   script installed: nix-sync
+OK   script installed: nix-apply
+OK   bash syntax: user/scripts/reaper-check
+OK   bash syntax: user/scripts/win-plugin
+OK   bash syntax: user/scripts/nix-pull
+OK   win-plugin runs yabridgectl sync
+OK   win-plugin avoids yabridgectl set
+OK   win-plugin installs nothing
+OK   win-plugin adds the folder
+OK   reaper-check reads the PipeWire quantum
+OK   the quantum line is understood (512)
+OK   reaper-check needs no procps package
+OK   rice-doctor survives a missing audio profile
+OK   README fan limit matches the curve
+OK   nix-test finds /etc/nixos
+OK   nix-snapshot finds /etc/nixos
+OK   reaper-check reads the icon file
+OK   nix-pull says the disk data stays
+OK   nix-pull finds /etc/nixos
+OK   nix-apply finds /etc/nixos
+OK   rice script removed: rice-session
+OK   rice script removed: rice-wm
+OK   rice script removed: rice-fvwm-config
+OK   rice script removed: rice-clock
+OK   rice script removed: set-wallpaper
+OK   rice script removed: wallpaper-menu
+OK   rice script removed: rice-windows
+OK   rice script removed: rice-plumb
+OK   brightness control installed
+OK   Wine stays for Windows plugins
+OK   REAPER is installed
+OK   the REAPER icon replaces the packaged file
+OK   no second REAPER entry in the app grid
+OK   the REAPER icon calls the helper by full path, so PATH does not matter
+OK   the REAPER icon uses the icon name of the package
+OK   the grid groups the REAPER window with its icon
+OK   yabridge is installed for Windows plugins
+OK   yabridgectl is installed
+OK   rice-doctor prints the first-boot list
+OK   rice-doctor checks gdm
+OK   rice-doctor prints the way back to the login screen
+OK   rice-doctor prints the desktop section
+OK   first boot checklist in the docs
+OK   login shells get ~/.local/bin on PATH
+OK   rice-doctor checks ~/.local/bin on PATH
+OK   no Sway config left
+OK   no Wayland-only desktop code remains
 OK   module present: system/foundation.nix
 OK   module present: system/power.nix
 OK   module present: system/thermal.nix
@@ -52,6 +152,16 @@ OK   ext4 root reserves 1%
 OK   bootstrap Git remote stripped
 OK   local Git baseline created
 OK   installer needs no image tools
+
+Reproducible rebuild and rollback
+OK   the real hardware file is imported when it exists
+OK   the real hardware file stays out of Git
+OK   the installer writes the real hardware file outside Git
+OK   the installer rejects a generated file without a root filesystem
+OK   flake.lock pins exact store hashes
+OK   the docs explain a reinstall from zero
+OK   the docs explain the rollback to one generation
+OK   the docs say a reinstall does not bring back /home
 
 Storage, memory and power
 OK   journal size capped
@@ -80,8 +190,8 @@ OK   fan curve reads the coretemp sensors
 OK   sensor name is coretemp
 OK   sensor index 1 (package temp) is set; thinkfan 2.0 needs it
 OK   fan curve uses the ThinkPad fan interface
-OK   fan first running step: on at 55°C, off below 50°C
-OK   fan reaches full speed above 85°C
+OK   fan first running step: on at 60°C, off below 55°C
+OK   fan reaches full speed above 89°C
 OK   no fan step is missing a limit
 OK   every fan step overlaps the one above it (thinkfan 2.0 rule)
 OK   every fan step has a lower and an upper bound
@@ -105,16 +215,18 @@ OK   sink rule matches USB cards
 OK   no deprecated services.pipewire.jack option
 OK   flake.nix does not import audio.nix twice
 OK   audio-safe tool is installed
-OK   no reference to a tool that does not exist (reaper-pw)
+OK   reaper-pw exists and is installed
 OK   no reference to a tool that does not exist (nix-sync)
 OK   manual review matches the JACK removal
 OK   the JACK replacement is documented in both places
+OK   pw-jack is installed, not only mentioned
 
 Desk checks in system-doctor
 OK   doctor reports the displays
 OK   doctor reports the default sink
-OK   doctor expects 1920x1080@75
-OK   doctor expects the panel at x=1920
+OK   doctor reads the X11 layout with xrandr
+OK   doctor expects 1920x1080
+OK   doctor expects the 1600x900 panel
 OK   doctor expects the USB interface as sink
 OK   doctor reads screens without a desktop
 OK   doctor runs and prints the display section
@@ -130,10 +242,6 @@ OK   manual review present
 OK   saved desktop notes present
 OK   offline 26.11 manual present
 OK   manual option checker present
-INFO This static script does not evaluate Nix. The tree ships an invalid hardware placeholder, so it cannot.
-OK   Full evaluation, run by hand on 2026-12-20 with a generated hardware config:
-     nix flake check path:/work --show-trace --no-write-lock-file  ->  exit 0, no warning
-     builder: ...-nixos-system-thinkpad-26.11.20261218.458eea2.drv
-     install-clean.sh does the same check before nixos-install.
+INFO Full Nix evaluation is deferred: no system/hardware-local.nix in this tree, so the placeholder is active. install-clean.sh writes that file and runs nix flake check before nixos-install.
 
 ALL AVAILABLE STATIC/HELPER TESTS PASSED

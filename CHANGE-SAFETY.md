@@ -8,7 +8,7 @@ The installed source lives at `/etc/nixos` and is linked as `~/nixos-config`.
 system-check
 ```
 
-It runs `nixos-rebuild build --flake /etc/nixos#thinkpad`. It evaluates and
+It runs `nixos-rebuild build --flake path:/etc/nixos#thinkpad`. It evaluates and
 builds, and switches nothing. If it fails, stop. The running system is untouched.
 
 `system-check` uses `path:/etc/nixos#thinkpad`, so it reads the files on disk.

@@ -31,6 +31,9 @@ if [ ! -d "$dir" ]; then
   exit 1
 fi
 
+# Store the full path. A relative path would be saved as typed and break later.
+dir="$(cd "$dir" && pwd -P)"
+
 mkdir -p "$VSTHOME" "$HOME/.vst3" "$HOME/.clap"
 
 printf 'Windows folder: %s\n' "$dir"

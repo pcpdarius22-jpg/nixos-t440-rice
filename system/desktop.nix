@@ -80,8 +80,6 @@
   };
   services.flatpak.enable = true;
 
-  # This machine has no screen reader use; the generic desktop module turns it
-  # on by default.
   # The GNOME orca module turns this on; this machine has no screen reader use.
   services.speechd.enable = lib.mkForce false;
 
