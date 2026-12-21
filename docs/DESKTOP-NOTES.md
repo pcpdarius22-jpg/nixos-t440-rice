@@ -101,9 +101,15 @@ mkdir -p ~/wine-plugins && WINEPREFIX=~/wine-plugins winecfg   # once
 # install the Windows plugin into ~/wine-plugins, as on Windows
 mkdir -p ~/.vst ~/.vst3 ~/.clap
 yabridgectl add ~/wine-plugins/drive_c/Program\ Files/VstPlugins
-yabridgectl set --path $HOME/.vst:$HOME/.vst3:$HOME/.clap   # not ~, the shell keeps ~ after a colon
 yabridgectl sync
+ls ~/.vst/yabridge
 ```
+
+Do not run `yabridgectl set`. That command is broken in yabridge 5.1.1: it
+panics with `arg 'path_auto''s 'ArgAction' should be one of 'SetTrue',
+'SetFalse'`. It is also not needed. `yabridgectl sync` puts the Linux files in
+`~/.vst/yabridge`, the default, and finds its own files through the Nix profile.
+Upstream bug: https://github.com/robbert-vdh/yabridge/issues/345
 
 Then start REAPER from the icon and run "Rescan" in Preferences -> Plug-ins.
 After a Wine or yabridge update, run `yabridgectl sync` again. The plugin files
