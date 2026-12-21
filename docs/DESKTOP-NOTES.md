@@ -101,7 +101,7 @@ mkdir -p ~/wine-plugins && WINEPREFIX=~/wine-plugins winecfg   # once
 # install the Windows plugin into ~/wine-plugins, as on Windows
 mkdir -p ~/.vst ~/.vst3 ~/.clap
 yabridgectl add ~/wine-plugins/drive_c/Program\ Files/VstPlugins
-yabridgectl set --path ~/.vst:~/.vst3:~/.clap
+yabridgectl set --path $HOME/.vst:$HOME/.vst3:$HOME/.clap   # not ~, the shell keeps ~ after a colon
 yabridgectl sync
 ```
 
