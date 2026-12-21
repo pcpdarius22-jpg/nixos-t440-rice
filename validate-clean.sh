@@ -86,8 +86,10 @@ for s in reaper-check win-plugin nix-pull; do
   bash -n "$ROOT/user/scripts/$s" && ok "bash syntax: user/scripts/$s" || bad "bash syntax: user/scripts/$s"
 done
 grep -Fq 'yabridgectl sync' "$ROOT/user/scripts/win-plugin" && ok 'win-plugin runs yabridgectl sync' || bad 'win-plugin does not run sync'
-grep -Fq 'xdg.desktopEntries\|yabridgectl set' "$ROOT/user/scripts/win-plugin" \
-  && bad 'win-plugin uses a broken command' || ok 'win-plugin avoids yabridgectl set'
+grep -Eq '(^|[;&|][[:space:]]*)yabridgectl set' "$ROOT/user/scripts/win-plugin" \
+  && bad 'win-plugin runs the broken yabridgectl set' || ok 'win-plugin avoids yabridgectl set'
+grep -Fq 'unzip' "$ROOT/user/scripts/win-plugin" && bad 'win-plugin still unpacks' || ok 'win-plugin installs nothing'
+grep -Fq 'yabridgectl add' "$ROOT/user/scripts/win-plugin" && ok 'win-plugin adds the folder' || bad 'win-plugin does not add the folder'
 grep -Fq 'clock\.quantum' "$ROOT/user/scripts/reaper-check" && ok 'reaper-check reads the PipeWire quantum' || bad 'reaper-check quantum check'
 grep -Fq 'Exec=$HELPER %F' "$ROOT/user/scripts/reaper-check" && ok 'reaper-check reads the icon file' || bad 'reaper-check icon check'
 grep -Fq 'hardware-local.nix' "$ROOT/user/scripts/nix-pull" && ok 'nix-pull says the disk data stays' || bad 'nix-pull warning'

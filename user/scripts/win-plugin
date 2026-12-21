@@ -1,53 +1,55 @@
 #!/usr/bin/env bash
 set -euo pipefail
-# Add one 64-bit Windows plugin to the Wine prefix and make the Linux file that
-# REAPER loads. yabridge does not run 32-bit plugins.
+# Make the Linux files for the Windows plugins that are already in the Wine
+# prefix. This does not install, unpack or copy anything. Install the plugin
+# first, with its own installer or by hand, as you do on Windows.
 #
-# Use: win-plugin FILE.zip | FILE.dll | FOLDER
+# Use: win-plugin [FOLDER]
+# Without a folder it uses: ~/wine-plugins/drive_c/Program Files/VstPlugins
 PREFIX="$HOME/wine-plugins"
 VSTDIR="$PREFIX/drive_c/Program Files/VstPlugins"
 VSTHOME="$HOME/.vst"
 CFG="${XDG_CONFIG_HOME:-$HOME/.config}/yabridgectl/config.toml"
 
-if [ "$#" -ne 1 ]; then
-  printf 'Use: win-plugin FILE.zip | FILE.dll | FOLDER\n'
-  printf 'Example: win-plugin ~/Downloads/SPAN.zip\n'
+if [ "$#" -gt 1 ]; then
+  printf 'Use: win-plugin [FOLDER]\n'
   exit 2
 fi
-src="$1"
-[ -e "$src" ] || { echo "not found: $src" >&2; exit 1; }
+dir="${1:-$VSTDIR}"
 
-# The Wine prefix. The first run opens winecfg; close its window to go on.
+# The Wine prefix must exist before a plugin can be in it.
 if [ ! -d "$PREFIX" ]; then
-  printf 'First run: making the Wine prefix. Close the winecfg window when it opens.\n'
+  printf 'No Wine prefix yet. Making %s now; close the winecfg window to go on.\n' "$PREFIX"
   mkdir -p "$PREFIX"
   WINEPREFIX="$PREFIX" winecfg || true
 fi
 
-mkdir -p "$VSTDIR" "$VSTHOME" "$HOME/.vst3" "$HOME/.clap"
-
-case "$src" in
-  *.zip)  unzip -o "$src" -d "$VSTDIR" >/dev/null ;;
-  *.dll)  cp -f "$src" "$VSTDIR/" ;;
-  *)      cp -r "$src" "$VSTDIR/" ;;
-esac
-
-printf 'Windows files in %s:\n' "$VSTDIR"
-find "$VSTDIR" -iname '*.dll' -printf '  %f\n' | sort || true
-if ! find "$VSTDIR" -iname '*.dll' -print -quit | grep -q .; then
-  echo 'No .dll found. A 32-bit plugin or an EXE installer needs a different step.' >&2
+if [ ! -d "$dir" ]; then
+  printf 'No folder: %s\n' "$dir"
+  printf 'Install the plugin there first. A 64-bit VST2 is a .dll file; for example:\n'
+  printf '  WINEPREFIX=%s wine ~/Downloads/plugin-setup.exe\n' "$PREFIX"
   exit 1
 fi
 
-# Add the folder once. A second "add" of the same folder is an error.
-if [ -f "$CFG" ] && grep -Fq 'VstPlugins' "$CFG"; then
-  printf '\nThe folder is already known to yabridgectl.\n'
+mkdir -p "$VSTHOME" "$HOME/.vst3" "$HOME/.clap"
+
+printf 'Windows folder: %s\n' "$dir"
+if find "$dir" -iname '*.dll' -print -quit | grep -q .; then
+  find "$dir" -iname '*.dll' -printf '  %f\n' | sort
 else
-  yabridgectl add "$VSTDIR"
+  printf 'Note: no .dll in this folder. That is fine for a VST3, which lives in\n'
+  printf 'drive_c/Program Files/Common/VST3.\n'
 fi
 
-# This makes the .so file in ~/.vst/yabridge. Do not use "yabridgectl set": it
-# crashes in yabridge 5.1.1 and it is not needed here.
+# Add the folder once. A second "add" of the same folder is an error.
+if [ -f "$CFG" ] && grep -Fq "$dir" "$CFG"; then
+  printf '\nThe folder is already known to yabridgectl. Nothing to add.\n'
+else
+  yabridgectl add "$dir"
+fi
+
+# This makes the .so files in ~/.vst/yabridge. Do not use "yabridgectl set":
+# it crashes in yabridge 5.1.1 and it is not needed here.
 yabridgectl sync
 
 printf '\nLinux files in %s:\n' "$VSTHOME/yabridge"

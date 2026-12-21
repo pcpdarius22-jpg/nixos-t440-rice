@@ -101,12 +101,13 @@ type only the name:
   stays, because Git ignores it.
 - `reaper-check` tests the icon file, the helper and the JACK link. Start REAPER
   from the grid first, then run it.
-- `win-plugin FILE.zip` adds one 64-bit Windows plugin and runs `yabridgectl
-  sync`. The first run makes the Wine prefix.
+- `win-plugin` adds the Windows plugin folder to `yabridgectl` once and runs
+  `yabridgectl sync`. It does not unpack or install anything. Install the plugin
+  in the prefix first, with its own installer.
 
 Windows plugins go through yabridge. It starts the plugin in its own Wine
-process and hands it to REAPER as a normal VST. Set up once by hand, or run
-`win-plugin` on the zip:
+process and hands it to REAPER as a normal VST. Set up once by hand, or install the plugin in the
+prefix and run `win-plugin`:
 
 ```bash
 mkdir -p ~/wine-plugins && WINEPREFIX=~/wine-plugins winecfg   # once
