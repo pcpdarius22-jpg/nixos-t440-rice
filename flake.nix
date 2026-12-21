@@ -21,8 +21,7 @@
         {
           home-manager.useGlobalPkgs = true;
           home-manager.useUserPackages = true;
-          home-manager.backupFileExtension = "v12-backup";
-          home-manager.overwriteBackup = true;
+          home-manager.backupFileExtension = "backup";
           home-manager.users.eyit = import ./user/home.nix;
         }
       ];

@@ -13,13 +13,13 @@ HELPER="$HOME/.local/bin/reaper-pw"
 if [ -f "$ENTRY" ]; then
   ok "icon file: $ENTRY"
 else
-  bad "no icon file; run nix-apply, then log out and back in"
+  bad "no icon file; run nix-switch (option 3), then log out and back in"
 fi
 
 if [ -f "$ENTRY" ] && grep -Fxq "Exec=$HELPER %F" "$ENTRY"; then
   ok 'the icon calls the helper with its full path'
 else
-  bad "the icon does not call $HELPER; run nix-apply"
+  bad "the icon does not call $HELPER; run nix-switch (option 3)"
 fi
 
 if [ -x "$HELPER" ]; then
@@ -34,7 +34,7 @@ else
   warn 'the icon name is not cockos-reaper; the grid may show a grey gear'
 fi
 
-# PipeWire quantum: 512 is the studio size, 2048 the safe size.
+# PipeWire quantum: 512 is the studio size, 1024 the safe size.
 quantum="$(pw-metadata -n settings 2>/dev/null | awk -F"'" '$2=="clock.quantum"{print $4; exit}' || true)"
 if [ -n "${quantum:-}" ]; then
   ok "PipeWire quantum: $quantum frames"

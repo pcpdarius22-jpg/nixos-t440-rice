@@ -29,7 +29,7 @@ assert safe >= studio;
 
     # T440 music profile: prioritize stability over chasing tiny buffer sizes.
     # REAPER uses the same 512-frame default through `pw-jack reaper`.
-    # audio-safe can temporarily force 1024 for very heavy projects.
+    # audio-safe can temporarily force the safe quantum for very heavy projects.
     #
     # JACK applications are started with the pw-jack wrapper, not through a
     # global libjack path (services.pipewire.jack.enable is deprecated in 26.11):
@@ -55,8 +55,12 @@ assert safe >= studio;
     (pkgs.writeTextDir "share/wireplumber/wireplumber.conf.d/51-esi-u22xt-default.conf" ''
       monitor.alsa.rules = [
         {
+          # Match only the ESI U22 XT (ALSA card name "U22 XT USB"). A second
+          # USB sound card must not take over the default sink. WirePlumber
+          # node names use "_" where the card name has spaces.
           matches = [
-            { node.name = "~alsa_output\\.usb-.*"; }
+            { node.name = "~alsa_output\\.usb-.*U22_XT.*"; }
+            { node.description = "~.*U22 XT.*"; }
           ]
           actions = {
             update-props = {

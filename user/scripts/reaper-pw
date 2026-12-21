@@ -20,4 +20,7 @@ trap cleanup EXIT INT TERM
 # REAPER is a JACK program. `pw-jack` points its JACK library at PipeWire, so
 # REAPER sees the ESI U22 XT and not a missing jackd. Without it, REAPER prints
 # "There was an error opening the audio hardware".
-exec pw-jack reaper "$@"
+# Run without exec so the EXIT trap still fires when REAPER exits.
+rc=0
+pw-jack reaper "$@" || rc=$?
+exit "$rc"

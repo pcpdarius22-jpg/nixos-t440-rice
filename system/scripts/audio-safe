@@ -2,12 +2,20 @@
 # audio-safe — change the PipeWire buffer size while the system runs.
 # It touches nothing on disk. A reboot or `audio-safe studio` puts it back.
 #
-#   audio-safe          1024 frames (fewer xruns, more latency)
-#   audio-safe studio   clear the override: back to the 512 frames of audio.nix
+#   audio-safe          the safe quantum from ~/.config/rice/audio.env
+#   audio-safe studio   clear the override: back to the studio quantum
 set -uo pipefail
 
+CFG="${XDG_CONFIG_HOME:-$HOME/.config}/rice/audio.env"
+if [ -r "$CFG" ]; then
+  # shellcheck disable=SC1090
+  . "$CFG"
+fi
+safe="${RICE_SAFE_QUANTUM:-1024}"
+studio="${RICE_STUDIO_QUANTUM:-512}"
+
 case "${1:-safe}" in
-  safe)   frames=1024 ;;
+  safe)   frames="$safe" ;;
   studio) frames=0 ;;
   *)
     printf 'usage: audio-safe [safe|studio]\n' >&2
@@ -21,7 +29,7 @@ if ! pw-metadata -n settings 0 clock.force-quantum "$frames" >/dev/null; then
 fi
 
 if [ "$frames" -eq 0 ]; then
-  printf 'PipeWire uses the configured buffer size again.\n'
+  printf 'PipeWire uses the configured buffer size again (%s frames).\n' "$studio"
 else
   printf 'PipeWire buffer is now %s frames.\n' "$frames"
 fi

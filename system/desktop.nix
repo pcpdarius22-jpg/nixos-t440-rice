@@ -76,7 +76,9 @@
   xdg.portal = {
     enable = true;
     extraPortals = [ pkgs.xdg-desktop-portal-gtk ];
-    config.common.default = [ "gtk" ];
+    # GNOME is the desktop here. gnome is the first portal, gtk the fallback;
+    # the old "gtk" default broke GNOME's own portal (screen share, file dialogs).
+    config.common.default = [ "gnome" "gtk" ];
   };
   services.flatpak.enable = true;
 

@@ -17,7 +17,6 @@ in
     file
     python3
     yt-dlp
-    mpv
     pulsemixer
 
     # Hardware keys and music helpers

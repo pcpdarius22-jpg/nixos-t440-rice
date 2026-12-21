@@ -4,6 +4,8 @@ Snapshot, not a live report: this file holds the output of one run on
 2026-12-21. Run `bash validate-clean.sh` for the current result. The full Nix
 evaluation is listed at the end.
 
+Foundation pre-install static/regression validation
+
 Shell syntax
 OK   bash: install-clean.sh
 OK   bash: validate-clean.sh
@@ -12,12 +14,9 @@ OK   bash: system/scripts/system-doctor
 OK   bash: user/scripts/audio-lowlatency
 OK   bash: user/scripts/audio-normal
 OK   bash: user/scripts/flatpak-bootstrap
-OK   bash: user/scripts/nix-apply
-OK   bash: user/scripts/nix-pull
 OK   bash: user/scripts/nix-rollback
 OK   bash: user/scripts/nix-snapshot
-OK   bash: user/scripts/nix-sync
-OK   bash: user/scripts/nix-test
+OK   bash: user/scripts/nix-switch
 OK   bash: user/scripts/reaper-check
 OK   bash: user/scripts/reaper-pw
 OK   bash: user/scripts/rice-check
@@ -67,6 +66,7 @@ OK   desktop does not suspend by itself
 OK   tour and help viewer excluded
 OK   speechd off
 OK   upower enabled for the battery widget
+OK   GNOME portal is the default, gtk fallback
 OK   no FVWM, Fluxbox or startx code remains
 OK   FVWM tree is removed
 OK   the rice theme file is removed
@@ -78,12 +78,10 @@ OK   script installed: rice-fetch
 OK   script installed: reaper-pw
 OK   script installed: reaper-check
 OK   script installed: win-plugin
-OK   script installed: nix-pull
-OK   script installed: nix-sync
-OK   script installed: nix-apply
+OK   script installed: nix-switch
 OK   bash syntax: user/scripts/reaper-check
 OK   bash syntax: user/scripts/win-plugin
-OK   bash syntax: user/scripts/nix-pull
+OK   bash syntax: user/scripts/nix-switch
 OK   win-plugin runs yabridgectl sync
 OK   win-plugin avoids yabridgectl set
 OK   win-plugin installs nothing
@@ -93,12 +91,19 @@ OK   the quantum line is understood (512)
 OK   reaper-check needs no procps package
 OK   rice-doctor survives a missing audio profile
 OK   README fan limit matches the curve
-OK   nix-test finds /etc/nixos
+OK   nix-switch finds /etc/nixos
 OK   nix-snapshot finds /etc/nixos
 OK   reaper-check reads the icon file
-OK   nix-pull says the disk data stays
-OK   nix-pull finds /etc/nixos
-OK   nix-apply finds /etc/nixos
+OK   nix-switch says the disk data stays
+OK   nix-switch checks the flake before every rebuild
+OK   nix-switch shows and asks before a hard reset
+OK   nix-switch says boot menu, not GRUB
+OK   old helper removed: nix-pull
+OK   old helper removed: nix-test
+OK   old helper removed: nix-apply
+OK   old helper removed: nix-sync
+OK   reaper-pw keeps its cleanup trap
+OK   reaper-pw restores the quantum on exit
 OK   rice script removed: rice-session
 OK   rice script removed: rice-wm
 OK   rice script removed: rice-fvwm-config
@@ -142,6 +147,7 @@ OK   root recovery password is set at install
 OK   Intel microcode updates enabled
 OK   WiFi/Bluetooth firmware enabled
 OK   fwupd enabled
+OK   Bluetooth radio stays off at boot
 
 Installer safety
 OK   hardware config is a deliberate placeholder
@@ -215,8 +221,13 @@ OK   sink rule matches USB cards
 OK   no deprecated services.pipewire.jack option
 OK   flake.nix does not import audio.nix twice
 OK   audio-safe tool is installed
+OK   audio-safe reads the safe quantum from audio.env
+OK   sink rule matches only the ESI U22 XT
 OK   reaper-pw exists and is installed
-OK   no reference to a tool that does not exist (nix-sync)
+OK   no reference to a removed helper (nix-sync)
+OK   no stale backup suffix
+OK   Home Manager backup suffix is plain backup
+OK   Home Manager will not silently overwrite a backup
 OK   manual review matches the JACK removal
 OK   the JACK replacement is documented in both places
 OK   pw-jack is installed, not only mentioned
@@ -224,9 +235,8 @@ OK   pw-jack is installed, not only mentioned
 Desk checks in system-doctor
 OK   doctor reports the displays
 OK   doctor reports the default sink
-OK   doctor reads the X11 layout with xrandr
-OK   doctor expects 1920x1080
-OK   doctor expects the 1600x900 panel
+OK   doctor does not depend on xrandr (Wayland)
+OK   doctor points to GNOME Settings for the layout
 OK   doctor expects the USB interface as sink
 OK   doctor reads screens without a desktop
 OK   doctor runs and prints the display section

@@ -56,34 +56,18 @@ Undo: `cd /etc/nixos && git reset --hard <old-commit>`.
 
 ---
 
-## Step 2 — Rename the account `sloth` to `eyit`
+## Step 2 — Confirm the account is `eyit`
 
-You cannot rename a user that is still logged in. Do it from a text console as
-root.
+A clean install creates the account `eyit` directly. There is no rename step.
 
-1. Save your work and log out.
-2. `Ctrl+Alt+F2` for a text console.
-3. Log in as `root` with the recovery password from install time.
-4. Run:
+Check it from a terminal (or from `Ctrl+Alt+F2` on the text console):
 
 ```bash
-usermod -l eyit -d /home/eyit -m sloth
-groupmod -n eyit sloth
-```
-
-`-m` moves `/home/sloth` to `/home/eyit`. The user id does not change, so file
-permissions stay valid and the password stays the same.
-
-5. Check:
-
-```bash
-ls -ld /home/eyit
 id eyit
+ls -ld /home/eyit
 ```
 
 `id eyit` must show `uid=1000(eyit)` and group `eyit`.
-
-Undo: `usermod -l sloth -d /home/sloth -m eyit && groupmod -n sloth eyit`.
 
 ---
 
@@ -246,4 +230,4 @@ Ten generations are kept. A weekly timer deletes only older ones.
 
 Warning: a generation brings back the system, not the files in `/home`. If a
 change touched `~/.config` or `~/REAPER`, the old settings start again only when
-you pick an older generation, and the new files stay on disk as `*.v12-backup`.
+you pick an older generation, and the new files stay on disk as `*.backup`.

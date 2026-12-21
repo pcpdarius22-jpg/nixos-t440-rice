@@ -96,9 +96,11 @@ It must show `Exec=/home/eyit/.local/bin/reaper-pw %F`.
 The helpers below do the work of this page. They are in `~/.local/bin`, so you
 type only the name:
 
-- `nix-pull` gets the newest config from Git and switches to it. It finds
-  `/etc/nixos` by itself. Local tracked edits go away; `system/hardware-local.nix`
-  stays, because Git ignores it.
+- `nix-switch` is a menu for the config. It can pull the newest config from
+  GitHub and switch, test local changes, or apply local changes. It finds
+  `/etc/nixos` by itself. Before a pull it shows the new commits and asks; it
+  runs `nix flake check` before every switch. Local tracked edits go away on a
+  pull; `system/hardware-local.nix` stays, because Git ignores it.
 - `reaper-check` tests the icon file, the helper and the JACK link. Start REAPER
   from the grid first, then run it.
 - `win-plugin` adds the Windows plugin folder to `yabridgectl` once and runs

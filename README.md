@@ -56,7 +56,11 @@ overwrites the disk UUIDs of the running machine.
 ```bash
 system-check      # evaluates and builds, changes nothing
 system-doctor     # read-only health report of the running system
+nix-switch        # menu: pull and switch, test local, or apply local
 ```
+
+`nix-switch` runs `nix flake check` before every switch. Before a pull it shows
+the new commits and asks first.
 
 `system-doctor` reports on boot, swap, power, thermals, the fan, network,
 storage, firmware and units. `rice-doctor` reports on the desktop:

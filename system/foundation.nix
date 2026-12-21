@@ -47,7 +47,8 @@
 
   hardware.bluetooth = {
     enable = true;
-    powerOnBoot = true;
+    # Keep the radio off at boot. Turn it on from the Bluetooth panel.
+    powerOnBoot = false;
   };
 
   # ThinkPad T440: Haswell i5-4300U + Intel HD 4400.

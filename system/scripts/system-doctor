@@ -3,8 +3,9 @@
 # It changes nothing. Run it as your user; run with sudo for the checks marked
 # "root". Exit code 0 = healthy, 1 = something needs attention.
 # It also checks the desk hardware: the AOC main screen, the laptop panel as the
-# second screen, and the ESI U22 XT as the default audio sink. The layout check
-# uses xrandr inside an X11 session.
+# second screen, and the ESI U22 XT as the default audio sink. Connectors are
+# read from /sys/class/drm, which works on Wayland and on a text console. The
+# desktop layout itself is set once in GNOME Settings -> Displays.
 set -uo pipefail
 
 fails=0
@@ -200,26 +201,10 @@ if [ -n "$bl" ]; then
   fi
 fi
 
-# Layout needs an X11 session. Without one this part is skipped.
-if have xrandr && [ -n "${DISPLAY:-}" ]; then
-  layout="$(xrandr --query 2>/dev/null || true)"
-  if [ -z "$layout" ]; then
-    warn "xrandr gave no output list"
-  else
-    if printf '%s\n' "$layout" | grep -Eq '^(DP-1|HDMI-A-1) connected.*1920x1080\+0\+0'; then
-      ok "AOC is the main screen: 1920x1080 at 0,0, as configured"
-    else
-      warn "the external screen is not 1920x1080 at 0,0"
-    fi
-    if printf '%s\n' "$layout" | grep -Eq '^eDP-[^ ]* connected.*1600x900\+1920\+0'; then
-      ok "laptop panel is the second screen at 1920,0, as configured"
-    else
-      warn "the laptop panel is not 1600x900 at 1920,0"
-    fi
-  fi
-else
-  info "no X session; screen layout not checked (connectors checked above)"
-fi
+# GNOME 49+ is Wayland-only and this system has no xrandr. The connectors are
+# checked above. The layout (AOC at 0,0 and the panel to its right) is set once
+# in GNOME Settings -> Displays and is kept per user.
+info "screen layout (AOC main, panel to its right) is set in GNOME Settings -> Displays"
 
 section "Default audio sink"
 if have wpctl && wpctl inspect @DEFAULT_AUDIO_SINK@ >/dev/null 2>&1; then

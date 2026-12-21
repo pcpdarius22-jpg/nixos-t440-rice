@@ -10,14 +10,11 @@ in
   home.file.".local/bin/reaper-pw"          = { source = ./scripts/reaper-pw; executable = true; };
   home.file.".local/bin/reaper-check"       = { source = ./scripts/reaper-check; executable = true; };
   home.file.".local/bin/win-plugin"         = { source = ./scripts/win-plugin; executable = true; };
-  home.file.".local/bin/nix-pull"           = { source = ./scripts/nix-pull; executable = true; };
+  home.file.".local/bin/nix-switch"         = { source = ./scripts/nix-switch; executable = true; };
   home.file.".local/bin/rice-doctor"        = { source = ./scripts/rice-doctor; executable = true; };
   home.file.".local/bin/rice-check"         = { source = ./scripts/rice-check; executable = true; };
   home.file.".local/bin/rice-fetch"         = { source = ./scripts/rice-fetch; executable = true; };
   home.file.".local/bin/rice-yazi"          = { source = ./scripts/rice-yazi; executable = true; };
-  home.file.".local/bin/nix-sync"           = { source = ./scripts/nix-sync; executable = true; };
-  home.file.".local/bin/nix-test"           = { source = ./scripts/nix-test; executable = true; };
-  home.file.".local/bin/nix-apply"          = { source = ./scripts/nix-apply; executable = true; };
   home.file.".local/bin/nix-rollback"       = { source = ./scripts/nix-rollback; executable = true; };
   home.file.".local/bin/nix-snapshot"       = { source = ./scripts/nix-snapshot; executable = true; };
   home.file.".local/bin/flatpak-bootstrap"  = { source = ./scripts/flatpak-bootstrap; executable = true; };

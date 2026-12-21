@@ -21,7 +21,7 @@ grep -Fq '"ref": "nixos-26.11"' "$ROOT/flake.lock" && ok 'flake.lock pins nixpkg
 ! grep -Fq 'nixos-26.05' "$ROOT/flake.lock" && ok 'no 26.05 input left in flake.lock' || bad 'stale 26.05 input'
 grep -Fq 'system.stateVersion = "26.05"' "$ROOT/system/foundation.nix" && ok 'system stateVersion stays 26.05' || bad 'system stateVersion'
 grep -Fq 'users.users.eyit' "$ROOT/system/foundation.nix" && ok 'system account is eyit' || bad 'system account name'
-! grep -rFq 'sloth' "$ROOT/system" "$ROOT/user" "$ROOT/flake.nix" "$ROOT/install-clean.sh" && ok 'no old account name left' || bad 'stale old account name'
+! grep -rFq 'sloth' "$ROOT/system" "$ROOT/user" "$ROOT/flake.nix" "$ROOT/install-clean.sh" "$ROOT/docs/LAPTOP-STEPS.md" && ok 'no old account name left' || bad 'stale old account name'
 
 printf '\nFoundation and desktop layer\n'
 [ -s "$ROOT/system/desktop.nix" ] && ok 'desktop module present' || bad 'desktop module'
@@ -69,6 +69,7 @@ grep -Fq 'gdm.autoSuspend = false;' "$ROOT/system/desktop.nix" && ok 'desktop do
 grep -Fq 'environment.gnome.excludePackages' "$ROOT/system/desktop.nix" && ok 'tour and help viewer excluded' || bad 'excluded packages'
 grep -Fq 'services.speechd.enable = lib.mkForce false;' "$ROOT/system/desktop.nix" && ok 'speechd off' || bad 'speechd off'
 grep -Fq 'services.upower.enable = true;' "$ROOT/system/desktop.nix" && ok 'upower enabled for the battery widget' || bad 'upower'
+grep -Fq 'config.common.default = [ "gnome" "gtk" ];' "$ROOT/system/desktop.nix" && ok 'GNOME portal is the default, gtk fallback' || bad 'portal default'
 if grep -rEq 'fvwm|fluxbox|startx|slock|xinitrc|stalonetray' "$ROOT/system" "$ROOT/user" \
      --include='*.nix' --include='*.sh'; then
   bad 'old X11 rice code remains'
@@ -79,10 +80,10 @@ fi
 [ ! -e "$ROOT/user/theme.nix" ] && ok 'the rice theme file is removed' || bad 'rice theme file still present'
 [ -s "$ROOT/user/helpers.nix" ] && ok 'helper module present' || bad 'helper module'
 grep -Fq './helpers.nix' "$ROOT/user/home.nix" && ok 'home.nix imports the helpers' || bad 'helpers import'
-for s in rice-doctor rice-check rice-fetch reaper-pw reaper-check win-plugin nix-pull nix-sync nix-apply; do
+for s in rice-doctor rice-check rice-fetch reaper-pw reaper-check win-plugin nix-switch; do
   grep -Fq ".local/bin/$s\"" "$ROOT/user/helpers.nix" && ok "script installed: $s" || bad "script install: $s"
 done
-for s in reaper-check win-plugin nix-pull; do
+for s in reaper-check win-plugin nix-switch; do
   bash -n "$ROOT/user/scripts/$s" && ok "bash syntax: user/scripts/$s" || bad "bash syntax: user/scripts/$s"
 done
 grep -Fq 'yabridgectl sync' "$ROOT/user/scripts/win-plugin" && ok 'win-plugin runs yabridgectl sync' || bad 'win-plugin does not run sync'
@@ -99,12 +100,18 @@ printf '%s\n' "update: id:0 key:'clock.quantum' value:'512' type:'Spa:Int'" \
 grep -Fq 'if [ -r "$HOME/.config/rice/audio.env" ]; then' "$ROOT/user/scripts/rice-doctor" \
   && ok 'rice-doctor survives a missing audio profile' || bad 'rice-doctor stops on a missing audio profile'
 grep -Fq 'full speed above 89 °C' "$ROOT/README.md" && ok 'README fan limit matches the curve' || bad 'README fan limit'
-grep -Fq '/etc/nixos/flake.nix' "$ROOT/user/scripts/nix-test" && ok 'nix-test finds /etc/nixos' || bad 'nix-test does not find /etc/nixos'
+grep -Fq '/etc/nixos/flake.nix' "$ROOT/user/scripts/nix-switch" && ok 'nix-switch finds /etc/nixos' || bad 'nix-switch does not find /etc/nixos'
 grep -Fq '/etc/nixos/flake.nix' "$ROOT/user/scripts/nix-snapshot" && ok 'nix-snapshot finds /etc/nixos' || bad 'nix-snapshot does not find /etc/nixos'
 grep -Fq 'Exec=$HELPER %F' "$ROOT/user/scripts/reaper-check" && ok 'reaper-check reads the icon file' || bad 'reaper-check icon check'
-grep -Fq 'hardware-local.nix' "$ROOT/user/scripts/nix-pull" && ok 'nix-pull says the disk data stays' || bad 'nix-pull warning'
-grep -Fq '/etc/nixos/flake.nix' "$ROOT/user/scripts/nix-pull" && ok 'nix-pull finds /etc/nixos' || bad 'nix-pull does not find /etc/nixos'
-grep -Fq '/etc/nixos/flake.nix' "$ROOT/user/scripts/nix-apply" && ok 'nix-apply finds /etc/nixos' || bad 'nix-apply does not find /etc/nixos'
+grep -Fq 'hardware-local.nix' "$ROOT/user/scripts/nix-switch" && ok 'nix-switch says the disk data stays' || bad 'nix-switch warning'
+grep -Fq 'nix flake check' "$ROOT/user/scripts/nix-switch" && ok 'nix-switch checks the flake before every rebuild' || bad 'nix-switch flake check'
+grep -Fq 'reset --hard origin/main' "$ROOT/user/scripts/nix-switch" && grep -Fq 'ask "Pull these commits' "$ROOT/user/scripts/nix-switch" && ok 'nix-switch shows and asks before a hard reset' || bad 'nix-switch pull review'
+! grep -Fq 'GRUB' "$ROOT/user/scripts/nix-switch" && ok 'nix-switch says boot menu, not GRUB' || bad 'nix-switch mentions GRUB'
+for s in nix-pull nix-test nix-apply nix-sync; do
+  [ ! -e "$ROOT/user/scripts/$s" ] && ok "old helper removed: $s" || bad "old helper still present: $s"
+done
+grep -Fq 'exec pw-jack' "$ROOT/user/scripts/reaper-pw" && bad 'reaper-pw uses exec and skips cleanup' || ok 'reaper-pw keeps its cleanup trap'
+grep -Fq 'trap cleanup EXIT' "$ROOT/user/scripts/reaper-pw" && ok 'reaper-pw restores the quantum on exit' || bad 'reaper-pw cleanup trap'
 for s in rice-session rice-wm rice-fvwm-config rice-clock set-wallpaper wallpaper-menu rice-windows rice-plumb; do
   [ ! -e "$ROOT/user/scripts/$s" ] && ok "rice script removed: $s" || bad "rice script still present: $s"
 done
@@ -150,6 +157,7 @@ grep -Fq 'passwd root' "$ROOT/install-clean.sh" && ok 'root recovery password is
 grep -Fq 'hardware.cpu.intel.updateMicrocode = true;' "$ROOT/system/foundation.nix" && ok 'Intel microcode updates enabled' || bad 'microcode'
 grep -Fq 'hardware.enableRedistributableFirmware = true;' "$ROOT/system/foundation.nix" && ok 'WiFi/Bluetooth firmware enabled' || bad 'firmware'
 grep -Fq 'services.fwupd.enable = true;' "$ROOT/system/foundation.nix" && ok 'fwupd enabled' || bad 'fwupd'
+grep -Fq 'powerOnBoot = false;' "$ROOT/system/foundation.nix" && ok 'Bluetooth radio stays off at boot' || bad 'Bluetooth powerOnBoot'
 
 printf '\nInstaller safety\n'
 grep -Fq 'This clean-install package intentionally ships no disk UUIDs' "$ROOT/system/hardware-configuration.nix" && ok 'hardware config is a deliberate placeholder' || bad 'hardware placeholder'
@@ -247,8 +255,13 @@ grep -Fq 'alsa_output\\.usb-' "$ROOT/system/audio.nix" && ok 'sink rule matches 
 ! grep -Fq 'jack.enable = true;' "$ROOT/system/audio.nix" && ok 'no deprecated services.pipewire.jack option' || bad 'deprecated JACK option'
 [ "$(grep -Fc '\./system/audio\.nix' "$ROOT/flake.nix")" -eq 0 ] && ok 'flake.nix does not import audio.nix twice' || bad 'duplicate audio.nix import in flake.nix'
 grep -Fq 'writeShellScriptBin "audio-safe"' "$ROOT/system/audio.nix" && ok 'audio-safe tool is installed' || bad 'audio-safe tool'
+grep -Fq 'RICE_SAFE_QUANTUM' "$ROOT/system/scripts/audio-safe" && ok 'audio-safe reads the safe quantum from audio.env' || bad 'audio-safe env'
+grep -Fq 'U22_XT' "$ROOT/system/audio.nix" && ok 'sink rule matches only the ESI U22 XT' || bad 'sink rule too broad'
 grep -Fq '".local/bin/reaper-pw"' "$ROOT/user/helpers.nix" && ok 'reaper-pw exists and is installed' || bad 'reaper-pw is missing'
-! grep -Fq 'nix-sync' "$ROOT/install-clean.sh" && ok 'no reference to a tool that does not exist (nix-sync)' || bad 'stale nix-sync reference'
+! grep -Fq 'nix-sync' "$ROOT/install-clean.sh" && ok 'no reference to a removed helper (nix-sync)' || bad 'stale nix-sync reference'
+! grep -rFq 'v12-backup' "$ROOT/flake.nix" "$ROOT/docs" && ok 'no stale backup suffix' || bad 'stale backup suffix'
+grep -Fq 'home-manager.backupFileExtension = "backup";' "$ROOT/flake.nix" && ok 'Home Manager backup suffix is plain backup' || bad 'backup suffix'
+! grep -Fq 'overwriteBackup = true' "$ROOT/flake.nix" && ok 'Home Manager will not silently overwrite a backup' || bad 'overwriteBackup'
 ! grep -Fq 'kept, on purpose' "$ROOT/docs/MANUAL-REVIEW.md" && ok 'manual review matches the JACK removal' || bad 'stale JACK note in manual review'
 grep -Fq 'pw-jack' "$ROOT/docs/MANUAL-REVIEW.md" && grep -Fq 'pw-jack' "$ROOT/system/audio.nix" && ok 'the JACK replacement is documented in both places' || bad 'pw-jack replacement not documented'
 grep -Fq 'pkgs.pipewire.jack' "$ROOT/system/audio.nix" && ok 'pw-jack is installed, not only mentioned' || bad 'pw-jack missing from systemPackages'
@@ -256,9 +269,8 @@ grep -Fq 'pkgs.pipewire.jack' "$ROOT/system/audio.nix" && ok 'pw-jack is install
 printf '\nDesk checks in system-doctor\n'
 grep -Fq 'section "Displays"' "$ROOT/system/scripts/system-doctor" && ok 'doctor reports the displays' || bad 'doctor displays'
 grep -Fq 'section "Default audio sink"' "$ROOT/system/scripts/system-doctor" && ok 'doctor reports the default sink' || bad 'doctor sink'
-grep -Fq 'xrandr --query' "$ROOT/system/scripts/system-doctor" && ok 'doctor reads the X11 layout with xrandr' || bad 'doctor xrandr'
-grep -Fq '1920x1080' "$ROOT/system/scripts/system-doctor" && ok 'doctor expects 1920x1080' || bad 'doctor expected main mode'
-grep -Fq '1600x900' "$ROOT/system/scripts/system-doctor" && ok 'doctor expects the 1600x900 panel' || bad 'doctor expected panel mode'
+! grep -Fq 'xrandr --query' "$ROOT/system/scripts/system-doctor" && ! grep -Fq 'have xrandr' "$ROOT/system/scripts/system-doctor" && ok 'doctor does not depend on xrandr (Wayland)' || bad 'doctor xrandr check'
+grep -Fq 'GNOME Settings -> Displays' "$ROOT/system/scripts/system-doctor" && ok 'doctor points to GNOME Settings for the layout' || bad 'doctor layout pointer'
 grep -Fq 'alsa_output.usb-' "$ROOT/system/scripts/system-doctor" && ok 'doctor expects the USB interface as sink' || bad 'doctor sink match'
 grep -Fq '/sys/class/drm' "$ROOT/system/scripts/system-doctor" && ok 'doctor reads screens without a desktop' || bad 'doctor DRM check'
 doctor_out="$(bash "$ROOT/system/scripts/system-doctor" 2>&1 || true)"
