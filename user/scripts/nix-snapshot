@@ -11,6 +11,10 @@ DIR="$(find_repo)" || { echo 'No flake found; cd into the config or set NIXOS_CO
 cd "$DIR"
 if [ ! -d .git ]; then
   git init -q
+fi
+# A clone has no local identity, and a commit would stop. Set it when it is
+# missing, and leave an identity that is already set alone.
+if [ -z "$(git config user.email 2>/dev/null || true)" ]; then
   git config user.name 'eyit'
   git config user.email 'eyit@thinkpad.local'
 fi
