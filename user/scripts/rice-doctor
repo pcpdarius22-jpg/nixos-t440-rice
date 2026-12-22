@@ -70,11 +70,13 @@ section "Desktop"
 if command -v gnome-shell >/dev/null 2>&1; then
   ok "gnome-shell $(gnome-shell --version 2>/dev/null | awk '{print $3}')"
 fi
-if systemctl is-enabled --quiet display-manager.service 2>/dev/null \
+default_target="$(systemctl get-default 2>/dev/null || true)"
+if [ "$default_target" = graphical.target ] \
+   || systemctl is-enabled --quiet display-manager.service 2>/dev/null \
    || systemctl is-enabled --quiet gdm.service 2>/dev/null; then
   ok 'gdm starts at boot'
 else
-  warn 'gdm is not enabled at boot'
+  warn "gdm is not enabled at boot (default target is ${default_target:-unknown})"
 fi
 # The indexer scans the disk in the background. Music work wants it off.
 if systemctl --user is-active --quiet localsearch-3.service 2>/dev/null; then
