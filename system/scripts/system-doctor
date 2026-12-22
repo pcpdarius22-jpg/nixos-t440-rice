@@ -313,9 +313,12 @@ if have journalctl; then
   # declare the same D-Bus name. That is noise, not a failing service.
   # Keep the i915 "Atomic update failure" lines: they are real display
   # timing errors and can come with screen freezes or flicker.
+  # Indented lines are a stack trace that belongs to the line above, so
+  # one crash counts as one error line, not many.
   journal_noise='dbus-broker(-launch)?\[[0-9]+\]: Ignoring duplicate name'
   errs=$(journalctl -p err -b -q --no-pager 2>/dev/null \
-    | grep -vE "$journal_noise" | grep -c . || true)
+    | grep -vE "$journal_noise" | grep -vE '^[[:space:]]' \
+    | grep -c . || true)
   [ "$errs" -eq 0 ] && ok "no real error-level journal lines this boot" \
     || warn "$errs real error-level journal line(s) this boot"
 fi

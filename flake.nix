@@ -23,6 +23,11 @@
           home-manager.useUserPackages = true;
           home-manager.backupFileExtension = "backup";
           home-manager.users.eyit = import ./user/home.nix;
+
+          # Home Manager loads dconf at boot. Without this, GIO starts
+          # gvfsd-fuse there with no user session, and gvfs 1.62 crashes
+          # and leaves a dead ~/.gvfs mount. Local VFS stops that.
+          systemd.services."home-manager-eyit".environment.GIO_USE_VFS = "local";
         }
       ];
     };
