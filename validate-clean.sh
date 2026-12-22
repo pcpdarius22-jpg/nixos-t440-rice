@@ -299,6 +299,13 @@ grep -Fq 'USB_AUTOSUSPEND = 0;' "$ROOT/system/power.nix" && ok 'USB autosuspend 
 grep -Fq 'path:/etc/nixos#thinkpad' "$ROOT/system/foundation.nix" && ok 'system-check reads the working tree, not the last commit' || bad 'system-check flake path'
 grep -Fq '/sys/power/mem_sleep' "$ROOT/system/scripts/system-doctor" && ok 'doctor reports the suspend state' || bad 'doctor suspend state'
 grep -Fq 'booted kernel and initrd match' "$ROOT/system/scripts/system-doctor" && ok 'doctor warns when this boot uses an older generation' || bad 'doctor booted generation check'
+journal_noise='dbus-broker(-launch)?\[[0-9]+\]: Ignoring duplicate name'
+journal_sample="Dec 22 19:17:27 thinkpad dbus-broker-launch[1724]: Ignoring duplicate name 'org.freedesktop.IBus' in service file '/nix/store/x-ibus.service'
+Dec 22 19:41:43 thinkpad kernel: i915 0000:00:02.0: [drm] *ERROR* Atomic update failure on pipe B (start=117310 end=117311)
+Dec 22 19:41:44 thinkpad kernel: real problem happened"
+journal_left="$(printf '%s\n' "$journal_sample" | grep -vE "$journal_noise" | grep -c . || true)"
+[ "$journal_left" -eq 2 ] && ok 'journal warning ignores dbus-broker duplicate names but keeps the i915 atomic update error' || bad 'journal noise filter'
+grep -Fq 'journal_noise=' "$ROOT/system/scripts/system-doctor" && ok 'system-doctor defines the journal noise filter' || bad 'system-doctor journal noise filter'
 
 printf '\nFan curve\n'
 grep -Fq 'services.thinkfan = {' "$ROOT/system/thermal.nix" && grep -Fq 'enable = true;' "$ROOT/system/thermal.nix" && ok 'thinkfan enabled' || bad 'thinkfan'

@@ -220,6 +220,8 @@ OK   USB autosuspend off (audio interface stays awake)
 OK   system-check reads the working tree, not the last commit
 OK   doctor reports the suspend state
 OK   doctor warns when this boot uses an older generation
+OK   journal warning ignores dbus-broker duplicate names but keeps the i915 atomic update error
+OK   system-doctor defines the journal noise filter
 
 Fan curve
 OK   thinkfan enabled
