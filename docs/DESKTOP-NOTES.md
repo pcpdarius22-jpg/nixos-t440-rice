@@ -12,7 +12,8 @@ session the owner liked and it is already finished and maintained:
   of the GNOME apps.
 - GDM, the GNOME login screen, with auto-login for `eyit`.
 - The same launcher as the ISO: Firefox, Files, Terminal and GParted.
-- The same extra apps as the ISO: Firefox, GParted, vim, nano.
+- The extra apps: Firefox, GParted and nano. vim is not installed; Neovim is
+  the terminal editor, and its app-grid entry is hidden.
 - `services.desktopManager.gnome.favoriteAppsOverride` holds the launcher list,
   exactly as the ISO module does.
 
@@ -50,7 +51,8 @@ These settings exist only to keep the machine quiet during a music session:
   `services.gnome.tinysparql.enable = false`: no file indexer scans the disk in
   the background.
 - `services.gnome.games.enable = false` and `environment.gnome.excludePackages`:
-  no games, no Tour, no help viewer.
+  no games, no Tour, no help viewer, no Camera, Document Scanner, Maps,
+  Contacts or Web (Epiphany).
 - `services.displayManager.gdm.autoSuspend = false`: the machine does not
   suspend while a project is open.
 - One desktop, one session. There is no second window manager to switch to.

@@ -4,7 +4,7 @@
 # text login.
 #
 # The live ISO uses GNOME with GDM and auto-login, and a small set of extra
-# apps: Firefox, GParted, vim and nano. This file does the same, then turns off
+# apps: Firefox, GParted and nano. This file does the same, then turns off
 # the parts that work in the background and steal CPU from a music session.
 { pkgs, lib, ... }:
 
@@ -43,7 +43,6 @@
     firefox
     gparted
     gnome-terminal
-    vim
     nano
     mesa-demos
   ];
@@ -53,10 +52,17 @@
   services.gnome.localsearch.enable = false;
   services.gnome.tinysparql.enable = false;
   services.gnome.games.enable = false;
+  # Remove GNOME apps this machine does not use. None of them is needed by
+  # GNOME Shell, the login screen or the file manager.
   environment.gnome.excludePackages = with pkgs; [
     gnome-tour
     gnome-user-docs
     yelp
+    cheese
+    simple-scan
+    gnome-maps
+    gnome-contacts
+    epiphany
   ];
 
   # Every helper (rice-doctor, reaper-pw, ...) is a Home Manager file in

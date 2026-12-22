@@ -59,8 +59,16 @@ grep -Fq 'services.displayManager.autoLogin = {' "$ROOT/system/desktop.nix" && o
 grep -Fq 'services.desktopManager.gnome = {' "$ROOT/system/desktop.nix" && ok 'GNOME Shell enabled' || bad 'GNOME shell'
 grep -Fq 'favoriteAppsOverride' "$ROOT/system/desktop.nix" && ok 'launcher list is set like the live ISO' || bad 'launcher list'
 grep -Fq "'gparted.desktop'" "$ROOT/system/desktop.nix" && ok 'launcher holds GParted like the live ISO' || bad 'launcher GParted'
-for p in firefox gparted gnome-terminal vim nano; do
+for p in firefox gparted gnome-terminal nano; do
   grep -Fq "    $p" "$ROOT/system/desktop.nix" && ok "live ISO app installed: $p" || bad "live ISO app: $p"
+done
+if grep -Eq '^[[:space:]]*vim$' "$ROOT/system/desktop.nix" "$ROOT/system/foundation.nix"; then
+  bad 'vim is still installed'
+else
+  ok 'vim is not installed'
+fi
+for p in cheese simple-scan gnome-maps gnome-contacts epiphany; do
+  grep -Fq "    $p" "$ROOT/system/desktop.nix" && ok "GNOME app removed: $p" || bad "GNOME app not removed: $p"
 done
 grep -Fq 'services.gnome.localsearch.enable = false;' "$ROOT/system/desktop.nix" && ok 'no local search indexer (lean)' || bad 'localsearch'
 grep -Fq 'services.gnome.tinysparql.enable = false;' "$ROOT/system/desktop.nix" && ok 'no file index database (lean)' || bad 'tinysparql'

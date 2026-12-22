@@ -18,6 +18,19 @@ in
   home.file.".local/bin/nix-rollback"       = { source = ./scripts/nix-rollback; executable = true; };
   home.file.".local/bin/nix-snapshot"       = { source = ./scripts/nix-snapshot; executable = true; };
 
+  # Neovim stays as the terminal editor, but its desktop entry is hidden from
+  # the app grid. This file has the same name as the packaged entry, so it
+  # replaces it.
+  home.file.".local/share/applications/nvim.desktop".text = ''
+    [Desktop Entry]
+    Type=Application
+    Name=Neovim
+    Exec=nvim
+    Terminal=true
+    NoDisplay=true
+    Categories=Utility;TextEditor;
+  '';
+
   # The app grid must start REAPER through the helper, not by itself. A plain
   # start has no `pw-jack`, so REAPER finds no audio device.
   #

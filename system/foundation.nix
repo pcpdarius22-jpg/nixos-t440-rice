@@ -147,7 +147,6 @@
   # `system-doctor` is a read-only health report for this foundation.
   environment.systemPackages = with pkgs; [
     git
-    vim
     curl
     jq
     unzip
