@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # system-doctor — read-only health report for the NixOS foundation.
-# It changes nothing. Run it as your user; run with sudo for the checks marked
-# "root". Exit code 0 = healthy, 1 = something needs attention.
+# It changes nothing. Run it as your user. Some checks (boot loader, boot
+# entries, SMART) need root; run with sudo for the full report. Exit code 0 =
+# healthy, 1 = something needs attention.
 # It also checks the desk hardware: the AOC main screen, the laptop panel as the
 # second screen, and the ESI U22 XT as the default audio sink. Connectors are
 # read from /sys/class/drm, which works on Wayland and on a text console. The
@@ -18,22 +19,33 @@ have() { command -v "$1" >/dev/null 2>&1; }
 section() { printf '\n== %s ==\n' "$*"; }
 read_first() { [ -r "$1" ] && head -n1 "$1" | tr -d '\n' || true; }
 
+is_root=0
+[ "$(id -u)" -eq 0 ] && is_root=1
+
 section "Boot"
 if have bootctl; then
   esp="$(bootctl --print-esp-path 2>/dev/null || true)"
-  if [ -n "$esp" ] && bootctl is-installed >/dev/null 2>&1; then
-    ok "systemd-boot installed on ${esp}"
+  if [ "$is_root" -eq 1 ]; then
+    if [ -n "$esp" ] && bootctl is-installed >/dev/null 2>&1; then
+      ok "systemd-boot installed on ${esp}"
+    else
+      fail "systemd-boot is not installed on the EFI partition"
+    fi
   else
-    fail "systemd-boot is not installed on the EFI partition"
+    info "boot loader check needs root; run with sudo to verify systemd-boot"
   fi
   [ -n "$esp" ] || esp=/boot
 else
   esp=/boot
   warn "bootctl missing; cannot verify the boot loader"
 fi
-entries=$(find "$esp/loader/entries" -name '*.conf' 2>/dev/null | wc -l)
-[ "$entries" -ge 2 ] && ok "$entries boot entries (rollback is possible)" \
-  || warn "only $entries boot entries; a bad generation would be hard to revert"
+if [ "$is_root" -eq 1 ] || [ -r "$esp/loader/entries" ]; then
+  entries=$(find "$esp/loader/entries" -name '*.conf' 2>/dev/null | wc -l)
+  [ "$entries" -ge 2 ] && ok "$entries boot entries (rollback is possible)" \
+    || warn "only $entries boot entries; a bad generation would be hard to revert"
+else
+  info "boot entries check needs root; run with sudo to count them"
+fi
 
 if [ -e /run/current-system ] && [ -e /nix/var/nix/profiles/system ]; then
   if [ "$(readlink -f /run/current-system)" = "$(readlink -f /nix/var/nix/profiles/system)" ]; then
@@ -42,7 +54,7 @@ if [ -e /run/current-system ] && [ -e /nix/var/nix/profiles/system ]; then
     warn "a newer generation is installed but not running (reboot to apply it)"
   fi
 fi
-gens=$(nix-env -p /nix/var/nix/profiles/system --list-generations 2>/dev/null | wc -l)
+gens=$(find /nix/var/nix/profiles -maxdepth 1 -type l -name 'system-*-link' 2>/dev/null | wc -l)
 [ "$gens" -ge 2 ] && ok "$gens system generations kept" || warn "only $gens system generation(s) kept"
 
 for mnt in / /boot; do
@@ -163,7 +175,11 @@ wifi=$(ls -d /sys/class/net/*/wireless 2>/dev/null | wc -l)
 [ "$wifi" -gt 0 ] && ok "WiFi device present" || warn "no WiFi device found"
 if have rfkill; then
   blocked=$(rfkill list bluetooth 2>/dev/null | grep -c 'Soft blocked: yes' || true)
-  [ "$blocked" -eq 0 ] && ok "Bluetooth not soft-blocked" || warn "Bluetooth is soft-blocked"
+  if [ "$blocked" -eq 0 ]; then
+    ok "Bluetooth not soft-blocked"
+  else
+    info "Bluetooth is soft-blocked (expected: powerOnBoot is false)"
+  fi
 fi
 
 section "Displays"
@@ -216,9 +232,6 @@ if have wpctl && wpctl inspect @DEFAULT_AUDIO_SINK@ >/dev/null 2>&1; then
     '') warn "the default sink name was not reported" ;;
     *) warn "the default sink is not the USB interface; expected the ESI U22 XT" ;;
   esac
-  usb_sinks="$(wpctl status 2>/dev/null | grep -c 'alsa_output\.usb-' || true)"
-  [ "$usb_sinks" -gt 0 ] && ok "$usb_sinks USB audio sink(s) visible" \
-    || warn "no USB audio sink visible; is the ESI U22 XT plugged in?"
 else
   info "PipeWire is not running in this session; audio routing not checked"
 fi
@@ -241,7 +254,7 @@ if have systemctl; then
 fi
 
 section "Storage and firmware"
-if [ "$(id -u)" -eq 0 ] && have smartctl; then
+if [ "$is_root" -eq 1 ] && have smartctl; then
   root_disk=$(lsblk -ndo PKNAME "$(findmnt -no SOURCE /)" 2>/dev/null || true)
   if [ -n "$root_disk" ] && smartctl -H "/dev/$root_disk" >/dev/null 2>&1; then
     ok "SMART health check passed on /dev/$root_disk"
