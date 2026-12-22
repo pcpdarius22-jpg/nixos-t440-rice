@@ -71,7 +71,14 @@ if command -v gnome-shell >/dev/null 2>&1; then
   ok "gnome-shell $(gnome-shell --version 2>/dev/null | awk '{print $3}')"
 fi
 default_target="$(systemctl get-default 2>/dev/null || true)"
+# On NixOS, the default target is often the alias "default.target". Ask systemd
+# what that target wants, and follow the symlink, so the alias does not look off.
+default_link="$(readlink -f /etc/systemd/system/default.target 2>/dev/null || true)"
+default_wants="$(systemctl show -p Wants --value default.target 2>/dev/null || true)"
 if [ "$default_target" = graphical.target ] \
+   || [[ "$default_link" == *graphical.target ]] \
+   || [[ "$default_wants" == *display-manager.service* ]] \
+   || [[ "$default_wants" == *graphical.target* ]] \
    || systemctl is-enabled --quiet display-manager.service 2>/dev/null \
    || systemctl is-enabled --quiet gdm.service 2>/dev/null; then
   ok 'gdm starts at boot'
