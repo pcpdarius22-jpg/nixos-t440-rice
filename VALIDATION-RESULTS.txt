@@ -75,6 +75,12 @@ OK   sudo laptop-report runs system-doctor as root
 OK   laptop-report uses the sudo user home
 OK   laptop-report reads the real nixpkgs revision
 OK   system-doctor detects PipeWire for the sudo user
+OK   system-doctor checks the sink as the sudo user, not as root
+OK   brightness checks prefer intel_backlight over acpi_video0
+OK   rice-doctor checks the real GNOME Shell process
+OK   laptop-report reads the config Git checkout as the report user
+OK   laptop-report journal section removes the known noise
+OK   nix-switch runs Git as the sudo user, not as root
 OK   laptop-report sets the Wayland session for rice-doctor
 OK   Flatpak section stays below the yabridge steps
 OK   RetroArch is not in the config

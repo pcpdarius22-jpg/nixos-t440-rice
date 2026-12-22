@@ -98,6 +98,21 @@ grep -Fq '.nodes.nixpkgs.locked.rev' "$ROOT/user/scripts/laptop-report" \
 grep -Fq 'user_service_active pipewire' "$ROOT/system/scripts/system-doctor" \
   && grep -Fq 'wpctl status >/dev/null 2>&1' "$ROOT/system/scripts/system-doctor" \
   && ok 'system-doctor detects PipeWire for the sudo user' || bad 'doctor PipeWire root check'
+grep -Fq 'user_command wpctl inspect @DEFAULT_AUDIO_SINK@' "$ROOT/system/scripts/system-doctor" \
+  && ok 'system-doctor checks the sink as the sudo user, not as root' || bad 'doctor sink sudo check'
+grep -Fq '/sys/class/backlight/intel_backlight' "$ROOT/system/scripts/system-doctor" \
+  && grep -Fq '/sys/class/backlight/intel_backlight' "$ROOT/user/scripts/rice-doctor" \
+  && ok 'brightness checks prefer intel_backlight over acpi_video0' || bad 'brightness device choice'
+grep -Fq 'GNOME Shell is running in this session' "$ROOT/user/scripts/rice-doctor" \
+  && ! grep -Fq 'gnome-shell-extension.service' "$ROOT/user/scripts/rice-doctor" \
+  && ok 'rice-doctor checks the real GNOME Shell process' || bad 'rice-doctor shell check'
+grep -Fq 'run_user git -C /etc/nixos' "$ROOT/user/scripts/laptop-report" \
+  && ok 'laptop-report reads the config Git checkout as the report user' || bad 'laptop-report git owner'
+grep -Fq 'Ignoring duplicate name' "$ROOT/user/scripts/laptop-report" \
+  && ok 'laptop-report journal section removes the known noise' || bad 'laptop-report journal noise'
+grep -Fq 'repo_git()' "$ROOT/user/scripts/nix-switch" \
+  && ! grep -Eq '(^|[^_])git -C "\$DIR"' "$ROOT/user/scripts/nix-switch" \
+  && ok 'nix-switch runs Git as the sudo user, not as root' || bad 'nix-switch Git owner'
 grep -Fq 'XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=GNOME WAYLAND_DISPLAY="$WAYLAND_DISPLAY_RUN"' "$ROOT/user/scripts/laptop-report" \
   && ok 'laptop-report sets the Wayland session for rice-doctor' || bad 'laptop-report Wayland session'
 grep -Fq 'Then start REAPER from the icon' "$ROOT/docs/DESKTOP-NOTES.md" \

@@ -26,6 +26,25 @@ ask() {
   esac
 }
 
+# Git must run as the user who started nix-switch, not as root. If root
+# resets the checkout, the changed files become root-owned, and Git can
+# refuse a checkout owned by another user.
+repo_git() {
+  local user home
+  user="${SUDO_USER:-$(id -un)}"
+  [ -n "$user" ] || user="$(id -un)"
+  if [ "$(id -u)" -eq 0 ] && [ "$user" != root ]; then
+    home="$(getent passwd "$user" 2>/dev/null | cut -d: -f6 || true)"
+    [ -n "$home" ] || home="/home/$user"
+    runuser -u "$user" -- env \
+      HOME="$home" USER="$user" LOGNAME="$user" \
+      PATH="/run/current-system/sw/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:${PATH:-}" \
+      git "$@"
+  else
+    git "$@"
+  fi
+}
+
 rebuild() {
   local mode="$1"
   printf '\nRunning nix flake check...\n'
@@ -82,24 +101,24 @@ pull_and_switch() {
     printf 'git is not installed; cannot pull.\n' >&2
     return 1
   fi
-  if ! git -C "$DIR" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  if ! repo_git -C "$DIR" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
     printf '%s is not a Git checkout; use option 3 to apply it.\n' "$DIR" >&2
     return 1
   fi
   printf '\nFetching origin main...\n'
-  if ! git -C "$DIR" fetch origin main; then
+  if ! repo_git -C "$DIR" fetch origin main; then
     printf 'Fetch failed. Check the network and the GitHub remote.\n' >&2
     return 1
   fi
   local behind ahead dirty
-  behind="$(git -C "$DIR" rev-list --count HEAD..origin/main)"
-  ahead="$(git -C "$DIR" rev-list --count origin/main..HEAD)"
-  dirty="$(git -C "$DIR" status --porcelain --untracked-files=normal)"
+  behind="$(repo_git -C "$DIR" rev-list --count HEAD..origin/main)"
+  ahead="$(repo_git -C "$DIR" rev-list --count origin/main..HEAD)"
+  dirty="$(repo_git -C "$DIR" status --porcelain --untracked-files=normal)"
 
   # A hard reset would drop local commits. Stop and let the user save them.
   if [ "$ahead" -gt 0 ]; then
     printf '\nThis checkout has %s local commit(s) that are not on origin/main:\n' "$ahead"
-    git -C "$DIR" --no-pager log --oneline --no-decorate origin/main..HEAD
+    repo_git -C "$DIR" --no-pager log --oneline --no-decorate origin/main..HEAD
     printf '\nA reset to origin/main would lose them. Nothing was changed.\n'
     printf 'Save them first, for example:\n'
     printf '  git -C %s branch backup/local-%s\n' "$DIR" "$(date +%Y%m%d-%H%M%S)"
@@ -109,9 +128,9 @@ pull_and_switch() {
 
   if [ "$behind" -gt 0 ]; then
     printf '\nNew commits on origin/main:\n'
-    git -C "$DIR" --no-pager log --oneline --no-decorate HEAD..origin/main
+    repo_git -C "$DIR" --no-pager log --oneline --no-decorate HEAD..origin/main
     printf '\nChanged files:\n'
-    git -C "$DIR" --no-pager diff --stat HEAD..origin/main
+    repo_git -C "$DIR" --no-pager diff --stat HEAD..origin/main
     if [ -n "$dirty" ]; then
       printf '\nLocal changes will be saved in a Git stash before the pull:\n'
       printf '%s\n' "$dirty"
@@ -122,7 +141,7 @@ pull_and_switch() {
     fi
     if [ -n "$dirty" ]; then
       printf '\nSaving local changes in a Git stash...\n'
-      if ! git -C "$DIR" stash push --include-untracked \
+      if ! repo_git -C "$DIR" stash push --include-untracked \
           --message "nix-switch save $(date '+%Y-%m-%d %H:%M:%S')"; then
         printf '\nCould not save the local changes. Nothing was changed.\n' >&2
         return 1
@@ -131,7 +150,7 @@ pull_and_switch() {
       printf 'Restore them with: git -C %s stash pop\n' "$DIR"
     fi
     printf '\nUpdating the config to origin/main...\n'
-    if ! git -C "$DIR" reset --hard origin/main; then
+    if ! repo_git -C "$DIR" reset --hard origin/main; then
       printf 'The config update failed.\n' >&2
       return 1
     fi
@@ -142,7 +161,7 @@ pull_and_switch() {
       return 0
     fi
   fi
-  printf 'Now at: %s\n' "$(git -C "$DIR" rev-parse --short HEAD)"
+  printf 'Now at: %s\n' "$(repo_git -C "$DIR" rev-parse --short HEAD)"
   rebuild switch || return 1
   printf '\nActive generation:\n'
   current="$(readlink -f /nix/var/nix/profiles/system 2>/dev/null || true)"

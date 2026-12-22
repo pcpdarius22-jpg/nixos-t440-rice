@@ -70,7 +70,7 @@ id eyit
 ls -ld /home/eyit
 ```
 
-`id eyit` must show `uid=1000(eyit)` and group `eyit`.
+`id eyit` must show `uid=1000(eyit)` and primary group `users` (`gid=100(users)`).
 
 ---
 

@@ -8,5 +8,8 @@ fi
 rate="${RICE_AUDIO_RATE:-48000}"
 studio="${RICE_STUDIO_QUANTUM:-512}"
 safe="${RICE_SAFE_QUANTUM:-1024}"
-pw-metadata -n settings 0 clock.force-quantum 0 >/dev/null
-notify-send "Audio" "normal graph; configured ${rate} Hz / ${studio} studio / ${safe} safe"
+if ! pw-metadata -n settings 0 clock.force-quantum 0 >/dev/null; then
+  printf 'audio-normal: cannot talk to PipeWire. Is the audio session running?\n' >&2
+  exit 1
+fi
+notify-send "Audio" "normal graph; configured ${rate} Hz / ${studio} studio / ${safe} safe" 2>/dev/null || true

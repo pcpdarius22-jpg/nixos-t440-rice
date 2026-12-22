@@ -34,6 +34,33 @@ user_service_active() {
   return 1
 }
 
+# Run a command as the user who called sudo, with that user's session
+# environment. Root cannot see the user's PipeWire session, so wpctl as
+# root would say PipeWire is not running.
+user_command() {
+  local target="${SUDO_USER:-}" uid home wayland
+  if [ "$is_root" -eq 1 ] && [ -n "$target" ] && [ "$target" != root ]; then
+    uid="$(id -u "$target" 2>/dev/null || true)"
+    [ -n "$uid" ] || return 1
+    home="$(getent passwd "$target" 2>/dev/null | cut -d: -f6 || true)"
+    [ -n "$home" ] || return 1
+    wayland="${WAYLAND_DISPLAY:-}"
+    if [ -z "$wayland" ]; then
+      for sock in /run/user/"$uid"/wayland-*; do
+        [ -S "$sock" ] || continue
+        wayland="${sock##*/}"
+        break
+      done
+    fi
+    runuser -u "$target" -- env HOME="$home" USER="$target" LOGNAME="$target" \
+      XDG_RUNTIME_DIR="/run/user/$uid" DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" \
+      XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=GNOME WAYLAND_DISPLAY="${wayland:-wayland-0}" \
+      PATH="/run/current-system/sw/bin:${PATH:-}" "$@"
+  else
+    "$@"
+  fi
+}
+
 section "Boot"
 if have bootctl; then
   esp="$(bootctl --print-esp-path 2>/dev/null || true)"
@@ -226,8 +253,15 @@ done
 [ -n "$ext_name" ] && ok "external screen on $ext_name" \
   || warn "no external screen connected (the AOC needs DP-1 or HDMI-A-1); normal away from the desk"
 
-# Brightness works without a graphical session.
-bl="$(ls -d /sys/class/backlight/* 2>/dev/null | head -n1)"
+# Brightness works without a graphical session. Prefer intel_backlight:
+# acpi_video0 can also exist, but it does not drive this panel and can
+# report 0 even when the screen is on.
+bl=""
+for cand in /sys/class/backlight/intel_backlight /sys/class/backlight/*; do
+  [ -d "$cand" ] || continue
+  bl="$cand"
+  break
+done
 if [ -n "$bl" ]; then
   cur="$(read_first "$bl/brightness")"
   max="$(read_first "$bl/max_brightness")"
@@ -244,9 +278,10 @@ fi
 info "screen layout (AOC main, panel to its right) is set in GNOME Settings -> Displays"
 
 section "Default audio sink"
-if have wpctl && wpctl inspect @DEFAULT_AUDIO_SINK@ >/dev/null 2>&1; then
-  sink_name="$(wpctl inspect @DEFAULT_AUDIO_SINK@ 2>/dev/null | grep -o 'node\.name = "[^"]*"' | head -n1 | cut -d'"' -f2)"
-  sink_desc="$(wpctl inspect @DEFAULT_AUDIO_SINK@ 2>/dev/null | grep -o 'node\.description = "[^"]*"' | head -n1 | cut -d'"' -f2)"
+if have wpctl && user_command wpctl inspect @DEFAULT_AUDIO_SINK@ >/dev/null 2>&1; then
+  sink_info="$(user_command wpctl inspect @DEFAULT_AUDIO_SINK@ 2>/dev/null || true)"
+  sink_name="$(printf '%s\n' "$sink_info" | grep -o 'node\.name = "[^"]*"' | head -n1 | cut -d'"' -f2)"
+  sink_desc="$(printf '%s\n' "$sink_info" | grep -o 'node\.description = "[^"]*"' | head -n1 | cut -d'"' -f2)"
   info "default sink: ${sink_desc:-unknown} (${sink_name:-unknown})"
   case "$sink_name" in
     alsa_output.usb-*) ok "the USB interface (ESI U22 XT) is the default sink" ;;
@@ -269,7 +304,7 @@ else
   warn "no ALSA sound card detected"
 fi
 if have systemctl; then
-  if user_service_active pipewire || { have wpctl && wpctl status >/dev/null 2>&1; }; then
+  if user_service_active pipewire || { have wpctl && user_command wpctl status >/dev/null 2>&1; }; then
     ok "PipeWire user session active"
   else
     info "PipeWire not running in this session (normal on a text console)"

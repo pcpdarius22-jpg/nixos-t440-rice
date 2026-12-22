@@ -95,10 +95,12 @@ run_sh 'systemctl list-timers --all --no-pager 2>/dev/null | head -20'
 run_sh 'cat /proc/cmdline'
 
 section "Config checkout"
-run git -C /etc/nixos log -1 --oneline
-run git -C /etc/nixos status --short
-run_sh 'git -C /etc/nixos rev-list --count origin/main..HEAD 2>/dev/null'
-run_sh 'git -C /etc/nixos rev-list --count HEAD..origin/main 2>/dev/null'
+# Run Git as the report user. Under sudo, root is another owner of the
+# checkout and Git can refuse it as a dubious directory.
+run_user git -C /etc/nixos log -1 --oneline
+run_user git -C /etc/nixos status --short
+run_user_sh 'git -C /etc/nixos rev-list --count origin/main..HEAD 2>/dev/null'
+run_user_sh 'git -C /etc/nixos rev-list --count HEAD..origin/main 2>/dev/null'
 run_sh 'ls -l /etc/nixos/system/hardware-local.nix 2>/dev/null || echo "no hardware-local.nix"'
 run jq -r '"nixpkgs rev: " + .nodes.nixpkgs.locked.rev' /etc/nixos/flake.lock
 
@@ -158,8 +160,10 @@ else
 fi
 
 section "Journal errors"
-run_sh 'journalctl -p err -b --no-pager -n 80 2>/dev/null'
-run_user_sh 'journalctl --user -p err -b --no-pager -n 40 2>/dev/null'
+# Drop the known noise (duplicate dbus-broker names, the autologin keyring
+# line) and stack-trace continuation lines, so real errors are visible.
+run_sh 'journalctl -p err -b -q --no-pager 2>/dev/null | grep -vE "dbus-broker(-launch)?\\[[0-9]+\\]: Ignoring duplicate name|gkr-pam: couldn.t unlock the login keyring" | grep -vE "^[[:space:]]" | tail -n 80'
+run_user_sh 'journalctl --user -p err -b -q --no-pager 2>/dev/null | grep -vE "^[[:space:]]" | tail -n 40'
 
 section "Doctors"
 if command -v system-doctor >/dev/null 2>&1; then

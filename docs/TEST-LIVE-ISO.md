@@ -53,7 +53,7 @@ a real screen and a real keyboard, so nothing here can check them for you.
 2. **The launcher.** Press the `Super` key. Firefox, Files, Terminal and
    GParted must be there. This is the same list as the live ISO.
 3. **Brightness keys.** Press the two brightness keys. The panel must change.
-   If it does not, run `sudo brightnessctl set 50%`.
+   If it does not, run `sudo "$(command -v brightnessctl)" set 50%`.
 4. **The way back.** Open the top-right menu to log out. If the screen is
    frozen, press `Ctrl+Alt+F3`, log in as `eyit`, then run
    `sudo systemctl restart gdm`. `root` on that same console is the recovery
