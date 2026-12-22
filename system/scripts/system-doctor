@@ -315,7 +315,10 @@ if have journalctl; then
   # timing errors and can come with screen freezes or flicker.
   # Indented lines are a stack trace that belongs to the line above, so
   # one crash counts as one error line, not many.
-  journal_noise='dbus-broker(-launch)?\[[0-9]+\]: Ignoring duplicate name'
+  # GDM logs in eyit without a password (autoLogin). PAM then has no
+  # password to unlock the login keyring, so gkr-pam logs an error on every
+  # boot. That is expected with autoLogin, not a fault.
+  journal_noise='dbus-broker(-launch)?\[[0-9]+\]: Ignoring duplicate name|gkr-pam: couldn.t unlock the login keyring'
   errs=$(journalctl -p err -b -q --no-pager 2>/dev/null \
     | grep -vE "$journal_noise" | grep -vE '^[[:space:]]' \
     | grep -c . || true)

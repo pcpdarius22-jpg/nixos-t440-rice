@@ -299,15 +299,16 @@ grep -Fq 'USB_AUTOSUSPEND = 0;' "$ROOT/system/power.nix" && ok 'USB autosuspend 
 grep -Fq 'path:/etc/nixos#thinkpad' "$ROOT/system/foundation.nix" && ok 'system-check reads the working tree, not the last commit' || bad 'system-check flake path'
 grep -Fq '/sys/power/mem_sleep' "$ROOT/system/scripts/system-doctor" && ok 'doctor reports the suspend state' || bad 'doctor suspend state'
 grep -Fq 'booted kernel and initrd match' "$ROOT/system/scripts/system-doctor" && ok 'doctor warns when this boot uses an older generation' || bad 'doctor booted generation check'
-journal_noise='dbus-broker(-launch)?\[[0-9]+\]: Ignoring duplicate name'
+journal_noise='dbus-broker(-launch)?\[[0-9]+\]: Ignoring duplicate name|gkr-pam: couldn.t unlock the login keyring'
 journal_sample="Dec 22 19:17:27 thinkpad dbus-broker-launch[1724]: Ignoring duplicate name 'org.freedesktop.IBus' in service file '/nix/store/x-ibus.service'
+Dec 22 20:12:39 thinkpad (d-stdio-bridge)[3430]: gkr-pam: couldn't unlock the login keyring.
 Dec 22 19:41:43 thinkpad kernel: i915 0000:00:02.0: [drm] *ERROR* Atomic update failure on pipe B (start=117310 end=117311)
 Dec 22 19:41:44 thinkpad systemd-coredump[1454]: Process 1430 (.gvfsd-fuse-wra) of user 1000 dumped core.
                                                  Stack trace of thread 1430:
                                                  #0  0x000075723dea8432 __syscall_cancel_arch (libc.so.6 + 0xa8432)
 Dec 22 19:41:45 thinkpad kernel: real problem happened"
 journal_left="$(printf '%s\n' "$journal_sample" | grep -vE "$journal_noise" | grep -vE '^[[:space:]]' | grep -c . || true)"
-[ "$journal_left" -eq 3 ] && ok 'journal warning ignores dbus-broker duplicate names, keeps the i915 error, and counts a coredump stack trace once' || bad 'journal noise filter'
+[ "$journal_left" -eq 3 ] && ok 'journal warning ignores dbus-broker duplicate names and the autologin keyring line, keeps the i915 error, and counts a coredump stack trace once' || bad 'journal noise filter'
 grep -Fq 'journal_noise=' "$ROOT/system/scripts/system-doctor" && ok 'system-doctor defines the journal noise filter' || bad 'system-doctor journal noise filter'
 grep -Fq 'home-manager-eyit".environment.GIO_USE_VFS = "local"' "$ROOT/flake.nix" && ok 'Home Manager activation does not start gvfsd-fuse (gvfs 1.62 boot crash)' || bad 'Home Manager gvfs workaround'
 
