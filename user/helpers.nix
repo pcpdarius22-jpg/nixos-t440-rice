@@ -17,6 +17,9 @@ in
   home.file.".local/bin/rice-yazi"          = { source = ./scripts/rice-yazi; executable = true; };
   home.file.".local/bin/nix-rollback"       = { source = ./scripts/nix-rollback; executable = true; };
   home.file.".local/bin/nix-snapshot"       = { source = ./scripts/nix-snapshot; executable = true; };
+  home.file.".local/bin/laptop-report"      = { source = ./scripts/laptop-report; executable = true; };
+  home.file.".local/bin/bottles-setup"      = { source = ./scripts/bottles-setup; executable = true; };
+  home.file.".local/bin/flatpak-pin"        = { source = ./scripts/flatpak-pin; executable = true; };
 
   # Neovim stays as the terminal editor, but its desktop entry is hidden from
   # the app grid. This file has the same name as the packaged entry, so it

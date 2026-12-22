@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -euo pipefail
+# Install Bottles from Flathub for the current user. No sudo is needed.
+# Run this after nix-switch enables Flatpak.
+
+APP="com.usebottles.bottles"
+
+if ! command -v flatpak >/dev/null 2>&1; then
+  printf 'flatpak is not installed. Run nix-switch to apply the config first.\n' >&2
+  exit 1
+fi
+
+printf 'Adding the Flathub app source...\n'
+flatpak remote-add --user --if-not-exists flathub \
+  https://flathub.org/repo/flathub.flatpakrepo
+
+if flatpak info --user "$APP" >/dev/null 2>&1; then
+  printf 'Bottles is already installed.\n'
+else
+  printf 'Installing Bottles (%s)...\n' "$APP"
+  flatpak install --user --noninteractive -y flathub "$APP"
+fi
+
+printf '\nBottles is ready. Start it from the app grid.\n'
+printf 'To stop Bottles updates: flatpak-pin %s\n' "$APP"

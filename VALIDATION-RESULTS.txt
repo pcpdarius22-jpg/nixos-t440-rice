@@ -1,11 +1,5 @@
 Foundation pre-install static/regression validation
 
-Snapshot, not a live report: this file holds the output of one run on
-2026-12-21. Run `bash validate-clean.sh` for the current result. The full Nix
-evaluation is listed at the end.
-
-Foundation pre-install static/regression validation
-
 Shell syntax
 OK   bash: install-clean.sh
 OK   bash: validate-clean.sh
@@ -13,7 +7,9 @@ OK   bash: system/scripts/audio-safe
 OK   bash: system/scripts/system-doctor
 OK   bash: user/scripts/audio-lowlatency
 OK   bash: user/scripts/audio-normal
-OK   bash: user/scripts/flatpak-bootstrap
+OK   bash: user/scripts/bottles-setup
+OK   bash: user/scripts/flatpak-pin
+OK   bash: user/scripts/laptop-report
 OK   bash: user/scripts/nix-rollback
 OK   bash: user/scripts/nix-snapshot
 OK   bash: user/scripts/nix-switch
@@ -57,11 +53,20 @@ OK   launcher holds GParted like the live ISO
 OK   live ISO app installed: firefox
 OK   live ISO app installed: gparted
 OK   live ISO app installed: gnome-terminal
-OK   live ISO app installed: vim
 OK   live ISO app installed: nano
+OK   vim is not installed
+OK   GNOME app removed: cheese
+OK   GNOME app removed: simple-scan
+OK   GNOME app removed: gnome-maps
+OK   GNOME app removed: gnome-contacts
+OK   GNOME app removed: epiphany
 OK   no local search indexer (lean)
 OK   no file index database (lean)
 OK   no GNOME games
+OK   Flatpak is enabled for Bottles
+OK   bottles-setup installs Bottles from Flathub
+OK   flatpak-pin can stop app updates
+OK   RetroArch is not in the config
 OK   desktop does not suspend by itself
 OK   tour and help viewer excluded
 OK   speechd off
@@ -79,6 +84,9 @@ OK   script installed: reaper-pw
 OK   script installed: reaper-check
 OK   script installed: win-plugin
 OK   script installed: nix-switch
+OK   script installed: bottles-setup
+OK   script installed: flatpak-pin
+OK   script installed: laptop-report
 OK   bash syntax: user/scripts/reaper-check
 OK   bash syntax: user/scripts/win-plugin
 OK   bash syntax: user/scripts/nix-switch
@@ -97,6 +105,9 @@ OK   reaper-check reads the icon file
 OK   nix-switch says the disk data stays
 OK   nix-switch checks the flake before every rebuild
 OK   nix-switch shows and asks before a hard reset
+OK   nix-switch stops when local commits are ahead of origin/main
+OK   nix-switch saves dirty changes in a Git stash
+OK   GNOME Software automatic updates are off
 OK   nix-switch says boot menu, not GRUB
 OK   old helper removed: nix-pull
 OK   old helper removed: nix-test

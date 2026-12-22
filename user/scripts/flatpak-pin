@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+set -euo pipefail
+# Stop or allow updates for one Flatpak app.
+#   flatpak-pin APP          pin the app (no updates)
+#   flatpak-pin --unpin APP  allow updates again
+#   flatpak-pin --list       show pinned apps
+
+usage() {
+  printf 'Use:\n'
+  printf '  flatpak-pin APP          stop updates for one app\n'
+  printf '  flatpak-pin --unpin APP  allow updates again\n'
+  printf '  flatpak-pin --list       show pinned apps\n'
+}
+
+if ! command -v flatpak >/dev/null 2>&1; then
+  printf 'flatpak is not installed. Run nix-switch to apply the config first.\n' >&2
+  exit 1
+fi
+
+case "${1:-}" in
+  ''|-h|--help)
+    usage
+    exit 0
+    ;;
+  --list)
+    printf 'Pinned apps:\n'
+    flatpak mask --user
+    ;;
+  --unpin)
+    [ "$#" -eq 2 ] || { usage >&2; exit 2; }
+    flatpak mask --user --remove "$2"
+    printf 'Updates are allowed again for %s.\n' "$2"
+    ;;
+  *)
+    [ "$#" -eq 1 ] || { usage >&2; exit 2; }
+    flatpak mask --user "$1"
+    printf '%s is pinned. Flatpak will not update it.\n' "$1"
+    printf 'Unpin with: flatpak-pin --unpin %s\n' "$1"
+    ;;
+esac

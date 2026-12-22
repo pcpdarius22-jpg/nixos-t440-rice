@@ -1,0 +1,155 @@
+#!/usr/bin/env bash
+# laptop-report - read-only diagnostics report for the ThinkPad T440.
+# Usage: laptop-report [OUTPUT.txt]
+# For the full report (SMART, boot loader, full TLP data): sudo laptop-report
+# The report holds system details only. It does not include passwords or keys.
+set -uo pipefail
+umask 077
+
+RUN_USER="${SUDO_USER:-$(id -un)}"
+RUN_HOME="$(getent passwd "$RUN_USER" 2>/dev/null | cut -d: -f6 || true)"
+[ -n "$RUN_HOME" ] || RUN_HOME="$HOME"
+OUT="${1:-$RUN_HOME/laptop-report-$(hostname -s 2>/dev/null || echo laptop)-$(date +%Y%m%d-%H%M%S).txt}"
+PATH="/run/current-system/sw/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:${PATH:-}"
+
+mkdir -p "$(dirname "$OUT")" 2>/dev/null || true
+: > "$OUT" || { printf 'Cannot write %s\n' "$OUT" >&2; exit 1; }
+exec 3>&1
+exec > "$OUT" 2>&1
+
+as_root=0
+[ "$(id -u)" -eq 0 ] && [ "$RUN_USER" != root ] && as_root=1
+RUN_UID="$(id -u "$RUN_USER" 2>/dev/null || echo 0)"
+
+run() {
+  printf '\n$ %s\n' "$*"
+  "$@" 2>&1 || printf '(command failed or missing)\n'
+}
+run_sh() {
+  printf '\n$ %s\n' "$*"
+  bash -c "$*" 2>&1 || printf '(command failed or missing)\n'
+}
+run_user() {
+  printf '\n$ %s\n' "$*"
+  if [ "$as_root" -eq 1 ]; then
+    runuser -u "$RUN_USER" -- env HOME="$RUN_HOME" USER="$RUN_USER" LOGNAME="$RUN_USER" \
+      XDG_RUNTIME_DIR="/run/user/$RUN_UID" DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$RUN_UID/bus" \
+      PATH="$PATH" "$@" 2>&1 || printf '(command failed or missing)\n'
+  else
+    "$@" 2>&1 || printf '(command failed or missing)\n'
+  fi
+}
+run_user_sh() {
+  printf '\n$ %s\n' "$*"
+  if [ "$as_root" -eq 1 ]; then
+    runuser -u "$RUN_USER" -- env HOME="$RUN_HOME" USER="$RUN_USER" LOGNAME="$RUN_USER" \
+      XDG_RUNTIME_DIR="/run/user/$RUN_UID" DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$RUN_UID/bus" \
+      PATH="$PATH" bash -c "$*" 2>&1 || printf '(command failed or missing)\n'
+  else
+    bash -c "$*" 2>&1 || printf '(command failed or missing)\n'
+  fi
+}
+section() { printf '\n\n===== %s =====\n' "$*"; }
+
+section "Report"
+printf 'date: %s\n' "$(date -Is)"
+printf 'host: %s\n' "$(hostname 2>/dev/null || echo unknown)"
+printf 'user: %s (report runner uid=%s, sudo user=%s)\n' "$RUN_USER" "$(id -u)" "${SUDO_USER:-none}"
+printf 'kernel: %s\n' "$(uname -r)"
+printf 'arch: %s\n' "$(uname -m)"
+
+section "NixOS and generations"
+run nixos-version
+run uname -a
+run uptime
+run_sh 'readlink -f /run/current-system; readlink -f /nix/var/nix/profiles/system'
+run_sh 'nix-env --list-generations -p /nix/var/nix/profiles/system 2>/dev/null | tail -15'
+run_sh 'systemctl get-default 2>/dev/null; systemctl is-system-running 2>/dev/null'
+run_sh 'systemctl --failed --no-legend --plain 2>/dev/null'
+run_user_sh 'systemctl --user --failed --no-legend --plain 2>/dev/null'
+run_sh 'systemctl list-timers --all --no-pager 2>/dev/null | head -20'
+run_sh 'cat /proc/cmdline'
+
+section "Config checkout"
+run git -C /etc/nixos log -1 --oneline
+run git -C /etc/nixos status --short
+run_sh 'git -C /etc/nixos rev-list --count origin/main..HEAD 2>/dev/null'
+run_sh 'git -C /etc/nixos rev-list --count HEAD..origin/main 2>/dev/null'
+run_sh 'ls -l /etc/nixos/system/hardware-local.nix 2>/dev/null || echo "no hardware-local.nix"'
+run_sh "awk '/\"nixpkgs\"/{f=1} f&&/\"rev\"/{gsub(/[\",]/,\"\"); print \"nixpkgs rev: \" \$2; exit}' /etc/nixos/flake.lock 2>/dev/null"
+
+section "Storage"
+run df -hT / /boot /home
+run lsblk -o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINTS,MODEL
+run free -h
+run swapon --show
+run_sh 'du -sh /nix/store /var/log/journal /home/eyit 2>/dev/null'
+run_sh 'wc -l < <(find /nix/var/nix/profiles -maxdepth 1 -name "system-*-link" 2>/dev/null)'
+
+section "Hardware"
+run uname -r
+run_sh "lspci -nnk 2>/dev/null | grep -EA3 'VGA|3D|Audio|Network'"
+run lsusb
+run_sh 'sensors 2>/dev/null'
+run_sh 'awk "/^(status|level|speed):/{print}" /proc/acpi/ibm/fan 2>/dev/null || echo "no fan interface"'
+run_sh 'for s in tlp thermald thinkfan NetworkManager bluetooth gdm smartd fstrim.timer nixos-generation-trimmer.timer fwupd-refresh.timer; do printf "%s: " "$s"; systemctl is-active "$s" 2>/dev/null || true; done'
+run_sh 'for b in /sys/class/power_supply/BAT*; do [ -e "$b" ] || continue; printf "%s: capacity=%s status=%s start=%s stop=%s\n" "$(basename "$b")" "$(cat "$b/capacity" 2>/dev/null)" "$(cat "$b/status" 2>/dev/null)" "$(cat "$b/charge_control_start_threshold" 2>/dev/null)" "$(cat "$b/charge_control_stop_threshold" 2>/dev/null)"; done'
+run_sh 'tlp-stat -s 2>/dev/null | head -60'
+run_sh 'tlp-stat -b 2>/dev/null | head -100'
+run_sh 'tlp-stat -p 2>/dev/null | head -60'
+run_sh 'fwupdmgr get-devices 2>/dev/null | head -80'
+
+section "Audio and displays"
+run_user_sh 'systemctl --user is-active pipewire wireplumber pipewire-pulse 2>/dev/null'
+run_user wpctl status
+run_user_sh 'wpctl inspect @DEFAULT_AUDIO_SINK@ 2>/dev/null | head -40'
+run_user_sh 'pw-metadata -n default 2>/dev/null | head -25'
+run_user_sh 'pw-jack --version 2>/dev/null || true; command -v pw-jack || true'
+run_user_sh 'for s in /sys/class/drm/card*-*/status; do [ -r "$s" ] || continue; printf "%s: %s\n" "$(basename "$(dirname "$s")")" "$(cat "$s")"; done'
+run_user_sh 'for b in /sys/class/backlight/*; do [ -e "$b" ] || continue; printf "%s: %s/%s\n" "$(basename "$b")" "$(cat "$b/brightness" 2>/dev/null)" "$(cat "$b/max_brightness" 2>/dev/null)"; done'
+run_user vainfo
+run_sh 'cat /proc/asound/cards 2>/dev/null'
+
+section "Network and Bluetooth"
+run_sh 'nmcli -t -f DEVICE,TYPE,STATE device 2>/dev/null'
+run_sh 'nmcli -t -f RUNNING,WIFI,WWAN device show 2>/dev/null | head -20'
+run_sh 'ip -br addr 2>/dev/null'
+run_sh 'rfkill list 2>/dev/null'
+run_sh 'systemctl is-active NetworkManager bluetooth 2>/dev/null'
+
+section "Flatpak and Bottles"
+run flatpak --version
+run_user flatpak remotes --columns=name,url,options
+run_user flatpak list --app --columns=application,version,branch,origin
+run_user flatpak mask --user
+run_user_sh 'flatpak info --user com.usebottles.bottles 2>/dev/null | head -30'
+
+section "Root-only checks"
+if [ "$(id -u)" -eq 0 ]; then
+  run bootctl status
+  run_sh 'src=$(findmnt -no SOURCE / 2>/dev/null); disk=$(lsblk -ndo PKNAME "$src" 2>/dev/null); echo "root source: $src disk: $disk"; if [ -n "$disk" ]; then smartctl -H "/dev/$disk"; smartctl -A "/dev/$disk" | head -80; fi'
+  run_sh 'ls -l /boot/loader/entries 2>/dev/null; find /boot/loader/entries -name "*.conf" 2>/dev/null | wc -l'
+else
+  printf 'Not run as root. Run "sudo laptop-report" for SMART, boot loader and full TLP data.\n'
+fi
+
+section "Journal errors"
+run_sh 'journalctl -p err -b --no-pager -n 80 2>/dev/null'
+run_user_sh 'journalctl --user -p err -b --no-pager -n 40 2>/dev/null'
+
+section "Doctors"
+if command -v system-doctor >/dev/null 2>&1; then
+  run_user system-doctor
+else
+  printf 'system-doctor not found on PATH\n'
+fi
+if command -v rice-doctor >/dev/null 2>&1; then
+  run_user rice-doctor
+elif [ -x "$RUN_HOME/.local/bin/rice-doctor" ]; then
+  run_user "$RUN_HOME/.local/bin/rice-doctor"
+else
+  printf 'rice-doctor not found\n'
+fi
+
+printf '\n===== End of report =====\n'
+printf 'Report saved to: %s\n' "$OUT" >&3

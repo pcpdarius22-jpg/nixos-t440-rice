@@ -101,8 +101,11 @@ type only the name:
 - `nix-switch` is a menu for the config. It can pull the newest config from
   GitHub and switch, test local changes, or apply local changes. It finds
   `/etc/nixos` by itself. Before a pull it shows the new commits and asks; it
-  runs `nix flake check` before every switch. Local tracked edits go away on a
-  pull; `system/hardware-local.nix` stays, because Git ignores it.
+  runs `nix flake check` before every switch. If the checkout is ahead of
+  `origin/main`, it stops and tells you how to save the local commits. Local
+  edits are saved in a Git stash before a pull; restore them with
+  `git -C /etc/nixos stash pop`. `system/hardware-local.nix` stays, because Git
+  ignores it.
 - `reaper-check` tests the icon file, the helper and the JACK link. Start REAPER
   from the grid first, then run it.
 - `win-plugin` adds the Windows plugin folder to `yabridgectl` once and runs
@@ -127,6 +130,23 @@ panics with `arg 'path_auto'` `ArgAction` should be one of `SetTrue`,
 `SetFalse`. It is also not needed. `yabridgectl sync` puts the Linux files in
 `~/.vst/yabridge`, the default, and finds its own files through the Nix profile.
 Upstream bug: https://github.com/robbert-vdh/yabridge/issues/345
+
+## Flatpak, Bottles and updates
+
+Flatpak is enabled for Bottles. After a switch, run `bottles-setup` once. It
+adds Flathub for your user and installs Bottles (`com.usebottles.bottles`). Run
+it without `sudo`.
+
+NixOS apps do not update on their own. They change only when you run
+`nix-switch` and update `flake.lock` on purpose. Flatpak apps do not update on
+their own either: GNOME Software automatic updates are off. To hold one Flatpak
+app at its current version, run `flatpak-pin APP`; allow updates again with
+`flatpak-pin --unpin APP`; list pins with `flatpak-pin --list`. A pinned app
+misses security fixes until you unpin it.
+
+Run `laptop-report` to write a text file with the full laptop diagnostics.
+Run `sudo laptop-report` for the extra root-only checks (SMART, boot loader,
+full TLP data).
 
 Then start REAPER from the icon and run "Rescan" in Preferences -> Plug-ins.
 After a Wine or yabridge update, run `yabridgectl sync` again. The plugin files

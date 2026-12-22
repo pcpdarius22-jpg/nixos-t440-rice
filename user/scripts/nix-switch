@@ -59,20 +59,44 @@ pull_and_switch() {
     printf 'Fetch failed. Check the network and the GitHub remote.\n' >&2
     return 1
   fi
-  local behind
+  local behind ahead dirty
   behind="$(git -C "$DIR" rev-list --count HEAD..origin/main)"
+  ahead="$(git -C "$DIR" rev-list --count origin/main..HEAD)"
+  dirty="$(git -C "$DIR" status --porcelain --untracked-files=normal)"
+
+  # A hard reset would drop local commits. Stop and let the user save them.
+  if [ "$ahead" -gt 0 ]; then
+    printf '\nThis checkout has %s local commit(s) that are not on origin/main:\n' "$ahead"
+    git -C "$DIR" --no-pager log --oneline --no-decorate origin/main..HEAD
+    printf '\nA reset to origin/main would lose them. Nothing was changed.\n'
+    printf 'Save them first, for example:\n'
+    printf '  git -C %s branch backup/local-%s\n' "$DIR" "$(date +%Y%m%d-%H%M%S)"
+    printf '  git -C %s push origin <branch>\n' "$DIR"
+    return 1
+  fi
+
   if [ "$behind" -gt 0 ]; then
     printf '\nNew commits on origin/main:\n'
     git -C "$DIR" --no-pager log --oneline --no-decorate HEAD..origin/main
     printf '\nChanged files:\n'
     git -C "$DIR" --no-pager diff --stat HEAD..origin/main
-    if [ -n "$(git -C "$DIR" status --porcelain --untracked-files=no)" ]; then
-      printf '\nThese local tracked changes will be lost:\n'
-      git -C "$DIR" --no-pager diff --stat
+    if [ -n "$dirty" ]; then
+      printf '\nLocal changes will be saved in a Git stash before the pull:\n'
+      printf '%s\n' "$dirty"
     fi
     if ! ask "Pull these commits and switch to them?"; then
       printf 'Nothing was changed.\n'
       return 0
+    fi
+    if [ -n "$dirty" ]; then
+      printf '\nSaving local changes in a Git stash...\n'
+      if ! git -C "$DIR" stash push --include-untracked \
+          --message "nix-switch save $(date '+%Y-%m-%d %H:%M:%S')"; then
+        printf '\nCould not save the local changes. Nothing was changed.\n' >&2
+        return 1
+      fi
+      printf 'Saved. List stashes with: git -C %s stash list\n' "$DIR"
+      printf 'Restore them with: git -C %s stash pop\n' "$DIR"
     fi
     printf '\nUpdating the config to origin/main...\n'
     if ! git -C "$DIR" reset --hard origin/main; then

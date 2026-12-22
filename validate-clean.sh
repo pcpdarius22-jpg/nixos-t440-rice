@@ -73,11 +73,10 @@ done
 grep -Fq 'services.gnome.localsearch.enable = false;' "$ROOT/system/desktop.nix" && ok 'no local search indexer (lean)' || bad 'localsearch'
 grep -Fq 'services.gnome.tinysparql.enable = false;' "$ROOT/system/desktop.nix" && ok 'no file index database (lean)' || bad 'tinysparql'
 grep -Fq 'services.gnome.games.enable = false;' "$ROOT/system/desktop.nix" && ok 'no GNOME games' || bad 'gnome games'
-if grep -rEqi 'flatpak|retroarch' "$ROOT/system" "$ROOT/user"; then
-  bad 'Flatpak or RetroArch code still present'
-else
-  ok 'Flatpak and RetroArch removed'
-fi
+grep -Fq 'services.flatpak.enable = true;' "$ROOT/system/desktop.nix" && ok 'Flatpak is enabled for Bottles' || bad 'Flatpak is not enabled'
+grep -Fq 'com.usebottles.bottles' "$ROOT/user/scripts/bottles-setup" && ok 'bottles-setup installs Bottles from Flathub' || bad 'bottles-setup'
+grep -Fq 'flatpak mask --user' "$ROOT/user/scripts/flatpak-pin" && ok 'flatpak-pin can stop app updates' || bad 'flatpak-pin'
+! grep -rEqi 'retroarch' "$ROOT/system" "$ROOT/user" && ok 'RetroArch is not in the config' || bad 'RetroArch is still present'
 grep -Fq 'gdm.autoSuspend = false;' "$ROOT/system/desktop.nix" && ok 'desktop does not suspend by itself' || bad 'autoSuspend'
 grep -Fq 'environment.gnome.excludePackages' "$ROOT/system/desktop.nix" && ok 'tour and help viewer excluded' || bad 'excluded packages'
 grep -Fq 'services.speechd.enable = lib.mkForce false;' "$ROOT/system/desktop.nix" && ok 'speechd off' || bad 'speechd off'
@@ -93,7 +92,7 @@ fi
 [ ! -e "$ROOT/user/theme.nix" ] && ok 'the rice theme file is removed' || bad 'rice theme file still present'
 [ -s "$ROOT/user/helpers.nix" ] && ok 'helper module present' || bad 'helper module'
 grep -Fq './helpers.nix' "$ROOT/user/home.nix" && ok 'home.nix imports the helpers' || bad 'helpers import'
-for s in rice-doctor rice-check rice-fetch reaper-pw reaper-check win-plugin nix-switch; do
+for s in rice-doctor rice-check rice-fetch reaper-pw reaper-check win-plugin nix-switch bottles-setup flatpak-pin laptop-report; do
   grep -Fq ".local/bin/$s\"" "$ROOT/user/helpers.nix" && ok "script installed: $s" || bad "script install: $s"
 done
 for s in reaper-check win-plugin nix-switch; do
@@ -119,6 +118,9 @@ grep -Fq 'Exec=$HELPER %F' "$ROOT/user/scripts/reaper-check" && ok 'reaper-check
 grep -Fq 'hardware-local.nix' "$ROOT/user/scripts/nix-switch" && ok 'nix-switch says the disk data stays' || bad 'nix-switch warning'
 grep -Fq 'nix flake check' "$ROOT/user/scripts/nix-switch" && ok 'nix-switch checks the flake before every rebuild' || bad 'nix-switch flake check'
 grep -Fq 'reset --hard origin/main' "$ROOT/user/scripts/nix-switch" && grep -Fq 'ask "Pull these commits' "$ROOT/user/scripts/nix-switch" && ok 'nix-switch shows and asks before a hard reset' || bad 'nix-switch pull review'
+grep -Fq 'origin/main..HEAD' "$ROOT/user/scripts/nix-switch" && ok 'nix-switch stops when local commits are ahead of origin/main' || bad 'nix-switch ahead guard'
+grep -Fq 'stash push --include-untracked' "$ROOT/user/scripts/nix-switch" && ok 'nix-switch saves dirty changes in a Git stash' || bad 'nix-switch dirty guard'
+grep -Fq 'download-updates = false;' "$ROOT/user/home.nix" && ok 'GNOME Software automatic updates are off' || bad 'automatic updates still on'
 ! grep -Fq 'GRUB' "$ROOT/user/scripts/nix-switch" && ok 'nix-switch says boot menu, not GRUB' || bad 'nix-switch mentions GRUB'
 for s in nix-pull nix-test nix-apply nix-sync; do
   [ ! -e "$ROOT/user/scripts/$s" ] && ok "old helper removed: $s" || bad "old helper still present: $s"

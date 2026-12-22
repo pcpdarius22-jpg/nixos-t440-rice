@@ -133,6 +133,7 @@ services.gnome.games.enable
 environment.gnome.excludePackages
 services.upower.enable
 services.blueman.enable
+services.flatpak.enable
 xdg.portal.enable
 xdg.portal.extraPortals
 xdg.portal.config

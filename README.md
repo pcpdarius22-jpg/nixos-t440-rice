@@ -56,11 +56,15 @@ overwrites the disk UUIDs of the running machine.
 ```bash
 system-check      # evaluates and builds, changes nothing
 system-doctor     # read-only health report of the running system
+laptop-report     # write a full diagnostics report (.txt) to your home
 nix-switch        # menu: pull and switch, test local, or apply local
+bottles-setup     # add Flathub and install Bottles for your user
+flatpak-pin APP   # stop updates for one Flatpak app (--unpin to allow)
 ```
 
 `nix-switch` runs `nix flake check` before every switch. Before a pull it shows
-the new commits and asks first.
+the new commits and asks first. It stops if local commits are ahead of
+`origin/main`, and it saves dirty edits in a Git stash before a pull.
 
 `system-doctor` reports on boot, swap, power, thermals, the fan, network,
 storage, firmware and units. `rice-doctor` reports on the desktop:

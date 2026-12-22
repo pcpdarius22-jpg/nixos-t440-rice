@@ -86,6 +86,10 @@
     config.common.default = [ "gnome" "gtk" ];
   };
 
+  # Flatpak stays for Bottles. Run bottles-setup after the switch to install
+  # Bottles from Flathub for this user.
+  services.flatpak.enable = true;
+
   # The GNOME orca module turns this on; this machine has no screen reader use.
   services.speechd.enable = lib.mkForce false;
 
