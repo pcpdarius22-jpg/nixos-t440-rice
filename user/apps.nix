@@ -1,6 +1,48 @@
 { pkgs, lib, ... }:
 let
   rice = import ../rice-settings.nix;
+
+  # Linux plugins such as u-he Zebra3 ship as prebuilt binaries for generic
+  # Linux. They expect the standard loader /lib64/ld-linux-x86-64.so.2 and
+  # common desktop libs, which NixOS does not have at those paths. This FHS
+  # environment gives them that layout only while the installer runs.
+  linux-plugin = pkgs.buildFHSEnv {
+    name = "linux-plugin";
+    targetPkgs = pkgs: with pkgs; [
+      bash
+      coreutils
+      alsa-lib
+      gtk3
+      glib
+      cairo
+      gdk-pixbuf
+      pango
+      atk
+      freetype
+      fontconfig
+      zlib
+      expat
+      libuuid
+      libpng
+      libGL
+      xorg.libX11
+      xorg.libXext
+      xorg.libXrender
+      xorg.libXrandr
+      xorg.libXi
+      xorg.libXcursor
+      xorg.libXfixes
+      xorg.libXinerama
+      xorg.libxcb
+      xorg.xcbutil
+      xorg.xcbutilcursor
+      xorg.xcbutilimage
+      xorg.xcbutilkeysyms
+      xorg.xcbutilrenderutil
+      xorg.xcbutilwm
+    ];
+    runScript = ''exec "$@"'';
+  };
 in
 {
   # The desktop apps (Firefox, Nautilus, Terminal, GParted, GNOME apps) come
@@ -36,6 +78,9 @@ in
     # files into ~/.vst and ~/.vst3, which is where REAPER looks.
     yabridge
     yabridgectl
+
+    # Run a prebuilt Linux plugin installer inside a standard Linux layout.
+    linux-plugin
   ] ++ lib.optionals rice.optionalApps.qpwgraph [
     pkgs.qpwgraph
   ];

@@ -167,6 +167,29 @@ The network setup is in `system/foundation.nix`: `networkmanager-openvpn` and
 default. No VPN connection starts by itself, and the kill switch stays off
 unless you turn it on in the app.
 
+## Linux plugins
+
+Some Linux plugins, such as u-he Zebra3, ship as prebuilt binaries for generic
+Linux. They expect `/lib64/ld-linux-x86-64.so.2` (the standard Linux program
+loader) and desktop libraries at normal paths. NixOS keeps every program in
+`/nix/store` and has no `/lib64`, so the installer stops with
+`Could not start dynamically linked executable` and points to
+https://nix.dev/permalink/stub-ld. The files are Linux binaries, but the system
+layout they expect is not NixOS.
+
+`linux-plugin` gives the installer that layout for one command, through
+`pkgs.buildFHSEnv`. It is installed by `user/apps.nix`. Run the installer with
+it:
+
+```bash
+cd ~/Downloads/Plug-Ins/Zebra3_3.2.22175_Linux/zebra3-22175/Zebra3
+linux-plugin ./install.sh
+```
+
+Use the Linux installer, not the Windows one. The installer writes the plugin
+to `~/.u-he` and the VST3 file to `~/.vst3`, which REAPER already scans. Start
+REAPER from the icon and rescan. Do not use `win-plugin` for this plugin.
+
 ## Send files to the iPhone
 
 LocalSend is installed and opens TCP and UDP port 53317 in the firewall.

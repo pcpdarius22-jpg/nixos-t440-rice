@@ -150,6 +150,10 @@ grep -Eq '(^|[;&|][[:space:]]*)yabridgectl set' "$ROOT/user/scripts/win-plugin" 
   && bad 'win-plugin runs the broken yabridgectl set' || ok 'win-plugin avoids yabridgectl set'
 grep -Fq 'unzip' "$ROOT/user/scripts/win-plugin" && bad 'win-plugin still unpacks' || ok 'win-plugin installs nothing'
 grep -Fq 'yabridgectl add' "$ROOT/user/scripts/win-plugin" && ok 'win-plugin adds the folder' || bad 'win-plugin does not add the folder'
+grep -Fq 'pkgs.buildFHSEnv' "$ROOT/user/apps.nix" && ok 'linux-plugin uses an FHS environment for prebuilt Linux installers' || bad 'linux-plugin FHS environment missing'
+grep -Fq 'name = "linux-plugin";' "$ROOT/user/apps.nix" && ok 'linux-plugin has the expected name' || bad 'linux-plugin name'
+grep -Fq '    linux-plugin' "$ROOT/user/apps.nix" && ok 'linux-plugin is installed' || bad 'linux-plugin not installed'
+grep -Fq 'linux-plugin ./install.sh' "$ROOT/docs/DESKTOP-NOTES.md" && ok 'Linux plugin install steps are documented' || bad 'Linux plugin docs'
 grep -Fq 'clock.quantum' "$ROOT/user/scripts/reaper-check" && ok 'reaper-check reads the PipeWire quantum' || bad 'reaper-check quantum check'
 # Run the same expression against a real pw-metadata line.
 printf '%s\n' "update: id:0 key:'clock.quantum' value:'512' type:'Spa:Int'" \
