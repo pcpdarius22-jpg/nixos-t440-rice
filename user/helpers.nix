@@ -17,7 +17,6 @@ in
   home.file.".local/bin/rice-yazi"          = { source = ./scripts/rice-yazi; executable = true; };
   home.file.".local/bin/nix-rollback"       = { source = ./scripts/nix-rollback; executable = true; };
   home.file.".local/bin/nix-snapshot"       = { source = ./scripts/nix-snapshot; executable = true; };
-  home.file.".local/bin/flatpak-bootstrap"  = { source = ./scripts/flatpak-bootstrap; executable = true; };
 
   # The app grid must start REAPER through the helper, not by itself. A plain
   # start has no `pw-jack`, so REAPER finds no audio device.

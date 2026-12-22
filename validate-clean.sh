@@ -65,6 +65,11 @@ done
 grep -Fq 'services.gnome.localsearch.enable = false;' "$ROOT/system/desktop.nix" && ok 'no local search indexer (lean)' || bad 'localsearch'
 grep -Fq 'services.gnome.tinysparql.enable = false;' "$ROOT/system/desktop.nix" && ok 'no file index database (lean)' || bad 'tinysparql'
 grep -Fq 'services.gnome.games.enable = false;' "$ROOT/system/desktop.nix" && ok 'no GNOME games' || bad 'gnome games'
+if grep -rEqi 'flatpak|retroarch' "$ROOT/system" "$ROOT/user"; then
+  bad 'Flatpak or RetroArch code still present'
+else
+  ok 'Flatpak and RetroArch removed'
+fi
 grep -Fq 'gdm.autoSuspend = false;' "$ROOT/system/desktop.nix" && ok 'desktop does not suspend by itself' || bad 'autoSuspend'
 grep -Fq 'environment.gnome.excludePackages' "$ROOT/system/desktop.nix" && ok 'tour and help viewer excluded' || bad 'excluded packages'
 grep -Fq 'services.speechd.enable = lib.mkForce false;' "$ROOT/system/desktop.nix" && ok 'speechd off' || bad 'speechd off'

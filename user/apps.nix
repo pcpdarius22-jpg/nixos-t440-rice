@@ -36,9 +36,6 @@ in
     # files into ~/.vst and ~/.vst3, which is where REAPER looks.
     yabridge
     yabridgectl
-
-    # RetroArch intentionally lives on Flathub so cores/assets can be managed
-    # inside RetroArch instead of rebuilding NixOS.
   ] ++ lib.optionals rice.optionalApps.qpwgraph [
     pkgs.qpwgraph
   ];

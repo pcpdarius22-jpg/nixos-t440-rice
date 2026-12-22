@@ -72,7 +72,6 @@
   # Bluetooth control panel. The Bluetooth stack itself is in the foundation.
   services.blueman.enable = true;
 
-  # Flatpak stays for RetroArch. The first install is still manual.
   xdg.portal = {
     enable = true;
     extraPortals = [ pkgs.xdg-desktop-portal-gtk ];
@@ -80,7 +79,6 @@
     # the old "gtk" default broke GNOME's own portal (screen share, file dialogs).
     config.common.default = [ "gnome" "gtk" ];
   };
-  services.flatpak.enable = true;
 
   # The GNOME orca module turns this on; this machine has no screen reader use.
   services.speechd.enable = lib.mkForce false;
