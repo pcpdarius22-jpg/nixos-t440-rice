@@ -71,6 +71,8 @@ OK   laptop-report gives the .txt to the sudo user
 OK   battery checks read charge_control_end_threshold
 OK   no battery check reads the wrong stop threshold file
 OK   laptop-report checks display-manager.service
+OK   sudo laptop-report runs system-doctor as root
+OK   laptop-report sets the Wayland session for rice-doctor
 OK   Flatpak section stays below the yabridge steps
 OK   RetroArch is not in the config
 OK   desktop does not suspend by itself
@@ -198,7 +200,7 @@ OK   disk swap safety net configured
 OK   modest 25% zram
 OK   unused userspace OOM daemon disabled
 OK   Haswell governor uses schedutil
-OK   both batteries stop charging at 80%
+OK   both batteries charge from 75% to 80%
 OK   thermald enabled
 OK   suspend pinned to deep (S3)
 OK   TLP keeps Wi-Fi power saving off on AC and battery

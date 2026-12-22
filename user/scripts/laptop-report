@@ -28,6 +28,15 @@ exec > "$OUT" 2>&1
 as_root=0
 [ "$(id -u)" -eq 0 ] && [ "$RUN_USER" != root ] && as_root=1
 RUN_UID="$(id -u "$RUN_USER" 2>/dev/null || echo 0)"
+WAYLAND_DISPLAY_RUN="${WAYLAND_DISPLAY:-}"
+if [ -z "$WAYLAND_DISPLAY_RUN" ]; then
+  for sock in /run/user/"$RUN_UID"/wayland-*; do
+    [ -S "$sock" ] || continue
+    WAYLAND_DISPLAY_RUN="${sock##*/}"
+    break
+  done
+fi
+WAYLAND_DISPLAY_RUN="${WAYLAND_DISPLAY_RUN:-wayland-0}"
 
 run() {
   printf '\n$ %s\n' "$*"
@@ -42,6 +51,7 @@ run_user() {
   if [ "$as_root" -eq 1 ]; then
     runuser -u "$RUN_USER" -- env HOME="$RUN_HOME" USER="$RUN_USER" LOGNAME="$RUN_USER" \
       XDG_RUNTIME_DIR="/run/user/$RUN_UID" DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$RUN_UID/bus" \
+      XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=GNOME WAYLAND_DISPLAY="$WAYLAND_DISPLAY_RUN" \
       PATH="$PATH" "$@" 2>&1 || printf '(command failed or missing)\n'
   else
     "$@" 2>&1 || printf '(command failed or missing)\n'
@@ -52,10 +62,16 @@ run_user_sh() {
   if [ "$as_root" -eq 1 ]; then
     runuser -u "$RUN_USER" -- env HOME="$RUN_HOME" USER="$RUN_USER" LOGNAME="$RUN_USER" \
       XDG_RUNTIME_DIR="/run/user/$RUN_UID" DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$RUN_UID/bus" \
+      XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=GNOME WAYLAND_DISPLAY="$WAYLAND_DISPLAY_RUN" \
       PATH="$PATH" bash -c "$*" 2>&1 || printf '(command failed or missing)\n'
   else
     bash -c "$*" 2>&1 || printf '(command failed or missing)\n'
   fi
+}
+run_root_with_user_env() {
+  printf '\n$ %s (root)\n' "$*"
+  env XDG_RUNTIME_DIR="/run/user/$RUN_UID" DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$RUN_UID/bus" \
+    PATH="$PATH" "$@" 2>&1 || printf '(command failed or missing)\n'
 }
 section() { printf '\n\n===== %s =====\n' "$*"; }
 
@@ -147,7 +163,11 @@ run_user_sh 'journalctl --user -p err -b --no-pager -n 40 2>/dev/null'
 
 section "Doctors"
 if command -v system-doctor >/dev/null 2>&1; then
-  run_user system-doctor
+  if [ "$as_root" -eq 1 ]; then
+    run_root_with_user_env system-doctor
+  else
+    run_user system-doctor
+  fi
 else
   printf 'system-doctor not found on PATH\n'
 fi

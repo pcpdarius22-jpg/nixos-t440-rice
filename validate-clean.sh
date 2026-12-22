@@ -89,6 +89,10 @@ grep -Fq 'charge_control_end_threshold' "$ROOT/user/scripts/laptop-report" \
   && ok 'no battery check reads the wrong stop threshold file' || bad 'wrong battery threshold file'
 grep -Fq 'bluetooth display-manager.service smartd' "$ROOT/user/scripts/laptop-report" \
   && ok 'laptop-report checks display-manager.service' || bad 'laptop-report display-manager check'
+grep -Fq 'run_root_with_user_env system-doctor' "$ROOT/user/scripts/laptop-report" \
+  && ok 'sudo laptop-report runs system-doctor as root' || bad 'laptop-report root system-doctor'
+grep -Fq 'XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=GNOME WAYLAND_DISPLAY="$WAYLAND_DISPLAY_RUN"' "$ROOT/user/scripts/laptop-report" \
+  && ok 'laptop-report sets the Wayland session for rice-doctor' || bad 'laptop-report Wayland session'
 grep -Fq 'Then start REAPER from the icon' "$ROOT/docs/DESKTOP-NOTES.md" \
   && awk '/^## /{h=$0} /Then start REAPER from the icon/{y=1} /^## Flatpak, Bottles and updates/{if(y) ok=1} END{exit !ok}' "$ROOT/docs/DESKTOP-NOTES.md" \
   && ok 'Flatpak section stays below the yabridge steps' || bad 'Flatpak section order'
@@ -258,9 +262,11 @@ grep -Fq 'systemd.oomd.enable = false;' "$ROOT/system/power.nix" && ok 'unused u
 grep -Fq 'CPU_SCALING_GOVERNOR_ON_AC = "schedutil";' "$ROOT/system/power.nix" \
   && grep -Fq 'CPU_SCALING_GOVERNOR_ON_BAT = "schedutil";' "$ROOT/system/power.nix" \
   && ok 'Haswell governor uses schedutil' || bad 'CPU governor'
-grep -Fq 'STOP_CHARGE_THRESH_BAT0 = 80;' "$ROOT/system/power.nix" \
+grep -Fq 'START_CHARGE_THRESH_BAT0 = 75;' "$ROOT/system/power.nix" \
+  && grep -Fq 'START_CHARGE_THRESH_BAT1 = 75;' "$ROOT/system/power.nix" \
+  && grep -Fq 'STOP_CHARGE_THRESH_BAT0 = 80;' "$ROOT/system/power.nix" \
   && grep -Fq 'STOP_CHARGE_THRESH_BAT1 = 80;' "$ROOT/system/power.nix" \
-  && ok 'both batteries stop charging at 80%' || bad 'charge threshold'
+  && ok 'both batteries charge from 75% to 80%' || bad 'charge threshold'
 grep -Fq 'services.thermald.enable = true;' "$ROOT/system/power.nix" && ok 'thermald enabled' || bad 'thermald'
 grep -Fq '"mem_sleep_default=deep"' "$ROOT/system/power.nix" && ok 'suspend pinned to deep (S3)' || bad 'suspend state'
 grep -Fq 'WIFI_PWR_ON_AC = "off";' "$ROOT/system/power.nix" \

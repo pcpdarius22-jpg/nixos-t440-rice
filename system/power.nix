@@ -38,9 +38,9 @@ in
       # in the middle of a session. A little battery is worth a stable session.
       USB_AUTOSUSPEND = 0;
       # T440 has an internal and an external battery.
-      START_CHARGE_THRESH_BAT0 = 40;
+      START_CHARGE_THRESH_BAT0 = 75;
       STOP_CHARGE_THRESH_BAT0 = 80;
-      START_CHARGE_THRESH_BAT1 = 40;
+      START_CHARGE_THRESH_BAT1 = 75;
       STOP_CHARGE_THRESH_BAT1 = 80;
     };
   };
