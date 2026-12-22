@@ -64,6 +64,9 @@ OK   no local search indexer (lean)
 OK   no file index database (lean)
 OK   no GNOME games
 OK   Flatpak is enabled for Bottles
+OK   Proton VPN app is installed
+OK   NetworkManager has the Proton VPN and OpenVPN plugins
+OK   Proton VPN use is documented
 OK   bottles-setup installs Bottles from Flathub
 OK   flatpak-pin can stop app updates
 OK   LocalSend is installed and opens its firewall ports

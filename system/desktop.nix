@@ -45,6 +45,8 @@
     gnome-terminal
     nano
     mesa-demos
+    # Official Proton VPN app. The free plan has unlimited data.
+    proton-vpn
   ];
 
   # LocalSend sends files to phones on the same Wi-Fi network. The module

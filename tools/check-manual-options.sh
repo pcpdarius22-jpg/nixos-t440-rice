@@ -87,6 +87,7 @@ services.fwupd.enable
 services.smartd.enable
 networking.hostName
 networking.networkmanager.enable
+networking.networkmanager.plugins
 networking.networkmanager.wifi.powersave
 networking.firewall.enable
 time.timeZone

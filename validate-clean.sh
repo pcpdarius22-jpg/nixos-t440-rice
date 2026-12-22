@@ -74,6 +74,11 @@ grep -Fq 'services.gnome.localsearch.enable = false;' "$ROOT/system/desktop.nix"
 grep -Fq 'services.gnome.tinysparql.enable = false;' "$ROOT/system/desktop.nix" && ok 'no file index database (lean)' || bad 'tinysparql'
 grep -Fq 'services.gnome.games.enable = false;' "$ROOT/system/desktop.nix" && ok 'no GNOME games' || bad 'gnome games'
 grep -Fq 'services.flatpak.enable = true;' "$ROOT/system/desktop.nix" && ok 'Flatpak is enabled for Bottles' || bad 'Flatpak is not enabled'
+grep -Fq '    proton-vpn' "$ROOT/system/desktop.nix" && ok 'Proton VPN app is installed' || bad 'Proton VPN app missing'
+grep -Fq 'networkmanager-openvpn' "$ROOT/system/foundation.nix" \
+  && grep -Fq 'proton-vpn-api-core' "$ROOT/system/foundation.nix" \
+  && ok 'NetworkManager has the Proton VPN and OpenVPN plugins' || bad 'VPN plugins missing'
+grep -Fq 'protonvpn-app' "$ROOT/docs/DESKTOP-NOTES.md" && ok 'Proton VPN use is documented' || bad 'Proton VPN docs'
 grep -Fq 'com.usebottles.bottles' "$ROOT/user/scripts/bottles-setup" && ok 'bottles-setup installs Bottles from Flathub' || bad 'bottles-setup'
 grep -Fq 'flatpak mask --user' "$ROOT/user/scripts/flatpak-pin" && ok 'flatpak-pin can stop app updates' || bad 'flatpak-pin'
 grep -Fq 'programs.localsend.enable = true;' "$ROOT/system/desktop.nix" \

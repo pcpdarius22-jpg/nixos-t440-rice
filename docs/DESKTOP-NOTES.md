@@ -152,6 +152,21 @@ Run `laptop-report` to write a text file with the full laptop diagnostics.
 Run `sudo laptop-report` for the extra root-only checks (SMART, boot loader,
 full TLP data). The report file belongs to `eyit` in both cases.
 
+## Proton VPN
+
+Proton VPN is installed as `proton-vpn`, the official GUI app. It uses the free
+plan, which has unlimited data and no ads, with one device connected at a time.
+Start it from the app grid ("Proton VPN") or run `protonvpn-app`. Sign in with a
+Proton account once, or create a free account at https://protonvpn.com/free-vpn.
+The app stores its login in the GNOME keyring. Because GDM logs in without a
+password, the keyring can ask for your login password once.
+
+The network setup is in `system/foundation.nix`: `networkmanager-openvpn` and
+`python3Packages.proton-vpn-api-core` are in
+`networking.networkmanager.plugins`, because 26.11 does not ship VPN plugins by
+default. No VPN connection starts by itself, and the kill switch stays off
+unless you turn it on in the app.
+
 ## Send files to the iPhone
 
 LocalSend is installed and opens TCP and UDP port 53317 in the firewall.
