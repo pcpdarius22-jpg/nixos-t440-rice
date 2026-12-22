@@ -41,7 +41,15 @@ let
       libxcb-render-util
       libxcb-wm
     ];
-    runScript = ''exec "$@"'';
+    # buildFHSEnv writes `exec <runScript> "$@"` into its init script, so
+    # runScript must be a command or script path, not a shell snippet.
+    runScript = pkgs.writeShellScript "linux-plugin-run" ''
+      if [ $# -eq 0 ]; then
+        echo "Usage: linux-plugin command [args...]" >&2
+        exit 1
+      fi
+      exec "$@"
+    '';
   };
 in
 {
