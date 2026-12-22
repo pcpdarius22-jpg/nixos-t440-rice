@@ -81,6 +81,14 @@ grep -Fq 'programs.localsend.enable = true;' "$ROOT/system/desktop.nix" \
   && ok 'LocalSend is installed and opens its firewall ports' || bad 'LocalSend'
 grep -Fq 'chown "$RUN_USER:$RUN_GROUP" -- "$OUT"' "$ROOT/user/scripts/laptop-report" \
   && ok 'laptop-report gives the .txt to the sudo user' || bad 'laptop-report owner'
+grep -Fq 'charge_control_end_threshold' "$ROOT/user/scripts/laptop-report" \
+  && grep -Fq 'charge_control_end_threshold' "$ROOT/system/scripts/system-doctor" \
+  && ok 'battery checks read charge_control_end_threshold' || bad 'battery end threshold'
+! grep -Fq 'charge_control_stop_threshold' "$ROOT/user/scripts/laptop-report" \
+  && ! grep -Fq 'charge_control_stop_threshold' "$ROOT/system/scripts/system-doctor" \
+  && ok 'no battery check reads the wrong stop threshold file' || bad 'wrong battery threshold file'
+grep -Fq 'bluetooth display-manager.service smartd' "$ROOT/user/scripts/laptop-report" \
+  && ok 'laptop-report checks display-manager.service' || bad 'laptop-report display-manager check'
 grep -Fq 'Then start REAPER from the icon' "$ROOT/docs/DESKTOP-NOTES.md" \
   && awk '/^## /{h=$0} /Then start REAPER from the icon/{y=1} /^## Flatpak, Bottles and updates/{if(y) ok=1} END{exit !ok}' "$ROOT/docs/DESKTOP-NOTES.md" \
   && ok 'Flatpak section stays below the yabridge steps' || bad 'Flatpak section order'

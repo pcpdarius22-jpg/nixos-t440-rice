@@ -68,6 +68,9 @@ OK   bottles-setup installs Bottles from Flathub
 OK   flatpak-pin can stop app updates
 OK   LocalSend is installed and opens its firewall ports
 OK   laptop-report gives the .txt to the sudo user
+OK   battery checks read charge_control_end_threshold
+OK   no battery check reads the wrong stop threshold file
+OK   laptop-report checks display-manager.service
 OK   Flatpak section stays below the yabridge steps
 OK   RetroArch is not in the config
 OK   desktop does not suspend by itself
