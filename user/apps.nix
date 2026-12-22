@@ -25,21 +25,21 @@ let
       libuuid
       libpng
       libGL
-      xorg.libX11
-      xorg.libXext
-      xorg.libXrender
-      xorg.libXrandr
-      xorg.libXi
-      xorg.libXcursor
-      xorg.libXfixes
-      xorg.libXinerama
-      xorg.libxcb
-      xorg.xcbutil
-      xorg.xcbutilcursor
-      xorg.xcbutilimage
-      xorg.xcbutilkeysyms
-      xorg.xcbutilrenderutil
-      xorg.xcbutilwm
+      libx11
+      libxext
+      libxrender
+      libxrandr
+      libxi
+      libxcursor
+      libxfixes
+      libxinerama
+      libxcb
+      libxcb-util
+      libxcb-cursor
+      libxcb-image
+      libxcb-keysyms
+      libxcb-render-util
+      libxcb-wm
     ];
     runScript = ''exec "$@"'';
   };
