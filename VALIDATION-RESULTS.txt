@@ -72,6 +72,7 @@ OK   battery checks read charge_control_end_threshold
 OK   no battery check reads the wrong stop threshold file
 OK   laptop-report checks display-manager.service
 OK   sudo laptop-report runs system-doctor as root
+OK   system-doctor detects PipeWire for the sudo user
 OK   laptop-report sets the Wayland session for rice-doctor
 OK   Flatpak section stays below the yabridge steps
 OK   RetroArch is not in the config

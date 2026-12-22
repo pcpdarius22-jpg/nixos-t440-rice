@@ -22,6 +22,18 @@ read_first() { [ -r "$1" ] && head -n1 "$1" | tr -d '\n' || true; }
 is_root=0
 [ "$(id -u)" -eq 0 ] && is_root=1
 
+user_service_active() {
+  if [ "$is_root" -eq 1 ]; then
+    target="${SUDO_USER:-}"
+    if [ -n "$target" ] && [ "$target" != root ]; then
+      systemctl --user --machine="${target}@.host" is-active --quiet "$1" >/dev/null 2>&1 && return 0
+    fi
+  elif systemctl --user is-active --quiet "$1" >/dev/null 2>&1; then
+    return 0
+  fi
+  return 1
+}
+
 section "Boot"
 if have bootctl; then
   esp="$(bootctl --print-esp-path 2>/dev/null || true)"
@@ -248,9 +260,11 @@ else
   warn "no ALSA sound card detected"
 fi
 if have systemctl; then
-  systemctl --user is-active --quiet pipewire >/dev/null 2>&1 \
-    && ok "PipeWire user session active" \
-    || info "PipeWire not running in this session (normal on a text console)"
+  if user_service_active pipewire || { have wpctl && wpctl status >/dev/null 2>&1; }; then
+    ok "PipeWire user session active"
+  else
+    info "PipeWire not running in this session (normal on a text console)"
+  fi
 fi
 
 section "Storage and firmware"

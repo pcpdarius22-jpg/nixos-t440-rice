@@ -91,6 +91,9 @@ grep -Fq 'bluetooth display-manager.service smartd' "$ROOT/user/scripts/laptop-r
   && ok 'laptop-report checks display-manager.service' || bad 'laptop-report display-manager check'
 grep -Fq 'run_root_with_user_env system-doctor' "$ROOT/user/scripts/laptop-report" \
   && ok 'sudo laptop-report runs system-doctor as root' || bad 'laptop-report root system-doctor'
+grep -Fq 'user_service_active pipewire' "$ROOT/system/scripts/system-doctor" \
+  && grep -Fq 'wpctl status >/dev/null 2>&1' "$ROOT/system/scripts/system-doctor" \
+  && ok 'system-doctor detects PipeWire for the sudo user' || bad 'doctor PipeWire root check'
 grep -Fq 'XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=GNOME WAYLAND_DISPLAY="$WAYLAND_DISPLAY_RUN"' "$ROOT/user/scripts/laptop-report" \
   && ok 'laptop-report sets the Wayland session for rice-doctor' || bad 'laptop-report Wayland session'
 grep -Fq 'Then start REAPER from the icon' "$ROOT/docs/DESKTOP-NOTES.md" \
