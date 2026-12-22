@@ -10,7 +10,7 @@ RUN_USER="${SUDO_USER:-$(id -un)}"
 RUN_HOME="$(getent passwd "$RUN_USER" 2>/dev/null | cut -d: -f6 || true)"
 [ -n "$RUN_HOME" ] || RUN_HOME="$HOME"
 OUT="${1:-$RUN_HOME/laptop-report-$(hostname -s 2>/dev/null || echo laptop)-$(date +%Y%m%d-%H%M%S).txt}"
-PATH="/run/current-system/sw/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:${PATH:-}"
+PATH="$RUN_HOME/.local/bin:/run/current-system/sw/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:${PATH:-}"
 
 mkdir -p "$(dirname "$OUT")" 2>/dev/null || true
 : > "$OUT" || { printf 'Cannot write %s\n' "$OUT" >&2; exit 1; }

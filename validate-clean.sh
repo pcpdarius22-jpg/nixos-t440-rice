@@ -147,6 +147,12 @@ grep -Fq 'nix flake check' "$ROOT/user/scripts/nix-switch" && ok 'nix-switch che
 grep -Fq 'reset --hard origin/main' "$ROOT/user/scripts/nix-switch" && grep -Fq 'ask "Pull these commits' "$ROOT/user/scripts/nix-switch" && ok 'nix-switch shows and asks before a hard reset' || bad 'nix-switch pull review'
 grep -Fq 'origin/main..HEAD' "$ROOT/user/scripts/nix-switch" && ok 'nix-switch stops when local commits are ahead of origin/main' || bad 'nix-switch ahead guard'
 grep -Fq 'stash push --include-untracked' "$ROOT/user/scripts/nix-switch" && ok 'nix-switch saves dirty changes in a Git stash' || bad 'nix-switch dirty guard'
+grep -Fq 'runuser -u "$user" -- env' "$ROOT/user/scripts/nix-switch" \
+  && ok 'nix-switch runs rice-doctor as the sudo user, not as root' || bad 'nix-switch root rice-doctor'
+grep -Fq 'PATH="$home/.local/bin:$home/.nix-profile/bin:/etc/profiles/per-user/$user/bin:' "$ROOT/user/scripts/nix-switch" \
+  && ok 'nix-switch doctor PATH keeps ~/.local/bin, both profiles and the existing PATH' || bad 'nix-switch doctor PATH'
+grep -Fq 'PATH="$RUN_HOME/.local/bin:' "$ROOT/user/scripts/laptop-report" \
+  && ok 'laptop-report adds ~/.local/bin to the user PATH' || bad 'laptop-report user PATH'
 # Run the ahead guard against a temporary repository. It must stop before any
 # reset and leave the local commit in place.
 guard_tmp="$(mktemp -d)"

@@ -38,11 +38,43 @@ rebuild() {
     printf '\nnixos-rebuild %s failed.\n' "$mode" >&2
     return 1
   fi
-  if command -v rice-doctor >/dev/null 2>&1; then
-    printf '\nRunning rice-doctor...\n'
-    rice-doctor || printf 'rice-doctor reported a problem (see above).\n' >&2
-  fi
+  printf '\nRunning rice-doctor...\n'
+  doctor_user || printf 'rice-doctor reported a problem (see above).\n' >&2
   return 0
+}
+
+# nix-switch is often started with sudo. rice-doctor checks the desktop
+# session, so run it as the user who started nix-switch, not as root.
+doctor_user() {
+  local user home uid wayland
+  user="${SUDO_USER:-$(id -un)}"
+  [ -n "$user" ] || user="$(id -un)"
+  home="$(getent passwd "$user" 2>/dev/null | cut -d: -f6 || true)"
+  [ -n "$home" ] || home="$HOME"
+  uid="$(id -u "$user" 2>/dev/null || echo 0)"
+  if [ "$(id -u)" -eq 0 ] && [ "$user" != root ]; then
+    wayland=""
+    for sock in /run/user/"$uid"/wayland-*; do
+      [ -S "$sock" ] || continue
+      wayland="${sock##*/}"
+      break
+    done
+    wayland="${WAYLAND_DISPLAY:-${wayland:-wayland-0}}"
+    runuser -u "$user" -- env \
+      HOME="$home" USER="$user" LOGNAME="$user" \
+      XDG_RUNTIME_DIR="/run/user/$uid" \
+      DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" \
+      XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=GNOME WAYLAND_DISPLAY="$wayland" \
+      PATH="$home/.local/bin:$home/.nix-profile/bin:/etc/profiles/per-user/$user/bin:/run/current-system/sw/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:${PATH:-}" \
+      "$home/.local/bin/rice-doctor"
+  elif [ -x "$home/.local/bin/rice-doctor" ]; then
+    "$home/.local/bin/rice-doctor"
+  elif command -v rice-doctor >/dev/null 2>&1; then
+    rice-doctor
+  else
+    printf 'rice-doctor not found\n' >&2
+    return 1
+  fi
 }
 
 pull_and_switch() {

@@ -118,6 +118,9 @@ OK   nix-switch checks the flake before every rebuild
 OK   nix-switch shows and asks before a hard reset
 OK   nix-switch stops when local commits are ahead of origin/main
 OK   nix-switch saves dirty changes in a Git stash
+OK   nix-switch runs rice-doctor as the sudo user, not as root
+OK   nix-switch doctor PATH keeps ~/.local/bin, both profiles and the existing PATH
+OK   laptop-report adds ~/.local/bin to the user PATH
 OK   nix-switch guard test: local commit stops the pull and stays in place
 OK   GNOME Software automatic updates are off
 OK   nix-switch says boot menu, not GRUB
