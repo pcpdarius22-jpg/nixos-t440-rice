@@ -89,7 +89,17 @@ pull_and_switch() {
   printf 'Now at: %s\n' "$(git -C "$DIR" rev-parse --short HEAD)"
   rebuild switch || return 1
   printf '\nActive generation:\n'
-  nix-env --list-generations --profile /nix/var/nix/profiles/system | tail -n 3 || true
+  current="$(readlink -f /nix/var/nix/profiles/system 2>/dev/null || true)"
+  for link in $(find /nix/var/nix/profiles -maxdepth 1 -type l \
+      -name 'system-*-link' 2>/dev/null | sort -V | tail -n 3); do
+    gen="${link##*/system-}"
+    gen="${gen%-link}"
+    if [ "$(readlink -f "$link" 2>/dev/null || true)" = "$current" ]; then
+      printf '  %s (current)\n' "$gen"
+    else
+      printf '  %s\n' "$gen"
+    fi
+  done
   return 0
 }
 

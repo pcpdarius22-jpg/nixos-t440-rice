@@ -15,7 +15,8 @@ printf 'T440 NixOS / GNOME workstation checks\n'
 section "First boot"
 
 # 1. The GNOME session and its login screen.
-if systemctl is-active --quiet gdm.service 2>/dev/null; then
+if systemctl is-active --quiet display-manager.service 2>/dev/null \
+   || systemctl is-active --quiet gdm.service 2>/dev/null; then
   ok 'GNOME login screen (gdm) is running'
 else
   warn 'gdm is not running; run: sudo systemctl start gdm'
@@ -69,7 +70,8 @@ section "Desktop"
 if command -v gnome-shell >/dev/null 2>&1; then
   ok "gnome-shell $(gnome-shell --version 2>/dev/null | awk '{print $3}')"
 fi
-if systemctl is-enabled --quiet gdm.service 2>/dev/null; then
+if systemctl is-enabled --quiet display-manager.service 2>/dev/null \
+   || systemctl is-enabled --quiet gdm.service 2>/dev/null; then
   ok 'gdm starts at boot'
 else
   warn 'gdm is not enabled at boot'

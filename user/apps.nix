@@ -19,9 +19,10 @@ in
     yt-dlp
     pulsemixer
 
-    # Hardware keys and music helpers
+    # Hardware keys, notifications and music helpers
     brightnessctl
     playerctl
+    libnotify
 
     # Music production: native REAPER, Wine for Windows plugins
     reaper
