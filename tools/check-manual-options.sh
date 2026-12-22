@@ -131,6 +131,8 @@ services.gnome.localsearch.enable
 services.gnome.tinysparql.enable
 services.gnome.games.enable
 environment.gnome.excludePackages
+programs.localsend.enable
+programs.localsend.openFirewall
 services.upower.enable
 services.blueman.enable
 services.flatpak.enable

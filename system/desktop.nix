@@ -47,6 +47,11 @@
     mesa-demos
   ];
 
+  # LocalSend sends files to phones on the same Wi-Fi network. The module
+  # opens TCP and UDP port 53317 in the firewall for receiving files.
+  programs.localsend.enable = true;
+  programs.localsend.openFirewall = true;
+
   # Lean: no file indexer, no games. Local search scans the disk in the
   # background and costs CPU and RAM; this machine does not need it.
   services.gnome.localsearch.enable = false;

@@ -66,6 +66,9 @@ OK   no GNOME games
 OK   Flatpak is enabled for Bottles
 OK   bottles-setup installs Bottles from Flathub
 OK   flatpak-pin can stop app updates
+OK   LocalSend is installed and opens its firewall ports
+OK   laptop-report gives the .txt to the sudo user
+OK   Flatpak section stays below the yabridge steps
 OK   RetroArch is not in the config
 OK   desktop does not suspend by itself
 OK   tour and help viewer excluded
@@ -107,6 +110,7 @@ OK   nix-switch checks the flake before every rebuild
 OK   nix-switch shows and asks before a hard reset
 OK   nix-switch stops when local commits are ahead of origin/main
 OK   nix-switch saves dirty changes in a Git stash
+OK   nix-switch guard test: local commit stops the pull and stays in place
 OK   GNOME Software automatic updates are off
 OK   nix-switch says boot menu, not GRUB
 OK   old helper removed: nix-pull

@@ -131,6 +131,10 @@ panics with `arg 'path_auto'` `ArgAction` should be one of `SetTrue`,
 `~/.vst/yabridge`, the default, and finds its own files through the Nix profile.
 Upstream bug: https://github.com/robbert-vdh/yabridge/issues/345
 
+Then start REAPER from the icon and run "Rescan" in Preferences -> Plug-ins.
+After a Wine or yabridge update, run `yabridgectl sync` again. The plugin files
+live in `~/.vst`, so a backup of `/home/eyit` keeps them.
+
 ## Flatpak, Bottles and updates
 
 Flatpak is enabled for Bottles. After a switch, run `bottles-setup` once. It
@@ -146,11 +150,14 @@ misses security fixes until you unpin it.
 
 Run `laptop-report` to write a text file with the full laptop diagnostics.
 Run `sudo laptop-report` for the extra root-only checks (SMART, boot loader,
-full TLP data).
+full TLP data). The report file belongs to `eyit` in both cases.
 
-Then start REAPER from the icon and run "Rescan" in Preferences -> Plug-ins.
-After a Wine or yabridge update, run `yabridgectl sync` again. The plugin files
-live in `~/.vst`, so a backup of `/home/eyit` keeps them.
+## Send files to the iPhone
+
+LocalSend is installed and opens TCP and UDP port 53317 in the firewall.
+Install LocalSend from the App Store on the iPhone. Keep both devices on the
+same Wi-Fi network, open the app on both, and pick the iPhone from the laptop.
+No account is needed.
 
 The old Sway tree is still in Git at commit `1df9bb1`, and the X11 rice at the
 commit before this change. Both are history only.

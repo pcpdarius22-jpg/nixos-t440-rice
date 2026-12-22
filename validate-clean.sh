@@ -76,6 +76,14 @@ grep -Fq 'services.gnome.games.enable = false;' "$ROOT/system/desktop.nix" && ok
 grep -Fq 'services.flatpak.enable = true;' "$ROOT/system/desktop.nix" && ok 'Flatpak is enabled for Bottles' || bad 'Flatpak is not enabled'
 grep -Fq 'com.usebottles.bottles' "$ROOT/user/scripts/bottles-setup" && ok 'bottles-setup installs Bottles from Flathub' || bad 'bottles-setup'
 grep -Fq 'flatpak mask --user' "$ROOT/user/scripts/flatpak-pin" && ok 'flatpak-pin can stop app updates' || bad 'flatpak-pin'
+grep -Fq 'programs.localsend.enable = true;' "$ROOT/system/desktop.nix" \
+  && grep -Fq 'programs.localsend.openFirewall = true;' "$ROOT/system/desktop.nix" \
+  && ok 'LocalSend is installed and opens its firewall ports' || bad 'LocalSend'
+grep -Fq 'chown "$RUN_USER:$RUN_GROUP" -- "$OUT"' "$ROOT/user/scripts/laptop-report" \
+  && ok 'laptop-report gives the .txt to the sudo user' || bad 'laptop-report owner'
+grep -Fq 'Then start REAPER from the icon' "$ROOT/docs/DESKTOP-NOTES.md" \
+  && awk '/^## /{h=$0} /Then start REAPER from the icon/{y=1} /^## Flatpak, Bottles and updates/{if(y) ok=1} END{exit !ok}' "$ROOT/docs/DESKTOP-NOTES.md" \
+  && ok 'Flatpak section stays below the yabridge steps' || bad 'Flatpak section order'
 ! grep -rEqi 'retroarch' "$ROOT/system" "$ROOT/user" && ok 'RetroArch is not in the config' || bad 'RetroArch is still present'
 grep -Fq 'gdm.autoSuspend = false;' "$ROOT/system/desktop.nix" && ok 'desktop does not suspend by itself' || bad 'autoSuspend'
 grep -Fq 'environment.gnome.excludePackages' "$ROOT/system/desktop.nix" && ok 'tour and help viewer excluded' || bad 'excluded packages'
@@ -120,6 +128,32 @@ grep -Fq 'nix flake check' "$ROOT/user/scripts/nix-switch" && ok 'nix-switch che
 grep -Fq 'reset --hard origin/main' "$ROOT/user/scripts/nix-switch" && grep -Fq 'ask "Pull these commits' "$ROOT/user/scripts/nix-switch" && ok 'nix-switch shows and asks before a hard reset' || bad 'nix-switch pull review'
 grep -Fq 'origin/main..HEAD' "$ROOT/user/scripts/nix-switch" && ok 'nix-switch stops when local commits are ahead of origin/main' || bad 'nix-switch ahead guard'
 grep -Fq 'stash push --include-untracked' "$ROOT/user/scripts/nix-switch" && ok 'nix-switch saves dirty changes in a Git stash' || bad 'nix-switch dirty guard'
+# Run the ahead guard against a temporary repository. It must stop before any
+# reset and leave the local commit in place.
+guard_tmp="$(mktemp -d)"
+git init -q --bare --initial-branch=main "$guard_tmp/origin.git"
+git init -q --initial-branch=main "$guard_tmp/repo"
+git -C "$guard_tmp/repo" config user.email test@example.invalid
+git -C "$guard_tmp/repo" config user.name "Test"
+printf 'seed\n' > "$guard_tmp/repo/flake.nix"
+git -C "$guard_tmp/repo" add flake.nix
+git -C "$guard_tmp/repo" commit -qm seed
+git -C "$guard_tmp/repo" remote add origin "$guard_tmp/origin.git"
+git -C "$guard_tmp/repo" push -q -u origin main
+printf 'local\n' > "$guard_tmp/repo/local.txt"
+git -C "$guard_tmp/repo" add local.txt
+git -C "$guard_tmp/repo" commit -qm 'local ahead'
+guard_before="$(git -C "$guard_tmp/repo" rev-parse HEAD)"
+guard_out="$(printf '1\n\n0\n' | NIXOS_CONFIG_DIR="$guard_tmp/repo" bash "$ROOT/user/scripts/nix-switch" 2>&1 || true)"
+guard_after="$(git -C "$guard_tmp/repo" rev-parse HEAD)"
+if [ "$guard_before" = "$guard_after" ] \
+  && printf '%s' "$guard_out" | grep -Fq 'local commit(s)' \
+  && [ -f "$guard_tmp/repo/local.txt" ]; then
+  ok 'nix-switch guard test: local commit stops the pull and stays in place'
+else
+  bad 'nix-switch guard test: local commit was not protected'
+fi
+rm -rf "$guard_tmp"
 grep -Fq 'download-updates = false;' "$ROOT/user/home.nix" && ok 'GNOME Software automatic updates are off' || bad 'automatic updates still on'
 ! grep -Fq 'GRUB' "$ROOT/user/scripts/nix-switch" && ok 'nix-switch says boot menu, not GRUB' || bad 'nix-switch mentions GRUB'
 for s in nix-pull nix-test nix-apply nix-sync; do
