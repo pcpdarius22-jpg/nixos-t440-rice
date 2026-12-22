@@ -120,6 +120,7 @@ OK   nix-switch stops when local commits are ahead of origin/main
 OK   nix-switch saves dirty changes in a Git stash
 OK   nix-switch runs rice-doctor as the sudo user, not as root
 OK   nix-switch doctor PATH keeps ~/.local/bin, both profiles and the existing PATH
+OK   nix-switch reads the whole file before option 1 replaces it
 OK   laptop-report adds ~/.local/bin to the user PATH
 OK   nix-switch guard test: local commit stops the pull and stays in place
 OK   GNOME Software automatic updates are off

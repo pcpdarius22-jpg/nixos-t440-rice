@@ -167,47 +167,53 @@ menu() {
   printf '  0) Quit\n'
 }
 
-DIR="$(find_repo)" || { printf 'Cannot find the config. cd into it or set NIXOS_CONFIG_DIR.\n' >&2; exit 1; }
-REF="path:$DIR#thinkpad"
+# Keep the whole menu in one function. Bash then reads the full file before
+# option 1 runs `git reset`, which replaces this script on disk.
+main() {
+  DIR="$(find_repo)" || { printf 'Cannot find the config. cd into it or set NIXOS_CONFIG_DIR.\n' >&2; exit 1; }
+  REF="path:$DIR#thinkpad"
 
-while true; do
-  menu
-  printf '\n'
-  if ! read -r -p "Choose an action: " choice; then
+  while true; do
+    menu
     printf '\n'
-    exit 0
-  fi
-  case "$choice" in
-    1)
-      if ! pull_and_switch; then
-        printf '\nThe action failed. Read the error above.\n' >&2
-      fi
-      ;;
-    2)
-      if rebuild test; then
-        printf '\nTEST ONLY: a reboot returns to the previous boot generation unless you apply (option 3).\n'
-      else
-        printf '\nThe action failed. Read the error above.\n' >&2
-      fi
-      ;;
-    3)
-      if rebuild switch; then
-        printf '\nNew generation is active and is now the boot default.\n'
-        printf 'If the new generation is broken, log in again and pick the older one in the boot menu.\n'
-      else
-        printf '\nThe action failed. Read the error above.\n' >&2
-      fi
-      ;;
-    0|q|Q)
-      printf 'Bye.\n'
+    if ! read -r -p "Choose an action: " choice; then
+      printf '\n'
       exit 0
-      ;;
-    '')
-      ;;
-    *)
-      printf 'Unknown choice: %s\n' "$choice" >&2
-      ;;
-  esac
-  printf '\n'
-  read -r -p "Press Enter to return to the menu..." _ || true
-done
+    fi
+    case "$choice" in
+      1)
+        if ! pull_and_switch; then
+          printf '\nThe action failed. Read the error above.\n' >&2
+        fi
+        ;;
+      2)
+        if rebuild test; then
+          printf '\nTEST ONLY: a reboot returns to the previous boot generation unless you apply (option 3).\n'
+        else
+          printf '\nThe action failed. Read the error above.\n' >&2
+        fi
+        ;;
+      3)
+        if rebuild switch; then
+          printf '\nNew generation is active and is now the boot default.\n'
+          printf 'If the new generation is broken, log in again and pick the older one in the boot menu.\n'
+        else
+          printf '\nThe action failed. Read the error above.\n' >&2
+        fi
+        ;;
+      0|q|Q)
+        printf 'Bye.\n'
+        exit 0
+        ;;
+      '')
+        ;;
+      *)
+        printf 'Unknown choice: %s\n' "$choice" >&2
+        ;;
+    esac
+    printf '\n'
+    read -r -p "Press Enter to return to the menu..." _ || true
+  done
+}
+
+main "$@"
