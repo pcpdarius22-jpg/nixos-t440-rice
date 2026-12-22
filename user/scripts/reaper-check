@@ -54,7 +54,7 @@ for cmdline in /proc/[0-9]*/cmdline; do
 done
 
 if [ "$reaper_running" -eq 1 ]; then
-  if pw-cli ls Node 2>/dev/null | grep -qi reaper; then
+  if pw-cli ls Node 2>/dev/null | grep -i reaper >/dev/null; then
     ok 'REAPER is connected to PipeWire as a JACK client'
   else
     bad 'REAPER runs but is not on JACK; start it from the grid, not from Terminal'

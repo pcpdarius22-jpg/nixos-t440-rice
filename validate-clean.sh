@@ -91,6 +91,10 @@ grep -Fq 'bluetooth display-manager.service smartd' "$ROOT/user/scripts/laptop-r
   && ok 'laptop-report checks display-manager.service' || bad 'laptop-report display-manager check'
 grep -Fq 'run_root_with_user_env system-doctor' "$ROOT/user/scripts/laptop-report" \
   && ok 'sudo laptop-report runs system-doctor as root' || bad 'laptop-report root system-doctor'
+! grep -Fq '/home/eyit' "$ROOT/user/scripts/laptop-report" \
+  && ok 'laptop-report uses the sudo user home' || bad 'laptop-report hardcodes a home path'
+grep -Fq '.nodes.nixpkgs.locked.rev' "$ROOT/user/scripts/laptop-report" \
+  && ok 'laptop-report reads the real nixpkgs revision' || bad 'laptop-report nixpkgs revision'
 grep -Fq 'user_service_active pipewire' "$ROOT/system/scripts/system-doctor" \
   && grep -Fq 'wpctl status >/dev/null 2>&1' "$ROOT/system/scripts/system-doctor" \
   && ok 'system-doctor detects PipeWire for the sudo user' || bad 'doctor PipeWire root check'
@@ -231,6 +235,8 @@ grep -Fq 'target is marked removable' "$ROOT/install-clean.sh" && ok 'removable-
 grep -Fq "mkfs.ext4 -F -m 1" "$ROOT/install-clean.sh" && ok 'ext4 root reserves 1%' || bad 'ext4 reserved blocks'
 grep -Fq 'rm -rf "$WORK/.git"' "$ROOT/install-clean.sh" && ok 'bootstrap Git remote stripped' || bad 'Git bootstrap isolation'
 grep -Fq 'foundation clean-install baseline' "$ROOT/install-clean.sh" && ok 'local Git baseline created' || bad 'Git baseline'
+grep -Fq 'git -C /etc/nixos init -q -b main' "$ROOT/install-clean.sh" && ok 'local Git baseline uses main' || bad 'Git baseline branch'
+grep -Fq 'git remote add origin https://github.com/pcpdarius22-jpg/nixos-t440-rice.git' "$ROOT/install-clean.sh" && ok 'installer tells how to add origin' || bad 'installer origin instruction'
 ! grep -Fq 'magick' "$ROOT/install-clean.sh" && ok 'installer needs no image tools' || bad 'image tool dependency'
 
 printf '\nReproducible rebuild and rollback\n'
@@ -270,6 +276,10 @@ grep -Fq 'START_CHARGE_THRESH_BAT0 = 75;' "$ROOT/system/power.nix" \
   && grep -Fq 'STOP_CHARGE_THRESH_BAT0 = 80;' "$ROOT/system/power.nix" \
   && grep -Fq 'STOP_CHARGE_THRESH_BAT1 = 80;' "$ROOT/system/power.nix" \
   && ok 'both batteries charge from 75% to 80%' || bad 'charge threshold'
+! grep -Fq '40–80' "$ROOT/ROADMAP.md" "$ROOT/docs/LAPTOP-STEPS.md" \
+  && grep -Fq '75–80' "$ROOT/ROADMAP.md" \
+  && grep -Fq '75–80' "$ROOT/docs/LAPTOP-STEPS.md" \
+  && ok 'docs match the 75-80% charge window' || bad 'stale charge window docs'
 grep -Fq 'services.thermald.enable = true;' "$ROOT/system/power.nix" && ok 'thermald enabled' || bad 'thermald'
 grep -Fq '"mem_sleep_default=deep"' "$ROOT/system/power.nix" && ok 'suspend pinned to deep (S3)' || bad 'suspend state'
 grep -Fq 'WIFI_PWR_ON_AC = "off";' "$ROOT/system/power.nix" \
@@ -280,6 +290,7 @@ grep -Fq 'services.smartd.enable = true;' "$ROOT/system/foundation.nix" && ok 'S
 grep -Fq 'USB_AUTOSUSPEND = 0;' "$ROOT/system/power.nix" && ok 'USB autosuspend off (audio interface stays awake)' || bad 'USB autosuspend'
 grep -Fq 'path:/etc/nixos#thinkpad' "$ROOT/system/foundation.nix" && ok 'system-check reads the working tree, not the last commit' || bad 'system-check flake path'
 grep -Fq '/sys/power/mem_sleep' "$ROOT/system/scripts/system-doctor" && ok 'doctor reports the suspend state' || bad 'doctor suspend state'
+grep -Fq 'booted kernel and initrd match' "$ROOT/system/scripts/system-doctor" && ok 'doctor warns when this boot uses an older generation' || bad 'doctor booted generation check'
 
 printf '\nFan curve\n'
 grep -Fq 'services.thinkfan = {' "$ROOT/system/thermal.nix" && grep -Fq 'enable = true;' "$ROOT/system/thermal.nix" && ok 'thinkfan enabled' || bad 'thinkfan'
@@ -349,10 +360,18 @@ grep -Fq 'system/thermal.nix' "$ROOT/ROADMAP.md" && ok 'roadmap lists the fan cu
 [ -s "$ROOT/docs/FAN-CURVE.md" ] && ok 'fan curve check record present' || bad 'fan curve record'
 grep -Fq 'thinkfan 2.0.0' "$ROOT/docs/FAN-CURVE.md" && ok 'fan curve record names the thinkfan version' || bad 'fan curve version'
 [ -s "$ROOT/docs/LAPTOP-STEPS.md" ] && ok 'laptop steps present' || bad 'laptop steps'
+grep -Fq 'path:.#thinkpad' "$ROOT/docs/TEST-LIVE-ISO.md" \
+  && ok 'VM build reads the untracked hardware file with path:' || bad 'VM build flake path'
+! grep -Fq 'cp -a system/hardware-configuration.nix system/hardware-local.nix' "$ROOT/docs/LAPTOP-STEPS.md" \
+  && ok 'laptop steps do not copy the placeholder over hardware-local.nix' || bad 'laptop steps hardware copy'
 [ -s "$ROOT/docs/MANUAL-REVIEW.md" ] && ok 'manual review present' || bad 'manual review'
 [ -s "$ROOT/docs/DESKTOP-NOTES.md" ] && ok 'saved desktop notes present' || bad 'desktop notes'
 [ -s "$ROOT/docs/nixos-manual-26.11.html" ] && ok 'offline 26.11 manual present' || bad 'offline manual'
 [ -x "$ROOT/tools/check-manual-options.sh" ] && ok 'manual option checker present' || bad 'manual option checker'
+grep -Fq 'https://nixos.org/manual/nixos/stable/options.html' "$ROOT/tools/check-manual-options.sh" \
+  && ok 'manual option checker uses the live options URL' || bad 'manual option checker URL'
+grep -Fq 'INTERNAL' "$ROOT/tools/check-manual-options.sh" \
+  && ok 'manual option checker handles the internal GNOME option' || bad 'manual option checker internal option'
 
 if command -v nix >/dev/null 2>&1 && { [ -e "$ROOT/system/hardware-local.nix" ] || ! grep -Fq 'assertion = false;' "$ROOT/system/hardware-configuration.nix"; }; then
   nix --extra-experimental-features 'nix-command flakes' flake check "path:$ROOT" && ok 'nix flake check' || bad 'nix flake check'

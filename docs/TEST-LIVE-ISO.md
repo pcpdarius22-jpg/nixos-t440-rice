@@ -86,7 +86,7 @@ cat > system/hardware-local.nix <<'EOF'
 }
 EOF
 
-sudo nixos-rebuild build-vm --flake .#thinkpad
+sudo nixos-rebuild build-vm --flake path:.#thinkpad
 ./result/bin/run-thinkpad-vm
 ```
 

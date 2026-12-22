@@ -72,6 +72,8 @@ OK   battery checks read charge_control_end_threshold
 OK   no battery check reads the wrong stop threshold file
 OK   laptop-report checks display-manager.service
 OK   sudo laptop-report runs system-doctor as root
+OK   laptop-report uses the sudo user home
+OK   laptop-report reads the real nixpkgs revision
 OK   system-doctor detects PipeWire for the sudo user
 OK   laptop-report sets the Wayland session for rice-doctor
 OK   Flatpak section stays below the yabridge steps
@@ -178,6 +180,8 @@ OK   removable-media erase guard
 OK   ext4 root reserves 1%
 OK   bootstrap Git remote stripped
 OK   local Git baseline created
+OK   local Git baseline uses main
+OK   installer tells how to add origin
 OK   installer needs no image tools
 
 Reproducible rebuild and rollback
@@ -202,6 +206,7 @@ OK   modest 25% zram
 OK   unused userspace OOM daemon disabled
 OK   Haswell governor uses schedutil
 OK   both batteries charge from 75% to 80%
+OK   docs match the 75-80% charge window
 OK   thermald enabled
 OK   suspend pinned to deep (S3)
 OK   TLP keeps Wi-Fi power saving off on AC and battery
@@ -210,6 +215,7 @@ OK   SSD health warnings enabled (smartd)
 OK   USB autosuspend off (audio interface stays awake)
 OK   system-check reads the working tree, not the last commit
 OK   doctor reports the suspend state
+OK   doctor warns when this boot uses an older generation
 
 Fan curve
 OK   thinkfan enabled
@@ -269,10 +275,14 @@ OK   roadmap lists the fan curve
 OK   fan curve check record present
 OK   fan curve record names the thinkfan version
 OK   laptop steps present
+OK   VM build reads the untracked hardware file with path:
+OK   laptop steps do not copy the placeholder over hardware-local.nix
 OK   manual review present
 OK   saved desktop notes present
 OK   offline 26.11 manual present
 OK   manual option checker present
+OK   manual option checker uses the live options URL
+OK   manual option checker handles the internal GNOME option
 INFO Full Nix evaluation is deferred: no system/hardware-local.nix in this tree, so the placeholder is active. install-clean.sh writes that file and runs nix flake check before nixos-install.
 
 ALL AVAILABLE STATIC/HELPER TESTS PASSED

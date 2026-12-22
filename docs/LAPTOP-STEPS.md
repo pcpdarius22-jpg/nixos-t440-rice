@@ -12,23 +12,26 @@ Target state:
 
 ---
 
-## Step 0 — Move this laptop's disk data out of Git
-
-```bash
-cd /etc/nixos
-cp -a system/hardware-configuration.nix system/hardware-local.nix
-```
+## Step 0 — Keep this laptop's disk data out of Git
 
 `system/hardware-local.nix` holds the disk UUIDs of this laptop. It is not in
 Git, so the next step cannot overwrite it, and a later `git pull` cannot either.
-The file in Git, `system/hardware-configuration.nix`, stays a placeholder that
-stops the build with a clear message when the local file is missing.
+The file in Git, `system/hardware-configuration.nix`, is only a placeholder.
+Do not copy it over `hardware-local.nix`.
 
-Check it:
+Check the existing file:
 
 ```bash
+cd /etc/nixos
 grep -q 'by-uuid' system/hardware-local.nix && echo "disk config OK"
 git check-ignore -q system/hardware-local.nix && echo "disk config stays out of Git"
+```
+
+If the file is missing, create it from this machine:
+
+```bash
+sudo nixos-generate-config --dir /tmp/hw
+cp /tmp/hw/hardware-configuration.nix /etc/nixos/system/hardware-local.nix
 ```
 
 ---
@@ -163,7 +166,7 @@ cd /etc/nixos && git add -A && git -c user.name=eyit -c user.email=eyit@thinkpad
 | System hangs | `Alt+SysRq+R E I S U B`. |
 | No sound | Plug the ESI U22 XT, then `wpctl status` and `wpctl set-default <id>`. |
 | Fan too loud or too quiet | Change `levels` in `system/thermal.nix`, or delete the `./thermal.nix` import. |
-| Battery rests at about 60 % on the charger | Normal: the 40–80 % window holds it there. For a full charge before a trip, `sudo tlp fullcharge`. |
+| Battery rests near 80 % on the charger | Normal: the 75–80 % window holds it there. For a full charge before a trip, `sudo tlp fullcharge`. |
 | Wi-Fi slows down or drops | Power saving is already off. If it still happens, add `boot.extraModprobeConfig = "options iwlmvm power_scheme=1";`, run `system-check`, then switch. |
 | The boot menu shows for 5 s | Normal: NixOS shows it for 5 seconds. Press a key to pick an older generation. |
 

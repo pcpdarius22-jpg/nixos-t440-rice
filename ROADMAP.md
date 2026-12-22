@@ -56,10 +56,9 @@ watch -n2 'sensors | grep -E "Core|Package"; cat /proc/acpi/ibm/fan'
 near 60 °C, and reaches full speed well before 90 °C. `systemctl status thinkfan`
 must be `active`.
 
-While there, check the two batteries: `sudo tlp-stat -b` must show the 40–80 %
-window on both. If a battery rests at 60 % on the charger, that is the window at
-work, not a fault; `sudo tlp fullcharge` fills it before a trip. On T440s-class
-dual-battery models the controller may let BAT0 reach 100 % before BAT1 resumes;
+While there, check the two batteries: `sudo tlp-stat -b` must show the 75–80 %
+window on both. If a battery rests near 80 % on the charger, that is the window
+at work, not a fault; `sudo tlp fullcharge` fills it before a trip. On T440s-class dual-battery models the controller may let BAT0 reach 100 % before BAT1 resumes;
 TLP says the controller, not Linux, decides that.
 
 **If it is wrong, or too quiet for you:** change `levels` in

@@ -13,9 +13,9 @@
 set -uo pipefail
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 CACHE="${TMPDIR:-/tmp}/nixos-26.11-options.html"
-# The versioned URL, not "stable": "stable" moves to the next release and this
-# check must stay on 26.11.
-URL="https://nixos.org/manual/nixos/26.11/options.html"
+# The versioned 26.11 URL returns 404. Stable is 26.11 on 2026-12-22.
+# Check this line when stable moves to the next release.
+URL="https://nixos.org/manual/nixos/stable/options.html"
 
 if [ ! -s "$CACHE" ]; then
   printf 'Downloading the 26.11 option list (about 28 MB, one time) ...\n'
@@ -37,6 +37,14 @@ awk '
 
 report() {
   local opt="$1" rec
+  case "$opt" in
+    services.desktopManager.gnome.favoriteAppsOverride)
+      # Internal option (internal = true in the GNOME module). The public
+      # manual does not list it.
+      printf 'INTERNAL   %s\n' "$opt"
+      return 0
+      ;;
+  esac
   rec="$(awk -F'\t' -v o="$opt" '$1 == o { print $2; exit }' "${CACHE%.html}.tsv")"
   if [ -z "$rec" ]; then
     printf 'FAIL       %s\n' "$opt"
@@ -72,6 +80,9 @@ hardware.graphics.extraPackages
 environment.sessionVariables
 environment.variables
 environment.systemPackages
+environment.etc
+nix.settings.experimental-features
+nix.settings.auto-optimise-store
 services.fwupd.enable
 services.smartd.enable
 networking.hostName
@@ -133,6 +144,7 @@ services.gnome.games.enable
 environment.gnome.excludePackages
 programs.localsend.enable
 programs.localsend.openFirewall
+services.power-profiles-daemon.enable
 services.upower.enable
 services.blueman.enable
 services.flatpak.enable
@@ -150,4 +162,4 @@ if [ "$fail" -ne 0 ]; then
   printf 'RESULT: at least one option is missing from the 26.11 manual.\n'
   exit 1
 fi
-printf 'RESULT: every option exists in the 26.11 manual (deprecations listed above).\n'
+printf 'RESULT: every option exists in the 26.11 manual or is marked internal (deprecations listed above).\n'

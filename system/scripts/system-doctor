@@ -66,6 +66,15 @@ if [ -e /run/current-system ] && [ -e /nix/var/nix/profiles/system ]; then
     warn "a newer generation is installed but not running (reboot to apply it)"
   fi
 fi
+current_init="$(readlink -f /run/current-system/init 2>/dev/null || true)"
+booted_init="$(sed -n 's/.* init=\([^ ]*\).*/\1/p' /proc/cmdline 2>/dev/null | head -n1)"
+if [ -n "$current_init" ] && [ -n "$booted_init" ]; then
+  if [ "$(readlink -f "$booted_init" 2>/dev/null || printf '%s' "$booted_init")" = "$current_init" ]; then
+    ok "booted kernel and initrd match the current generation"
+  else
+    warn "this boot still uses an older generation; reboot to load the new kernel and microcode"
+  fi
+fi
 gens=$(find /nix/var/nix/profiles -maxdepth 1 -type l -name 'system-*-link' 2>/dev/null | wc -l)
 [ "$gens" -ge 2 ] && ok "$gens system generations kept" || warn "only $gens system generation(s) kept"
 

@@ -56,7 +56,8 @@ case "$mode" in
     lsblk -d -o NAME,SIZE,MODEL,TRAN,RM "$DISK" || true
     lsblk -o NAME,SIZE,FSTYPE,MOUNTPOINTS "$DISK" || true
     printf '\nThis is intentionally destructive. The script does not guess the disk.\n'
-    read -r -p "Type exactly: ERASE $DISK : " answer
+    read -r -p "Type exactly: ERASE $DISK : " answer \
+      || die 'confirmation cancelled; nothing erased'
     [ "$answer" = "ERASE $DISK" ] || die 'confirmation did not match; nothing erased'
 
     # Get the live install target out of the way if a previous attempt mounted it.
@@ -71,7 +72,7 @@ case "$mode" in
     done < <(lsblk -lnpo NAME "$DISK")
 
     # Refuse to continue if anything below the target is still mounted.
-    if lsblk -nrpo MOUNTPOINTS "$DISK" | grep -q '[^[:space:]]'; then
+    if [ -n "$(lsblk -nrpo MOUNTPOINTS "$DISK" 2>/dev/null | grep '[^[:space:]]' || true)" ]; then
       lsblk -o NAME,SIZE,FSTYPE,MOUNTPOINTS "$DISK" >&2 || true
       die 'a target partition is still mounted; nothing has been erased'
     fi
@@ -137,7 +138,7 @@ ln -sfn /etc/nixos /mnt/home/eyit/nixos-config
 printf '[5/7] Creating a local Git baseline for safe future experiments...\n'
 # git is part of the installed system profile. The config stays local unless the
 # user explicitly adds a remote later.
-nixos-enter --root /mnt -c 'git -C /etc/nixos init -q && git -C /etc/nixos config user.name eyit && git -C /etc/nixos config user.email eyit@thinkpad.local && git -C /etc/nixos add -A && git -C /etc/nixos commit -qm "foundation clean-install baseline"'
+nixos-enter --root /mnt -c 'git -C /etc/nixos init -q -b main && git -C /etc/nixos config user.name eyit && git -C /etc/nixos config user.email eyit@thinkpad.local && git -C /etc/nixos add -A && git -C /etc/nixos commit -qm "foundation clean-install baseline"'
 nixos-enter --root /mnt -c 'chown -R eyit:users /etc/nixos /home/eyit'
 
 # `passwd` fails when the two entries differ. That is a typing mistake, not a
@@ -170,7 +171,10 @@ fi
 printf '\n[7/7] Installation complete.\n'
 printf 'Config: /etc/nixos (also available as ~/nixos-config)\n'
 printf 'Disk UUIDs: /etc/nixos/system/hardware-local.nix (not in Git)\n'
-printf 'To take later commits: cd /etc/nixos && git fetch origin main && git reset --hard origin/main\n'
+printf 'To take later commits:\n'
+printf '  cd /etc/nixos\n'
+printf '  git remote add origin https://github.com/pcpdarius22-jpg/nixos-t440-rice.git\n'
+printf '  git fetch origin main && git reset --hard origin/main\n'
 printf '  The disk UUIDs are not in Git, so this reset keeps them.\n'
 printf 'First boot: the machine starts GDM and logs in eyit to GNOME by itself.\n'
 printf 'After first login, run: system-doctor   (foundation health report)\n'

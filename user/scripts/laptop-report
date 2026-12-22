@@ -100,14 +100,14 @@ run git -C /etc/nixos status --short
 run_sh 'git -C /etc/nixos rev-list --count origin/main..HEAD 2>/dev/null'
 run_sh 'git -C /etc/nixos rev-list --count HEAD..origin/main 2>/dev/null'
 run_sh 'ls -l /etc/nixos/system/hardware-local.nix 2>/dev/null || echo "no hardware-local.nix"'
-run_sh "awk '/\"nixpkgs\"/{f=1} f&&/\"rev\"/{gsub(/[\",]/,\"\"); print \"nixpkgs rev: \" \$2; exit}' /etc/nixos/flake.lock 2>/dev/null"
+run jq -r '"nixpkgs rev: " + .nodes.nixpkgs.locked.rev' /etc/nixos/flake.lock
 
 section "Storage"
 run df -hT / /boot /home
 run lsblk -o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINTS,MODEL
 run free -h
 run swapon --show
-run_sh 'du -sh /nix/store /var/log/journal /home/eyit 2>/dev/null'
+run_sh "du -sh /nix/store /var/log/journal $(printf '%q' "$RUN_HOME") 2>/dev/null"
 run_sh 'wc -l < <(find /nix/var/nix/profiles -maxdepth 1 -name "system-*-link" 2>/dev/null)'
 
 section "Hardware"

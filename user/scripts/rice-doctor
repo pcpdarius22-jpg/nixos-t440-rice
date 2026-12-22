@@ -150,7 +150,7 @@ if [[ "$rt" =~ ^[0-9]+$ ]] && [ "$rt" -ge 90 ]; then ok "realtime priority limit
 ml="$(ulimit -l 2>/dev/null || true)"
 [ "$ml" = unlimited ] && ok 'memlock: unlimited' || warn "memlock: ${ml:-unknown}"
 if wpctl inspect @DEFAULT_AUDIO_SINK@ >/dev/null 2>&1; then
-  sink="$(wpctl inspect @DEFAULT_AUDIO_SINK@ 2>/dev/null | grep -o 'node\.name = "[^"]*"' | head -n1 | cut -d'"' -f2)"
+  sink="$(wpctl inspect @DEFAULT_AUDIO_SINK@ 2>/dev/null | grep -o 'node\.name = "[^"]*"' | head -n1 | cut -d'"' -f2 || true)"
   case "$sink" in
     alsa_output.usb-*) ok "USB interface is the default sink: $sink" ;;
     '') warn 'default sink name not reported' ;;

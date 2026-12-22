@@ -18,7 +18,13 @@ bash tools/check-manual-options.sh
 
 ## Result of the option check
 
-Every option in the checker list exists in the 26.11 manual. Exit code 0.
+Every public option in the checker list exists in the 26.11 manual. Exit code 0.
+One option is internal: `services.desktopManager.gnome.favoriteAppsOverride` is
+marked `internal = true` in the GNOME module, so the public manual does not list
+it. The checker prints `INTERNAL` for it and passes.
+
+The versioned `26.11/options.html` URL returns 404, so the checker uses
+`stable/options.html`. Stable was 26.11 on 2026-12-22.
 
 One option name differs between the manual and the config, and the check uses
 the manual name: the user options are documented as `users.users._name_.*`, and
