@@ -22,8 +22,8 @@ the whole disk, installs NixOS, then asks for the password of `eyit` and of
 reboot
 ```
 
-The machine boots to GDM, the GNOME login screen, and logs in `eyit` by itself.
-The desktop looks like the live ISO, because it is the same setup.
+The machine boots to Dux Greeter, the DMS login screen inside niri, and logs in
+`eyit` by itself. The desktop is niri with Dux Shell (DMS).
 
 If the password step says `passwords do not match`, the disk is already
 installed. Set the passwords by hand, then reboot:
@@ -48,15 +48,16 @@ export PATH="$HOME/.local/bin:$PATH"
 The first block is called `First boot`. It prints these four things. They need
 a real screen and a real keyboard, so nothing here can check them for you.
 
-1. **The session.** `gdm` must be running, `~/.local/bin` must be on `PATH`,
-   and the helpers must be in it.
-2. **The launcher.** Press the `Super` key. Firefox, Files, Terminal and
-   GParted must be there. This is the same list as the live ISO.
+1. **The session.** `greetd` must be running, `niri` and `dms run` must be in
+   the process list, `~/.local/bin` must be on `PATH`, and the helpers must be
+   in it.
+2. **The launcher.** Press `Mod+Space` (DMS Spotlight). Firefox, Files,
+   Terminal and GParted must be there.
 3. **Brightness keys.** Press the two brightness keys. The panel must change.
    If it does not, run `sudo "$(command -v brightnessctl)" set 50%`.
-4. **The way back.** Open the top-right menu to log out. If the screen is
+4. **The way back.** Log out with `Mod+Shift+E`. If the screen is
    frozen, press `Ctrl+Alt+F3`, log in as `eyit`, then run
-   `sudo systemctl restart gdm`. `root` on that same console is the recovery
+   `sudo systemctl restart greetd`. `root` on that same console is the recovery
    login. If you need a text-only machine, run
    `sudo systemctl set-default multi-user.target` and reboot; undo it with
    `sudo systemctl set-default graphical.target`.
@@ -95,10 +96,11 @@ the panel are not real in there.
 
 ## What to look at
 
-- GDM, then the GNOME desktop, with no theme work of ours in between.
+- Dux Greeter, then niri with Dux Shell (DMS): bar, launcher on `Mod+Space`,
+  control center, notifications.
 - The launcher list: Firefox, Files, Terminal, GParted.
 - Both screens: the AOC as the main screen at 1920x1080, the panel at 1600x900
-  on its right. Set it once in `Settings -> Displays`.
+  on its right. Set it once in DMS `Settings -> Displays`.
 - REAPER opens and its windows move like any other window.
 - `wpctl status` shows the ESI U22 XT as the default sink.
 

@@ -1,100 +1,120 @@
-# Desktop layer: GNOME, as on the NixOS live ISO
+# Desktop layer: niri + Dux Shell (DMS)
 
-The desktop was rebuilt from a blank base on 2026-12-20. Sway, Wayland rices,
-Fluxbox, FVWM3, xterm theming and the Plan 9 look are gone.
+The desktop is **niri** (a Wayland compositor with a scrolling tiling layout)
+and **Dux Shell (DMS)**, the Material desktop shell from Dux Labs. DMS 2.0
+renamed DankMaterialShell to Dux Shell and Dank Linux to Dux Labs. The command
+is still `dms`, and the config paths are still `~/.config/dms`.
 
-## What it is now
+History: the Sway tree, Fluxbox, the FVWM3 rice and the GNOME desktop are in
+Git history only. GNOME was removed on 2026-12-23.
 
-The desktop is the same as the NixOS graphical live ISO, because that is the
-session the owner liked and it is already finished and maintained:
+## What is in `system/desktop.nix`
 
-- GNOME Shell, with its own settings app, terminal, file manager and the rest
-  of the GNOME apps.
-- GDM, the GNOME login screen, with auto-login for `eyit`.
-- The same launcher as the ISO: Firefox, Files, Terminal and GParted.
-- The extra apps: Firefox, GParted and nano. vim is not installed; Neovim is
-  the terminal editor, and its app-grid entry is hidden.
-- `services.desktopManager.gnome.favoriteAppsOverride` holds the launcher list,
-  exactly as the ISO module does.
+- `programs.niri.enable = true`: the niri session. DMS lists niri as its
+  preferred compositor.
+- `programs.niri.useNautilus = false`: Nautilus is **not** installed. Dux Files
+  is the file manager, and the GTK file chooser still works without it.
+- `programs.dux-shell.enable = true` with `systemd.enable = false`: the module
+  installs `dux-shell`, `dux-qt-runtime`, `matugen` and `cava`, and the niri
+  config starts `dms run` itself. A user service plus `dms run` would start DMS
+  twice, so only one path is used.
+- `services.displayManager.dux-greeter`: the DMS login screen, running inside
+  niri. `autoLogin` still logs in `eyit` by itself, like GDM did before.
+- `xwayland-satellite`: niri 25.08 and newer start XWayland on demand when
+  this binary is in `PATH`. REAPER, Carla, Wine and the plugin windows are
+  X11 programs and work this way.
+- `services.gnome.gnome-keyring.enable = true`: not an app. It is the
+  background daemon that provides the Secret portal, which the Proton VPN app
+  uses for its login. The niri module turns it on too.
+- Portals come from the niri module (`xdg-desktop-portal-gnome` for screen
+  cast, `xdg-desktop-portal-gtk` for file dialogs and settings). There is no
+  GNOME desktop behind them; `xdg-desktop-portal-gnome` is the niri upstream
+  requirement for screen sharing.
 
-`system/desktop.nix` is the whole desktop layer. Delete the import from
-`system/configuration.nix` and the machine boots to a text login again.
+## Apps (all non-GNOME)
 
-## Why GNOME and not a rice
+| Need | App |
+|---|---|
+| Terminal | `kitty` (`TERMINAL=kitty`) |
+| File manager | `dux-files` (Dux Files, `dfiles`) and `yazi` in the terminal |
+| Browser | `firefox` |
+| Image viewer | `imv` |
+| PDF viewer | `zathura` |
+| Text editor | `neovim` in the terminal, `nano` in a pinch |
+| Media player | `mpv` |
+| Disk tool | `gparted` |
+| Phone file transfer | LocalSend |
+| VPN | `proton-vpn` |
+| Music | REAPER, Carla, Wine, yabridge (unchanged) |
+| Shell, bar, launcher, control center, lock screen, notifications, screenshots | DMS |
 
-The owner's words: GNOME "is already developed and still developing". A hand
-built rice costs days of work and breaks on every update. GNOME costs no work
-and is the desktop the owner already knows from the ISO.
+All GNOME apps are gone: Nautilus, GNOME Terminal, GNOME Console, Software,
+Camera (Snapshot), Image Viewer, Evince/Papers, Maps, Contacts, Calendar,
+Music, Calculator, GParted's GNOME friends, and the rest. The GNOME desktop
+module, GDM, the GNOME services and `environment.gnome.excludePackages` are
+not set any more.
 
-Noctalia and Caelestia are not used. They are Quickshell setups for Hyprland.
-They need a compositor, a shell framework and a config tree of their own, they
-change often, and they run more processes. On a 2013 dual-core T440 that is
-CPU and RAM taken from a music session, for no gain.
+## First switch and the niri + DMS config
+
+`user/home.nix` runs this once, when `~/.config/niri/config.kdl` does not
+exist yet:
+
+```bash
+dms setup headless --compositor niri --terminal kitty --no-systemd --skip-existing
+```
+
+That writes the niri config with the DMS includes and the DMS keybinds, colors,
+layout, outputs, cursor, window rules and alt-tab fragments, plus a `kitty`
+config. Later switches see the file and do nothing, so your DMS settings made
+in the GUI stay. niri reads the DMS fragments from `~/.config/niri/dms/`.
+
+DMS settings are in **Settings** (`Mod+,`). Use **Settings -> Displays** for
+the screen layout, **Settings -> Input** for the touchpad and keybinds,
+**Settings -> Compositor** for gaps, borders and animations. The launcher is
+`Mod+Space`. Log out with `Mod+Shift+E`. The power key, volume keys, brightness
+keys and media keys are bound by DMS.
+
+If DMS does not start, check `journalctl --user-unit niri -b` and run
+`dms run` by hand in kitty. `rice-doctor` checks the niri and `dms run`
+processes.
+
+## Screen layout and brightness
+
+Set the layout once in **DMS Settings -> Displays**: the AOC on DP-1 or HDMI-A-1
+as the main screen at 1920x1080, the laptop panel at 1600x900 on its right.
+niri keeps the layout in `~/.config/niri/` and DMS writes the outputs fragment.
+Brightness uses `brightnessctl`, which DMS calls from the brightness keys.
 
 ## Wayland and music
 
-GNOME 49 and newer have no X11 session. The desktop is Wayland.
-
 Audio is not affected: PipeWire and `pw-jack` do not care which display server
-runs. REAPER, Carla and Wine start as X11 programs and the desktop shows them
-through XWayland. This is the normal path for every X11 program on a modern
-Linux desktop, and the live ISO does the same.
-
-If a plugin window ever opens black, close and reopen it. That is the known
-XWayland case, and it happens with or without GNOME.
-
-## Lean choices
-
-These settings exist only to keep the machine quiet during a music session:
-
-- `services.gnome.localsearch.enable = false` and
-  `services.gnome.tinysparql.enable = false`: no file indexer scans the disk in
-  the background.
-- `services.gnome.games.enable = false` and `environment.gnome.excludePackages`:
-  no games, no Tour, no help viewer, no Software, no Camera (Snapshot), no
-  Document Scanner, Maps, Contacts or Web (Epiphany).
-- `services.gnome.rygel.enable`, `services.gnome.gnome-user-share.enable`,
-  `services.gnome.gnome-remote-desktop.enable` and
-  `services.gnome.gnome-browser-connector.enable` are all false: no DLNA media
-  server, no file sharing, no remote desktop service and no browser bridge for
-  GNOME extensions. `services.gnome.gnome-software.enable = false` removes the
-  Software app and its update service.
-- Bluetooth is managed in GNOME Settings and the quick settings menu through
-  `gnome-bluetooth`. There is no second Bluetooth manager (blueman).
-- `services.displayManager.gdm.autoSuspend = false`: the machine does not
-  suspend while a project is open.
-- One desktop, one session. There is no second window manager to switch to.
-
-## Screen layout
-
-GNOME remembers the layout in `Settings -> Displays`: the AOC on DP-1 or
-HDMI-A-1 as the main screen at 1920x1080, the laptop panel at 1600x900 on its
-right. It is remembered per user, so it is set once.
-
-Brightness uses the normal GNOME keys and the panel slider.
+runs. REAPER, Carla and Wine start as X11 programs and niri shows them through
+XWayland (`xwayland-satellite`). If a plugin window ever opens black, close and
+reopen it. That is the known XWayland case, and it happens on any compositor.
 
 ## Music
 
 Unchanged: PipeWire, `pw-jack`, the ESI U22 XT as the default sink, the
 512-frame studio quantum, realtime limits and the fan curve. `reaper-pw` starts
-REAPER with the studio buffer, through `pw-jack`. The app grid icon uses the
-same helper; a plain `reaper` start has no JACK link and no audio device. `audio-lowlatency` and `audio-normal` switch the
-buffer size by hand.
+REAPER with the studio buffer, through `pw-jack`. The launcher icon uses the
+same helper; a plain `reaper` start has no JACK link and no audio device.
+`audio-lowlatency` and `audio-normal` switch the buffer size by hand.
 
 If old icons still start REAPER without audio, the error says `JACK: error
 creating client`. That is the plain binary, not `reaper-pw`. Log out and back in
-so GNOME forgets the old entry, then start REAPER from the grid again.
+so the launcher forgets the old entry, then start REAPER from the launcher
+again.
 
 There is one REAPER icon. `user/helpers.nix` writes
 `~/.local/share/applications/cockos-reaper.desktop`, the same file name the
 package uses, so it replaces the packaged entry and does not add a second one.
 The icon name is `cockos-reaper`, the name the package ships. The first attempt
-used the key `reaper` and the icon name `reaper`: the grid showed two REAPER
+used the key `reaper` and the icon name `reaper`: the launcher showed two REAPER
 icons and the new one had a grey gear, because that icon name does not exist.
 
 The file is a plain text file, not `xdg.desktopEntries`. On this machine
 `xdg.desktopEntries` wrote no file: the folder `~/.local/share/applications`
-stayed empty and the grid kept the packaged entry, which has no `pw-jack`.
+stayed empty and the launcher kept the packaged entry, which has no `pw-jack`.
 Check the file after a switch with:
 
 ```bash
@@ -116,7 +136,7 @@ type only the name:
   `git -C /etc/nixos stash pop`. `system/hardware-local.nix` stays, because Git
   ignores it.
 - `reaper-check` tests the icon file, the helper and the JACK link. Start REAPER
-  from the grid first, then run it.
+  from the launcher first, then run it.
 - `win-plugin` adds the Windows plugin folder to `yabridgectl` once and runs
   `yabridgectl sync`. It does not unpack or install anything. Install the plugin
   in the prefix first, with its own installer.
@@ -151,11 +171,11 @@ adds Flathub for your user and installs Bottles (`com.usebottles.bottles`). Run
 it without `sudo`.
 
 NixOS apps do not update on their own. They change only when you run
-`nix-switch` and update `flake.lock` on purpose. The GNOME Software app is
-removed, so Flatpak apps do not update on their own either. Update them by hand
-with `flatpak update`. To hold one Flatpak app at its current version, run
-`flatpak-pin APP`; allow updates again with `flatpak-pin --unpin APP`; list pins
-with `flatpak-pin --list`. A pinned app misses security fixes until you unpin it.
+`nix-switch` and update `flake.lock` on purpose. Flatpak apps do not update on
+their own either; update them by hand with `flatpak update`. To hold one
+Flatpak app at its current version, run `flatpak-pin APP`; allow updates again
+with `flatpak-pin --unpin APP`; list pins with `flatpak-pin --list`. A pinned
+app misses security fixes until you unpin it.
 
 Run `laptop-report` to write a text file with the full laptop diagnostics.
 Run `sudo laptop-report` for the extra root-only checks (SMART, boot loader,
@@ -165,10 +185,11 @@ full TLP data). The report file belongs to `eyit` in both cases.
 
 Proton VPN is installed as `proton-vpn`, the official GUI app. It uses the free
 plan, which has unlimited data and no ads, with one device connected at a time.
-Start it from the app grid ("Proton VPN") or run `protonvpn-app`. Sign in with a
+Start it from the launcher ("Proton VPN") or run `protonvpn-app`. Sign in with a
 Proton account once, or create a free account at https://protonvpn.com/free-vpn.
-The app stores its login in the GNOME keyring. Because GDM logs in without a
-password, the keyring can ask for your login password once.
+The app stores its login in the GNOME keyring daemon (the Secret portal).
+Because auto-login starts the session without a password, the keyring can ask
+for your login password once.
 
 The network setup is in `system/foundation.nix`: `networkmanager-openvpn` and
 `python3Packages.proton-vpn-api-core` are in
@@ -214,5 +235,11 @@ Install LocalSend from the App Store on the iPhone. Keep both devices on the
 same Wi-Fi network, open the app on both, and pick the iPhone from the laptop.
 No account is needed.
 
-The old Sway tree is still in Git at commit `1df9bb1`, and the X11 rice at the
-commit before this change. Both are history only.
+## T440 Control Center
+
+The T440 Control Center (`t440-control-center`) is a small GTK4 + libadwaita
+app. It still works on niri, and the DMS launcher shows it because it reads the
+same `.desktop` files. Its "Run in terminal" actions open `kitty`.
+
+The old Sway tree is still in Git at commit `1df9bb1`, the X11 rice before it,
+and the GNOME desktop at commit `80e4263`. All of them are history only.

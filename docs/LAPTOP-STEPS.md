@@ -5,7 +5,7 @@ how to undo it.
 
 Target state:
 
-- NixOS 26.11, the foundation and the GNOME desktop layer
+- NixOS 26.11, the foundation and the niri + Dux Shell desktop layer
 - `stateVersion` stays `"26.05"` — correct, do not change it
 - user `eyit`, home `/home/eyit`
 - config source at `/etc/nixos`, symlinked as `~/nixos-config`
@@ -99,8 +99,10 @@ Reboot so the new kernel and microcode load.
 Undo: pick the older generation in the boot menu, or
 `sudo nixos-rebuild switch --rollback`.
 
-After this switch the machine comes up to GDM, the GNOME login screen, and
-logs in `eyit` by itself. That is the GNOME desktop of the NixOS live ISO.
+After this switch the machine comes up to Dux Greeter (the DMS login screen,
+running inside niri) and logs in `eyit` by itself. The session is niri with Dux
+Shell (DMS). On the first switch, Home Manager runs `dms setup headless` once
+to write `~/.config/niri/config.kdl` and the DMS keybind fragments.
 
 If you want the old text-only machine back for a while:
 
@@ -123,7 +125,7 @@ nix-env --list-generations -p /nix/var/nix/profiles/system | tail -3
 for your desk are:
 
 - `== Displays ==` — which screens are connected and the panel brightness.
-  The screen layout itself is set once in GNOME `Settings -> Displays`: the AOC
+  The screen layout itself is set once in DMS `Settings -> Displays`: the AOC
   as the main screen at 1920x1080, the laptop panel at 1600x900 on its right.
 - `== Default audio sink ==` — the sink in use, and whether it is the USB
   interface.
@@ -170,8 +172,8 @@ cd /etc/nixos && git add -A && git -c user.name=eyit -c user.email=eyit@thinkpad
 | Wi-Fi slows down or drops | Power saving is already off. If it still happens, add `boot.extraModprobeConfig = "options iwlmvm power_scheme=1";`, run `system-check`, then switch. |
 | The boot menu shows for 5 s | Normal: NixOS shows it for 5 seconds. Press a key to pick an older generation. |
 
-Full detail: `CHANGE-SAFETY.md`. The desktop and the reason GNOME was chosen are
-in `docs/DESKTOP-NOTES.md`.
+Full detail: `CHANGE-SAFETY.md`. The desktop and its setup are in
+`docs/DESKTOP-NOTES.md`.
 
 ---
 

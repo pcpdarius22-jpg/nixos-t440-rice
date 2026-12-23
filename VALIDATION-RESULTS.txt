@@ -43,26 +43,31 @@ OK   no script name is installed twice
 OK   foundation has no desktop coupling
 OK   configuration imports foundation, power, thermal and audio
 
-GNOME desktop (same setup as the live ISO)
-OK   X11 server enabled for GNOME
-OK   GDM login screen enabled
-OK   GDM logs in eyit by itself
-OK   GNOME Shell enabled
-OK   launcher list is set like the live ISO
-OK   launcher holds GParted like the live ISO
-OK   live ISO app installed: firefox
-OK   live ISO app installed: gparted
-OK   live ISO app installed: gnome-terminal
-OK   live ISO app installed: nano
+Niri + Dux Shell desktop
+OK   niri compositor enabled
+OK   Nautilus is not pulled in as a file chooser
+OK   Dux Shell (DMS) enabled
+OK   DMS user service off (niri starts dms run itself)
+OK   Dux Greeter login screen enabled
+OK   Dux Greeter runs inside niri
+OK   Dux Greeter logs in eyit by itself
+OK   autoLogin user is eyit
+OK   desktop app installed: firefox
+OK   desktop app installed: gparted
+OK   desktop app installed: kitty
+OK   desktop app installed: dux-files
+OK   desktop app installed: imv
+OK   desktop app installed: zathura
+OK   desktop app installed: xwayland-satellite
+OK   desktop app installed: nano
+OK   desktop app installed: proton-vpn
+OK   gnome-keyring daemon for the Secret portal (not an app)
+OK   TERMINAL points to kitty
+OK   first switch writes the niri + DMS config once
+OK   no GNOME desktop or GNOME app in the desktop module
 OK   vim is not installed
-OK   GNOME app removed: cheese
-OK   GNOME app removed: simple-scan
-OK   GNOME app removed: gnome-maps
-OK   GNOME app removed: gnome-contacts
-OK   GNOME app removed: epiphany
-OK   no local search indexer (lean)
-OK   no file index database (lean)
-OK   no GNOME games
+OK   no GNOME desktop service remains (only the keyring daemon)
+OK   no extra Bluetooth manager (DMS control center has Bluetooth)
 OK   Flatpak is enabled for Bottles
 OK   Proton VPN app is installed
 OK   NetworkManager has the Proton VPN and OpenVPN plugins
@@ -80,18 +85,17 @@ OK   laptop-report reads the real nixpkgs revision
 OK   system-doctor detects PipeWire for the sudo user
 OK   system-doctor checks the sink as the sudo user, not as root
 OK   brightness checks prefer intel_backlight over acpi_video0
-OK   rice-doctor checks the real GNOME Shell process
+OK   rice-doctor checks niri and Dux Shell, not GNOME Shell
 OK   laptop-report reads the config Git checkout as the report user
 OK   laptop-report journal section removes the known noise
 OK   nix-switch runs Git as the sudo user, not as root
-OK   laptop-report sets the Wayland session for rice-doctor
+OK   laptop-report sets the niri Wayland session for rice-doctor
 OK   Flatpak section stays below the yabridge steps
 OK   RetroArch is not in the config
-OK   desktop does not suspend by itself
-OK   tour and help viewer excluded
+OK   login screen compositor is niri
 OK   speechd off
 OK   upower enabled for the battery widget
-OK   GNOME portal is the default, gtk fallback
+OK   portals come from the niri module, not a hard GNOME default
 OK   no FVWM, Fluxbox or startx code remains
 OK   FVWM tree is removed
 OK   the rice theme file is removed
@@ -114,6 +118,10 @@ OK   win-plugin runs yabridgectl sync
 OK   win-plugin avoids yabridgectl set
 OK   win-plugin installs nothing
 OK   win-plugin adds the folder
+OK   linux-plugin uses an FHS environment for prebuilt Linux installers
+OK   linux-plugin has the expected name
+OK   linux-plugin is installed
+OK   Linux plugin install steps are documented
 OK   reaper-check reads the PipeWire quantum
 OK   the quantum line is understood (512)
 OK   reaper-check needs no procps package
@@ -126,13 +134,14 @@ OK   nix-switch says the disk data stays
 OK   nix-switch checks the flake before every rebuild
 OK   nix-switch shows and asks before a hard reset
 OK   nix-switch stops when local commits are ahead of origin/main
+OK   nix-switch adds origin when it is missing
 OK   nix-switch saves dirty changes in a Git stash
 OK   nix-switch runs rice-doctor as the sudo user, not as root
 OK   nix-switch doctor PATH keeps ~/.local/bin, both profiles and the existing PATH
 OK   nix-switch reads the whole file before option 1 replaces it
 OK   laptop-report adds ~/.local/bin to the user PATH
 OK   nix-switch guard test: local commit stops the pull and stays in place
-OK   GNOME Software automatic updates are off
+OK   no dead GNOME Software settings left
 OK   nix-switch says boot menu, not GRUB
 OK   old helper removed: nix-pull
 OK   old helper removed: nix-test
@@ -140,6 +149,8 @@ OK   old helper removed: nix-apply
 OK   old helper removed: nix-sync
 OK   reaper-pw keeps its cleanup trap
 OK   reaper-pw restores the quantum on exit
+OK   Linux plugin libraries are written for REAPER
+OK   reaper-pw adds Linux plugin libraries
 OK   rice script removed: rice-session
 OK   rice script removed: rice-wm
 OK   rice script removed: rice-fvwm-config
@@ -159,7 +170,7 @@ OK   the grid groups the REAPER window with its icon
 OK   yabridge is installed for Windows plugins
 OK   yabridgectl is installed
 OK   rice-doctor prints the first-boot list
-OK   rice-doctor checks gdm
+OK   rice-doctor checks greetd
 OK   rice-doctor prints the way back to the login screen
 OK   rice-doctor prints the desktop section
 OK   first boot checklist in the docs
@@ -279,11 +290,35 @@ Desk checks in system-doctor
 OK   doctor reports the displays
 OK   doctor reports the default sink
 OK   doctor does not depend on xrandr (Wayland)
-OK   doctor points to GNOME Settings for the layout
+OK   doctor points to DMS Settings for the layout
 OK   doctor expects the USB interface as sink
 OK   doctor reads screens without a desktop
 OK   doctor runs and prints the display section
 OK   doctor runs and prints the sink section
+
+Control Center GUI
+OK   GUI source present
+OK   GUI python syntax
+OK   GUI wrapper is installed by helpers.nix
+OK   GUI uses Python with PyGObject
+OK   GUI wrapper exports GTK4 and libadwaita typelibs
+OK   GUI desktop entry calls the wrapper by full path
+OK   GUI calls helper: rice-doctor
+OK   GUI calls helper: system-doctor
+OK   GUI calls helper: laptop-report
+OK   GUI calls helper: audio-lowlatency
+OK   GUI calls helper: audio-normal
+OK   GUI calls helper: nix-switch
+OK   GUI calls helper: nix-snapshot
+OK   GUI calls helper: nix-rollback
+OK   GUI calls helper: reaper-pw
+OK   GUI calls helper: reaper-check
+OK   GUI calls helper: win-plugin
+OK   GUI calls helper: bottles-setup
+OK   GUI calls helper: flatpak-pin
+OK   nix-switch takes an action number for the GUI
+OK   nix-switch rejects an unknown action number
+OK   GUI runs root actions in a kitty window
 
 Docs and manual
 OK   roadmap present
@@ -298,7 +333,7 @@ OK   saved desktop notes present
 OK   offline 26.11 manual present
 OK   manual option checker present
 OK   manual option checker uses the live options URL
-OK   manual option checker handles the internal GNOME option
+OK   manual option checker covers niri and Dux Shell options
 INFO Full Nix evaluation is deferred: no system/hardware-local.nix in this tree, so the placeholder is active. install-clean.sh writes that file and runs nix flake check before nixos-install.
 
 ALL AVAILABLE STATIC/HELPER TESTS PASSED

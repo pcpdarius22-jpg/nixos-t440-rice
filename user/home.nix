@@ -12,13 +12,19 @@
   home.sessionVariables = {
     EDITOR = "nvim";
     VISUAL = "nvim";
-    TERMINAL = "gnome-terminal";
+    TERMINAL = "kitty";
   };
 
   # NixOS apps change only when you run nix-switch (flake.lock is pinned).
-  # The GNOME Software app is removed in system/desktop.nix. Flatpak apps do
-  # not update on their own either; update them with `flatpak update`. Pin one
-  # Flatpak app with flatpak-pin if you want to hold it at its current version.
+  # Flatpak apps do not update on their own either; update them with
+  # `flatpak update`. Pin one Flatpak app with flatpak-pin if you want to hold
+  # it at its current version.
+
+  # First switch after the move to niri + Dux Shell: write the starter niri
+  # config and the DMS keybinds/colors/layout fragments once. Later switches
+  # see ~/.config/niri/config.kdl and do nothing, so DMS settings made in the
+  # GUI stay. `--no-systemd` makes the niri config start `dms run` itself;
+  # system/desktop.nix turns the DMS user service off for that reason.
 
   programs.bash = {
     enable = true;
@@ -70,6 +76,12 @@
       osc = "no";
     };
   };
+
+  home.activation.dmsFirstSetup = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    if [ ! -e "$HOME/.config/niri/config.kdl" ]; then
+      run ${pkgs.dux-shell}/bin/dms setup headless --compositor niri --terminal kitty --no-systemd --skip-existing || true
+    fi
+  '';
 
   programs.home-manager.enable = true;
 }

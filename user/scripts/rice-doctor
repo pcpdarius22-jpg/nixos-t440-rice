@@ -8,18 +8,18 @@ warn() { printf 'WARN %s\n' "$1"; }
 need() { command -v "$1" >/dev/null 2>&1 && ok "command: $1" || bad "command: $1"; }
 section() { printf '\n== %s ==\n' "$*"; }
 
-printf 'T440 NixOS / GNOME workstation checks\n'
+printf 'T440 NixOS / niri + Dux Shell workstation checks\n'
 
 # The four things that need a real screen and a real keyboard. They run before
 # the long list below, so they are on the first screen of output.
 section "First boot"
 
-# 1. The GNOME session and its login screen.
+# 1. The login screen. Dux Greeter runs under greetd.
 if systemctl is-active --quiet display-manager.service 2>/dev/null \
-   || systemctl is-active --quiet gdm.service 2>/dev/null; then
-  ok 'GNOME login screen (gdm) is running'
+   || systemctl is-active --quiet greetd.service 2>/dev/null; then
+  ok 'login screen (Dux Greeter under greetd) is running'
 else
-  warn 'gdm is not running; run: sudo systemctl start gdm'
+  warn 'greetd is not running; run: sudo systemctl start greetd'
 fi
 
 # 2. Helpers on PATH.
@@ -30,7 +30,7 @@ esac
 [ -x "$HOME/.local/bin/reaper-pw" ] && ok 'helpers are in ~/.local/bin' \
   || bad 'helpers are missing from ~/.local/bin; run the NixOS switch again'
 
-# 3. Panel brightness keys. GNOME handles the keys itself, so this checks the
+# 3. Panel brightness keys. DMS handles the keys itself, so this checks the
 # hardware and the command that the keys use.
 blfb=""
 for cand in /sys/class/backlight/intel_backlight /sys/class/backlight/*; do
@@ -46,19 +46,19 @@ else
 fi
 
 # 4. A way back when the screen is frozen.
-printf 'If the screen is frozen: press Ctrl+Alt+F3, log in as eyit, then run: sudo systemctl restart gdm\n'
+printf 'If the screen is frozen: press Ctrl+Alt+F3, log in as eyit, then run: sudo systemctl restart greetd\n'
 printf 'If the desktop keeps failing: sudo systemctl set-default multi-user.target, then reboot. That gives a text login on tty1.\n'
 printf 'Root recovery login: press Ctrl+Alt+F3 and log in as root.\n'
-printf 'In the session, log out with the top-right menu.\n'
+printf 'In the session, log out with Mod+Shift+E (niri quit).\n'
 
 section "Commands"
-# gdm and wireplumber are started by their modules with full paths, so they are
-# not always on PATH. The checks above already test the gdm service, and wpctl
-# already talks to WirePlumber.
+# greetd and wireplumber are started by their modules with full paths, so they
+# are not always on PATH. The checks above already test the greetd service, and
+# wpctl already talks to WirePlumber.
 for c in \
-  gnome-shell nautilus gnome-terminal kgx firefox gparted dconf gsettings \
+  niri dms kitty dfiles firefox gparted imv zathura xwayland-satellite \
   mpv reaper carla jq wpctl pw-metadata brightnessctl wine yabridgectl \
-  playerctl notify-send nvim yazi htop rice-fetch nmtui gnome-control-center \
+  playerctl notify-send nvim yazi htop rice-fetch nmtui \
   flatpak vainfo
  do
   need "$c"
@@ -72,8 +72,8 @@ do
 done
 
 section "Desktop"
-if command -v gnome-shell >/dev/null 2>&1; then
-  ok "gnome-shell $(gnome-shell --version 2>/dev/null | awk '{print $3}')"
+if command -v niri >/dev/null 2>&1; then
+  ok "niri $(niri --version 2>/dev/null | awk '{print $2}' || true)"
 fi
 default_target="$(systemctl get-default 2>/dev/null || true)"
 # On NixOS, the default target is often the alias "default.target". Ask systemd
@@ -85,35 +85,44 @@ if [ "$default_target" = graphical.target ] \
    || [[ "$default_wants" == *display-manager.service* ]] \
    || [[ "$default_wants" == *graphical.target* ]] \
    || systemctl is-enabled --quiet display-manager.service 2>/dev/null \
-   || systemctl is-enabled --quiet gdm.service 2>/dev/null; then
-  ok 'gdm starts at boot'
+   || systemctl is-enabled --quiet greetd.service 2>/dev/null; then
+  ok 'greetd starts at boot'
 else
-  warn "gdm is not enabled at boot (default target is ${default_target:-unknown})"
+  warn "greetd is not enabled at boot (default target is ${default_target:-unknown})"
 fi
-# The indexer scans the disk in the background. Music work wants it off.
-if systemctl --user is-active --quiet localsearch-3.service 2>/dev/null; then
-  warn 'local search indexer is running (services.gnome.localsearch is off, so check the user unit)'
-else
-  ok 'local search indexer is off'
-fi
-printf 'Look: the launcher must show Firefox, Files, Terminal and GParted.\n'
+printf 'Look: the DMS launcher (Mod+Space) must show Firefox, Files, Terminal and GParted.\n'
 
 section "Session"
-[ "${XDG_SESSION_TYPE:-}" = wayland ] && ok 'XDG_SESSION_TYPE=wayland' || warn "XDG_SESSION_TYPE=${XDG_SESSION_TYPE:-unset} (GNOME 49 and newer use Wayland)"
-[ "${XDG_CURRENT_DESKTOP:-}" = GNOME ] && ok 'XDG_CURRENT_DESKTOP=GNOME' || warn "XDG_CURRENT_DESKTOP=${XDG_CURRENT_DESKTOP:-unset}"
+[ "${XDG_SESSION_TYPE:-}" = wayland ] && ok 'XDG_SESSION_TYPE=wayland' || warn "XDG_SESSION_TYPE=${XDG_SESSION_TYPE:-unset} (niri is Wayland only)"
+case "${XDG_CURRENT_DESKTOP:-}" in
+  *niri*|*Niri*) ok "XDG_CURRENT_DESKTOP=${XDG_CURRENT_DESKTOP:-}" ;;
+  *) warn "XDG_CURRENT_DESKTOP=${XDG_CURRENT_DESKTOP:-unset} (expected niri)" ;;
+esac
 [ -n "${WAYLAND_DISPLAY:-}" ] && ok "WAYLAND_DISPLAY=$WAYLAND_DISPLAY" || warn 'WAYLAND_DISPLAY is not set'
-shell_up=0
+niri_up=0
+dms_up=0
 for cmdline in /proc/[0-9]*/cmdline; do
   [ -r "$cmdline" ] || continue
   cmd="$(tr '\0' ' ' < "$cmdline" 2>/dev/null || true)"
   case "$cmd" in
-    */bin/gnome-shell|*/bin/gnome-shell\ *) shell_up=1; break ;;
+    */bin/niri|*/bin/niri\ *) niri_up=1 ;;
+    */bin/dms\ run*|dms\ run*) dms_up=1 ;;
   esac
 done
-if [ "$shell_up" -eq 1 ]; then
-  ok 'GNOME Shell is running in this session'
+if [ "$niri_up" -eq 1 ]; then
+  ok 'niri is running in this session'
 else
-  warn 'GNOME Shell process not found'
+  warn 'niri process not found'
+fi
+if [ "$dms_up" -eq 1 ]; then
+  ok 'Dux Shell (dms run) is running in this session'
+else
+  warn 'Dux Shell (dms run) process not found; check ~/.config/niri/config.kdl'
+fi
+if [ -n "${NIRI_SOCKET:-}" ]; then
+  ok 'niri IPC socket is set'
+else
+  warn 'NIRI_SOCKET is not set'
 fi
 
 section "Displays"
@@ -134,7 +143,7 @@ done
 [ "$has_panel" -eq 1 ] && ok 'laptop panel (eDP) is connected' || warn 'laptop panel (eDP) is not connected'
 [ -n "$ext_name" ] && ok "external screen on $ext_name" || warn 'no external screen connected'
 printf 'Look: the AOC must be the main screen at 1920x1080 and the panel the second at 1600x900.\n'
-printf 'Change them in Settings -> Displays. The layout is remembered per user.\n'
+printf 'Change them in DMS Settings -> Displays. The layout is remembered per user.\n'
 
 bl=""
 for cand in /sys/class/backlight/intel_backlight /sys/class/backlight/*; do

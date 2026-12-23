@@ -1,9 +1,10 @@
 # GUI plan for the T440
 
 Status: built. The **T440 Control Center** is `user/gui/t440-control-center.py`.
-It is installed by `user/helpers.nix` and shows in the GNOME app grid.
+It is installed by `user/helpers.nix` and shows in the DMS launcher. It is a
+GTK4 + libadwaita app and still works on niri; its terminal actions open kitty.
 
-The goal is a modern GNOME GUI for the T440 helper scripts, and a check of what
+The goal is a modern GUI for the T440 helper scripts, and a check of what
 other NixOS users already have. The config must stay lean and easy to fix.
 
 ## 1. What other NixOS users have made

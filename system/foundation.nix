@@ -47,8 +47,7 @@
 
   hardware.bluetooth = {
     enable = true;
-    # Keep the radio off at boot. Turn it on in GNOME Settings -> Bluetooth or
-    # from the quick settings menu.
+    # Keep the radio off at boot. Turn it on in the DMS control center.
     powerOnBoot = false;
   };
 

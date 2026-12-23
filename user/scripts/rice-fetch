@@ -7,7 +7,7 @@ host_model="$(cat /sys/devices/virtual/dmi/id/product_name 2>/dev/null || printf
 up="$(uptime -p 2>/dev/null | sed 's/^up //' || true)"
 read -r mem_used mem_total < <(awk '/MemTotal:/ {t=$2} /MemAvailable:/ {a=$2} END {printf "%.2f %.2f\n", (t-a)/1048576, t/1048576}' /proc/meminfo)
 disk="$(df -h / | awk 'NR==2 {print $3 " / " $2 " (" $5 ")"}')"
-desktop="GNOME $(gnome-shell --version 2>/dev/null | awk '{print $3}' || true)"
+desktop="niri + Dux Shell"
 pkgs='?'
 if command -v nix-store >/dev/null 2>&1; then
   pkgs_count="$(nix-store -qR /run/current-system 2>/dev/null | wc -l | tr -d ' ' || true)"

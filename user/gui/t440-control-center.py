@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""T440 Control Center: a small GNOME app (GTK4 + libadwaita) for the T440
-helper scripts. It only calls the scripts. It does not copy their logic."""
+"""T440 Control Center: a small GTK4 + libadwaita app for the T440 helper
+scripts. It only calls the scripts. It does not copy their logic."""
 
 import os
 import shlex
@@ -20,7 +20,7 @@ REPO = os.environ.get("NIXOS_CONFIG_DIR") or "/etc/nixos"
 
 def base_env():
     """PATH with ~/.local/bin and the system profile, also when the app is
-    started from the GNOME app grid."""
+    started from the DMS launcher."""
     env = os.environ.copy()
     extra = [
         os.path.join(HOME, ".local", "bin"),
@@ -97,17 +97,17 @@ def run_log(view, status, cmd, on_done=None):
 
 
 def run_terminal(status, title, command):
-    """Run an interactive or root command in a GNOME Terminal window, so sudo
-    and the script can ask questions."""
+    """Run an interactive or root command in a kitty window, so sudo and the
+    script can ask questions."""
     inner = (
         'export PATH="$HOME/.local/bin:/run/current-system/sw/bin:$PATH"; '
         + command
     )
-    argv = ["gnome-terminal", "--title", title, "--", "bash", "-lc", inner]
+    argv = ["kitty", "--title", title, "bash", "-lc", inner]
     try:
         subprocess.Popen(argv, env=base_env())
     except OSError:
-        status.set_text("Failed: gnome-terminal is not installed.")
+        status.set_text("Failed: kitty is not installed.")
         return
     status.set_text("Opened a terminal window. It shows the output and asks first.")
 
@@ -181,7 +181,7 @@ class HealthPage(Page):
         )
         tools.add(action_row(
             "Desktop checks",
-            "GNOME session, screens, audio, commands and files.",
+            "niri session, Dux Shell, screens, audio, commands and files.",
             [("Run", "suggested-action", lambda: run_log(
                 self.view, self.status, [helper("rice-doctor")]))]))
         tools.add(action_row(
