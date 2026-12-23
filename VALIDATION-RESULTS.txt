@@ -8,6 +8,7 @@ OK   bash: system/scripts/system-doctor
 OK   bash: user/scripts/audio-lowlatency
 OK   bash: user/scripts/audio-normal
 OK   bash: user/scripts/bottles-setup
+OK   bash: user/scripts/cpu-mode
 OK   bash: user/scripts/flatpak-pin
 OK   bash: user/scripts/laptop-report
 OK   bash: user/scripts/nix-rollback
@@ -56,10 +57,18 @@ OK   live ISO app installed: gnome-terminal
 OK   live ISO app installed: nano
 OK   vim is not installed
 OK   GNOME app removed: cheese
+OK   GNOME app removed: snapshot
 OK   GNOME app removed: simple-scan
 OK   GNOME app removed: gnome-maps
 OK   GNOME app removed: gnome-contacts
 OK   GNOME app removed: epiphany
+OK   GNOME app removed: gnome-software
+OK   GNOME background service off: rygel
+OK   GNOME background service off: gnome-user-share
+OK   GNOME background service off: gnome-remote-desktop
+OK   GNOME background service off: gnome-browser-connector
+OK   GNOME background service off: gnome-software
+OK   no extra Bluetooth manager (GNOME Settings has Bluetooth)
 OK   no local search indexer (lean)
 OK   no file index database (lean)
 OK   no GNOME games
@@ -107,6 +116,7 @@ OK   script installed: nix-switch
 OK   script installed: bottles-setup
 OK   script installed: flatpak-pin
 OK   script installed: laptop-report
+OK   script installed: cpu-mode
 OK   bash syntax: user/scripts/reaper-check
 OK   bash syntax: user/scripts/win-plugin
 OK   bash syntax: user/scripts/nix-switch
@@ -114,6 +124,10 @@ OK   win-plugin runs yabridgectl sync
 OK   win-plugin avoids yabridgectl set
 OK   win-plugin installs nothing
 OK   win-plugin adds the folder
+OK   linux-plugin uses an FHS environment for prebuilt Linux installers
+OK   linux-plugin has the expected name
+OK   linux-plugin is installed
+OK   Linux plugin install steps are documented
 OK   reaper-check reads the PipeWire quantum
 OK   the quantum line is understood (512)
 OK   reaper-check needs no procps package
@@ -126,13 +140,14 @@ OK   nix-switch says the disk data stays
 OK   nix-switch checks the flake before every rebuild
 OK   nix-switch shows and asks before a hard reset
 OK   nix-switch stops when local commits are ahead of origin/main
+OK   nix-switch adds origin when it is missing
 OK   nix-switch saves dirty changes in a Git stash
 OK   nix-switch runs rice-doctor as the sudo user, not as root
 OK   nix-switch doctor PATH keeps ~/.local/bin, both profiles and the existing PATH
 OK   nix-switch reads the whole file before option 1 replaces it
 OK   laptop-report adds ~/.local/bin to the user PATH
 OK   nix-switch guard test: local commit stops the pull and stays in place
-OK   GNOME Software automatic updates are off
+OK   no dead GNOME Software settings left
 OK   nix-switch says boot menu, not GRUB
 OK   old helper removed: nix-pull
 OK   old helper removed: nix-test
@@ -140,6 +155,8 @@ OK   old helper removed: nix-apply
 OK   old helper removed: nix-sync
 OK   reaper-pw keeps its cleanup trap
 OK   reaper-pw restores the quantum on exit
+OK   Linux plugin libraries are written for REAPER
+OK   reaper-pw adds Linux plugin libraries
 OK   rice script removed: rice-session
 OK   rice script removed: rice-wm
 OK   rice script removed: rice-fvwm-config
@@ -257,6 +274,7 @@ Audio profile
 OK   studio quantum 512
 OK   safe quantum 1024
 OK   PipeWire default follows the studio setting
+OK   kernel full preemption for audio
 OK   32-bit ALSA support
 OK   USB interface wins the default sink
 OK   sink rule ships as a WirePlumber config package
@@ -284,6 +302,37 @@ OK   doctor expects the USB interface as sink
 OK   doctor reads screens without a desktop
 OK   doctor runs and prints the display section
 OK   doctor runs and prints the sink section
+
+Control Center GUI
+OK   GUI source present
+OK   GUI python syntax
+OK   GUI wrapper is installed by helpers.nix
+OK   old t440-control-center name is gone
+OK   GUI uses Python with PyGObject
+OK   GUI wrapper exports GTK4 and libadwaita typelibs
+OK   GUI desktop entry calls the wrapper by full path
+OK   GUI is named Nix Control Center
+OK   GUI calls helper: rice-doctor
+OK   GUI calls helper: system-doctor
+OK   GUI calls helper: laptop-report
+OK   GUI calls helper: audio-lowlatency
+OK   GUI calls helper: audio-normal
+OK   GUI calls helper: nix-switch
+OK   GUI calls helper: nix-snapshot
+OK   GUI calls helper: nix-rollback
+OK   GUI calls helper: reaper-pw
+OK   GUI calls helper: reaper-check
+OK   GUI calls helper: win-plugin
+OK   GUI calls helper: bottles-setup
+OK   GUI calls helper: flatpak-pin
+OK   GUI calls helper: cpu-mode
+OK   GUI has a system snapshot page
+OK   system page reads fan and CPU governor
+OK   cpu-mode switches the governor safely
+OK   cpu-mode needs root and says so
+OK   nix-switch takes an action number for the GUI
+OK   nix-switch rejects an unknown action number
+OK   GUI runs root actions in a terminal window
 
 Docs and manual
 OK   roadmap present

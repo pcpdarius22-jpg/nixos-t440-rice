@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""T440 Control Center: a small GNOME app (GTK4 + libadwaita) for the T440
+"""Nix Control Center: a small GNOME app (GTK4 + libadwaita) for the NixOS
 helper scripts. It only calls the scripts. It does not copy their logic."""
 
 import os
@@ -13,7 +13,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gio, GLib, Gtk
 
-APP_ID = "local.t440.ControlCenter"
+APP_ID = "local.nix.ControlCenter"
 HOME = os.path.expanduser("~")
 REPO = os.environ.get("NIXOS_CONFIG_DIR") or "/etc/nixos"
 
@@ -217,6 +217,24 @@ class AudioPage(Page):
                 self.view, self.status, [helper("audio-normal")]))]))
         self.add(tools)
 
+        cpu = Adw.PreferencesGroup(
+            title="CPU for music",
+            description="Performance holds the CPU at high clock for a session. Balanced is the TLP default. Both open a terminal so sudo can ask for the password.",
+        )
+        cpu.add(action_row(
+            "Performance",
+            "Set the performance CPU governor now. Lasts until reboot or a power-source change.",
+            [("Use", None, lambda: run_terminal(
+                self.status, "Nix CPU mode",
+                "sudo " + shlex.quote(helper("cpu-mode")) + " performance"))]))
+        cpu.add(action_row(
+            "Balanced",
+            "Return to the schedutil governor (TLP default).",
+            [("Use", None, lambda: run_terminal(
+                self.status, "Nix CPU mode",
+                "sudo " + shlex.quote(helper("cpu-mode")) + " schedutil"))]))
+        self.add(cpu)
+
         apps = Adw.PreferencesGroup(title="Audio apps")
         apps.add(action_row(
             "Patchbay (qpwgraph)",
@@ -252,6 +270,85 @@ class AudioPage(Page):
         run_log(self.view, self.status, cmd)
 
 
+SYSTEM_SNAPSHOT = r'''
+echo "== System =="
+printf 'Kernel:  %s\n' "$(uname -sr)"
+printf 'Uptime:  %s\n' "$(uptime -p 2>/dev/null || uptime)"
+echo
+echo "== CPU =="
+for f in /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor; do
+  [ -r "$f" ] || continue
+  printf 'Governor: %s\n' "$(cat "$f")"
+  break
+done
+for h in /sys/class/hwmon/hwmon*; do
+  [ "$(cat "$h/name" 2>/dev/null)" = "coretemp" ] || continue
+  printf 'CPU temperatures:'
+  for t in "$h"/temp*_input; do
+    [ -r "$t" ] || continue
+    printf ' %s C' "$(awk '{printf "%.0f", $1/1000}' "$t")"
+  done
+  echo
+  break
+done
+if [ -r /proc/acpi/ibm/fan ]; then
+  grep -E '^(status|speed|level)' /proc/acpi/ibm/fan | sed 's/^/Fan: /'
+else
+  echo "Fan: thinkfan not active (firmware control)"
+fi
+echo
+echo "== Memory =="
+free -h | awk 'NR==1 || /^Mem:/ || /^Swap:/'
+echo
+echo "== Disk =="
+df -h / | awk 'NR==1 || NR==2'
+echo
+echo "== Battery =="
+for b in /sys/class/power_supply/BAT*; do
+  [ -d "$b" ] || continue
+  printf '%s: %s%% (%s)\n' "$(basename "$b")" "$(cat "$b/capacity" 2>/dev/null)" "$(cat "$b/status" 2>/dev/null)"
+done
+echo
+echo "== Audio =="
+pw-metadata -n settings 2>/dev/null | grep -m1 clock.quantum | sed 's/^/Quantum: /' || echo "Quantum: PipeWire not running"
+if wpctl inspect @DEFAULT_AUDIO_SINK@ >/dev/null 2>&1; then
+  wpctl inspect @DEFAULT_AUDIO_SINK@ | grep -E 'node\.(name|description)' | sed 's/^ */Sink: /'
+else
+  echo "Sink: none"
+fi
+echo
+echo "== Services =="
+for s in thinkfan tlp fstrim.timer smartd; do
+  printf '%-12s %s\n' "$s" "$(systemctl is-active "$s" 2>/dev/null || true)"
+done
+for s in pipewire pipewire-pulse wireplumber; do
+  printf '%-12s %s (user)\n' "$s" "$(systemctl --user is-active "$s" 2>/dev/null || true)"
+done
+echo
+echo "== Kernel tuning =="
+printf 'Command line: %s\n' "$(cat /proc/cmdline)"
+printf 'vm.swappiness: %s\n' "$(cat /proc/sys/vm/swappiness)"
+'''
+
+
+class SystemPage(Page):
+    def __init__(self):
+        super().__init__()
+        tools = Adw.PreferencesGroup(
+            title="System snapshot",
+            description="Read-only view of kernel, CPU, fan, memory, disk, battery, audio and key services. No root needed.",
+        )
+        tools.add(action_row(
+            "Live values",
+            "Read the current state now.",
+            [("Refresh", "suggested-action", self.refresh)]))
+        self.add(tools)
+        self.add_output()
+
+    def refresh(self):
+        run_log(self.view, self.status, ["bash", "-c", SYSTEM_SNAPSHOT])
+
+
 def base_update_supported():
     """True when the installed nix-switch has action 4 (base update)."""
     path = os.path.join(HOME, ".local", "bin", "nix-switch")
@@ -285,7 +382,7 @@ class ConfigPage(Page):
             tools.add(action_row(
                 title, sub,
                 [("Run", None, lambda n=number: run_terminal(
-                    self.status, "T440 config",
+                    self.status, "NixOS config",
                     "sudo " + shlex.quote(helper("nix-switch")) + " " + n))]))
         tools.add(action_row(
             "Snapshot local edits",
@@ -325,7 +422,7 @@ class GenerationsPage(Page):
 
     def rollback(self):
         def go():
-            run_terminal(self.status, "T440 rollback",
+            run_terminal(self.status, "NixOS rollback",
                          "sudo " + shlex.quote(helper("nix-rollback")))
 
         confirm(
@@ -374,7 +471,7 @@ class MusicPage(Page):
             "Run plugin installer",
             "Add the Windows plugins in the Wine folder to yabridge and sync.",
             [("Run", None, lambda: run_terminal(
-                self.status, "T440 plugin installer",
+                self.status, "NixOS plugin installer",
                 shlex.quote(helper("win-plugin"))))]))
         self.add(tools)
         self.add_output()
@@ -470,7 +567,7 @@ class ControlCenter(Adw.Application):
 
     def on_activate(self, _app):
         win = Adw.ApplicationWindow(application=self)
-        win.set_title("T440 Control Center")
+        win.set_title("Nix Control Center")
         win.set_default_size(960, 700)
 
         toolbar = Adw.ToolbarView()
@@ -478,6 +575,7 @@ class ControlCenter(Adw.Application):
         stack = Adw.ViewStack()
         stack.add_titled(HealthPage(), "health", "Health")
         stack.add_titled(AudioPage(), "audio", "Audio")
+        stack.add_titled(SystemPage(), "system", "System")
         stack.add_titled(ConfigPage(), "config", "Config")
         stack.add_titled(GenerationsPage(), "generations", "Generations")
         stack.add_titled(MusicPage(), "music", "Music")

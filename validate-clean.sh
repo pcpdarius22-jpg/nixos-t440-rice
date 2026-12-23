@@ -146,7 +146,7 @@ fi
 [ ! -e "$ROOT/user/theme.nix" ] && ok 'the rice theme file is removed' || bad 'rice theme file still present'
 [ -s "$ROOT/user/helpers.nix" ] && ok 'helper module present' || bad 'helper module'
 grep -Fq './helpers.nix' "$ROOT/user/home.nix" && ok 'home.nix imports the helpers' || bad 'helpers import'
-for s in rice-doctor rice-check rice-fetch reaper-pw reaper-check win-plugin nix-switch bottles-setup flatpak-pin laptop-report; do
+for s in rice-doctor rice-check rice-fetch reaper-pw reaper-check win-plugin nix-switch bottles-setup flatpak-pin laptop-report cpu-mode; do
   grep -Fq ".local/bin/$s\"" "$ROOT/user/helpers.nix" && ok "script installed: $s" || bad "script install: $s"
 done
 for s in reaper-check win-plugin nix-switch; do
@@ -379,6 +379,7 @@ printf '\nAudio profile\n'
 grep -Fq 'studioQuantum = 512;' "$ROOT/rice-settings.nix" && ok 'studio quantum 512' || bad 'studio quantum'
 grep -Fq 'safeQuantum = 1024;' "$ROOT/rice-settings.nix" && ok 'safe quantum 1024' || bad 'safe quantum'
 grep -Fq '"default.clock.quantum" = studio;' "$ROOT/system/audio.nix" && ok 'PipeWire default follows the studio setting' || bad 'PipeWire quantum'
+grep -Fq '"preempt=full"' "$ROOT/system/audio.nix" && ok 'kernel full preemption for audio' || bad 'preempt=full'
 grep -Fq 'alsa.support32Bit = true;' "$ROOT/system/audio.nix" && ok '32-bit ALSA support' || bad '32-bit ALSA'
 grep -Fq 'priority.session = 3000' "$ROOT/system/audio.nix" && ok 'USB interface wins the default sink' || bad 'default sink rule'
 grep -Fq '51-esi-u22xt-default.conf' "$ROOT/system/audio.nix" && ok 'sink rule ships as a WirePlumber config package' || bad 'sink config package'
@@ -409,10 +410,10 @@ printf '%s' "$doctor_out" | grep -Fq '== Displays ==' && ok 'doctor runs and pri
 printf '%s' "$doctor_out" | grep -Fq '== Default audio sink ==' && ok 'doctor runs and prints the sink section' || bad 'doctor sink section'
 
 printf '\nControl Center GUI\n'
-[ -s "$ROOT/user/gui/t440-control-center.py" ] && ok 'GUI source present' || bad 'GUI source missing'
+[ -s "$ROOT/user/gui/nix-control-center.py" ] && ok 'GUI source present' || bad 'GUI source missing'
 if command -v python3 >/dev/null 2>&1; then
   if python3 -c 'import ast,sys; ast.parse(open(sys.argv[1], encoding="utf-8").read(), sys.argv[1])' \
-      "$ROOT/user/gui/t440-control-center.py"; then
+      "$ROOT/user/gui/nix-control-center.py"; then
     ok 'GUI python syntax'
   else
     bad 'GUI python syntax'
@@ -420,26 +421,42 @@ if command -v python3 >/dev/null 2>&1; then
 else
   info 'python3 missing; GUI syntax check skipped'
 fi
-grep -Fq 'writeShellScriptBin "t440-control-center"' "$ROOT/user/helpers.nix" \
+grep -Fq 'writeShellScriptBin "nix-control-center"' "$ROOT/user/helpers.nix" \
   && ok 'GUI wrapper is installed by helpers.nix' || bad 'GUI wrapper'
+! grep -rFq 't440-control-center' "$ROOT/user" "$ROOT/docs" "$ROOT/README.md" \
+  && ok 'old t440-control-center name is gone' || bad 'old t440-control-center name remains'
 grep -Fq 'pkgs.python3.withPackages (ps: [ ps.pygobject3 ])' "$ROOT/user/helpers.nix" \
   && ok 'GUI uses Python with PyGObject' || bad 'GUI python packages'
 grep -Fq 'libadwaita' "$ROOT/user/helpers.nix" && grep -Fq 'gtk4' "$ROOT/user/helpers.nix" \
   && ok 'GUI wrapper exports GTK4 and libadwaita typelibs' || bad 'GUI typelibs'
-grep -Fq 'Exec=${config.home.homeDirectory}/.local/bin/t440-control-center' "$ROOT/user/helpers.nix" \
+grep -Fq 'Exec=${config.home.homeDirectory}/.local/bin/nix-control-center' "$ROOT/user/helpers.nix" \
   && ok 'GUI desktop entry calls the wrapper by full path' || bad 'GUI desktop entry'
+grep -Fq 'Name=Nix Control Center' "$ROOT/user/helpers.nix" \
+  && grep -Fq 'win.set_title("Nix Control Center")' "$ROOT/user/gui/nix-control-center.py" \
+  && ok 'GUI is named Nix Control Center' || bad 'GUI name'
 for s in rice-doctor system-doctor laptop-report audio-lowlatency audio-normal \
          nix-switch nix-snapshot nix-rollback reaper-pw reaper-check win-plugin \
-         bottles-setup flatpak-pin; do
-  grep -Fq "helper(\"$s\")" "$ROOT/user/gui/t440-control-center.py" \
+         bottles-setup flatpak-pin cpu-mode; do
+  grep -Fq "helper(\"$s\")" "$ROOT/user/gui/nix-control-center.py" \
     && ok "GUI calls helper: $s" || bad "GUI does not call helper: $s"
 done
+grep -Fq 'class SystemPage' "$ROOT/user/gui/nix-control-center.py" \
+  && grep -Fq 'stack.add_titled(SystemPage()' "$ROOT/user/gui/nix-control-center.py" \
+  && ok 'GUI has a system snapshot page' || bad 'GUI system page missing'
+grep -Fq '/proc/acpi/ibm/fan' "$ROOT/user/gui/nix-control-center.py" \
+  && grep -Fq 'scaling_governor' "$ROOT/user/gui/nix-control-center.py" \
+  && ok 'system page reads fan and CPU governor' || bad 'system page reads'
+grep -Fq 'scaling_governor' "$ROOT/user/scripts/cpu-mode" \
+  && grep -Fq 'performance|schedutil' "$ROOT/user/scripts/cpu-mode" \
+  && ok 'cpu-mode switches the governor safely' || bad 'cpu-mode script'
+grep -Fq 'Run this with sudo: sudo cpu-mode' "$ROOT/user/scripts/cpu-mode" \
+  && ok 'cpu-mode needs root and says so' || bad 'cpu-mode root guard'
 grep -Fq 'once="${1:-}"' "$ROOT/user/scripts/nix-switch" \
   && ok 'nix-switch takes an action number for the GUI' || bad 'nix-switch action argument'
 bad_action="$(NIXOS_CONFIG_DIR="$ROOT" bash "$ROOT/user/scripts/nix-switch" 9 2>&1 || true)"
 printf '%s' "$bad_action" | grep -Fq 'Unknown action: 9' \
   && ok 'nix-switch rejects an unknown action number' || bad 'nix-switch unknown action'
-grep -Fq 'gnome-terminal' "$ROOT/user/gui/t440-control-center.py" \
+grep -Fq 'gnome-terminal' "$ROOT/user/gui/nix-control-center.py" \
   && ok 'GUI runs root actions in a terminal window' || bad 'GUI root action path'
 
 printf '\nDocs and manual\n'

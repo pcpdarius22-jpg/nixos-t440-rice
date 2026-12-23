@@ -1,6 +1,6 @@
 # GUI plan for the T440
 
-Status: built. The **T440 Control Center** is `user/gui/t440-control-center.py`.
+Status: built. The **Nix Control Center** is `user/gui/nix-control-center.py`.
 It is installed by `user/helpers.nix` and shows in the GNOME app grid.
 
 The goal is a modern GNOME GUI for the T440 helper scripts, and a check of what
@@ -58,21 +58,22 @@ Split it in two parts. Do not write a new system updater.
    It is a maintained app and covers pull, review, build, switch, boot and
    generation history.
 2. **T440 side:** write a small GTK4/libadwaita app, the
-   **T440 Control Center**, for the scripts Nixbit does not know about.
+   **Nix Control Center**, for the scripts Nixbit does not know about.
 
 Reason: `nix-switch` already checks the flake before every switch, saves local
 edits in a stash, and refuses to drop local commits. A second updater made by
 hand would need to repeat that logic, and it cannot be tested from this
 workspace.
 
-## 4. T440 Control Center design
+## 4. Nix Control Center design
 
 One window, left sidebar with pages. GNOME look from libadwaita.
 
 | Page | Content | Calls |
 |---|---|---|
 | **Health** | Run the two doctors. Show each line as `OK`, `WARN` or `FAIL` row. Button to save `laptop-report`. | `rice-doctor`, `system-doctor`, `laptop-report` |
-| **Audio** | Current profile, current default sink, buttons Low latency / Normal. Buttons to open qpwgraph and Carla. | `audio-lowlatency`, `audio-normal`, `wpctl` |
+| **Audio** | Current profile, current default sink, buttons Low latency / Normal. Buttons to open qpwgraph and Carla. CPU governor buttons Performance / Balanced. | `audio-lowlatency`, `audio-normal`, `cpu-mode`, `wpctl` |
+| **System** | Read-only snapshot: kernel, CPU governor and temperatures, fan, memory, disk, batteries, audio sink and quantum, key services, kernel tuning. | shell reads from `/sys`, `/proc`, `free`, `df`, `wpctl`, `pw-metadata`, `systemctl` |
 | **Generations** | List generations with dates. Mark current. Rollback button with a confirm dialog. | `nix-rollback`, `nix-env --list-generations` |
 | **Config** | Pull newest, test local, apply local, update base (frozen music). Snapshot button with a message box. Show the last commits. | `nix-switch` actions, `nix-snapshot` |
 | **Music** | Buttons: Start REAPER, REAPER check, Run plugin installer. Show the frozen music revision. | `reaper-pw`, `reaper-check`, `win-plugin` |
@@ -99,8 +100,8 @@ Rules for the pages:
   the same small app. C would be the smallest but the hardest to read and fix.
   Python is also already installed, so the added size is small.
 - **Packaging:** the app is a plain Python file in the repo:
-  `user/gui/t440-control-center.py`. `user/helpers.nix` installs a wrapper
-  `t440-control-center` (with the GTK4 and libadwaita typelibs on
+  `user/gui/nix-control-center.py`. `user/helpers.nix` installs a wrapper
+  `nix-control-center` (with the GTK4 and libadwaita typelibs on
   `GI_TYPELIB_PATH`) and a `.desktop` entry. No custom build step, so an edit is
   a small text change plus a switch.
 - **Root actions:** the GUI itself must not run as root. `nix-switch` now takes
@@ -117,7 +118,7 @@ Rules for the pages:
 ## 6. Risks and limits
 
 - I cannot run a GTK app in this workspace. On the laptop after a switch, open
-  "T440 Control Center" from the app grid and try each page.
+  "Nix Control Center" from the app grid and try each page.
 - A GUI adds a new file that changes often. The repo rule "plain text scripts,
   small edits" stays, but the code is larger than a shell helper.
 - Nixbit was not added. The Config page calls `nix-switch`, so the safe updater
@@ -127,7 +128,8 @@ Rules for the pages:
 
 ## 7. Done
 
-1. Health, Audio, Config, Generations, Music and Flatpak pages are written.
+1. Health, Audio, System, Config, Generations, Music and Flatpak pages are written.
 2. `user/helpers.nix` installs the wrapper and the `.desktop` entry.
 3. `nix-switch` takes an action number for the Config page.
-4. `validate-clean.sh` checks the GUI file, its calls and the wrapper.
+4. `validate-clean.sh` checks the GUI file, its calls, the system page, `cpu-mode` and the wrapper.
+5. Renamed from the old T440 name to **Nix Control Center**, with a System page and `cpu-mode`.

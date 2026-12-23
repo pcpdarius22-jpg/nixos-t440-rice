@@ -14,9 +14,13 @@ assert safe >= studio;
   security.rtkit.enable = true;
 
   # Music workstation: avoid HDA codec sleep/wake latency and click/pop risk,
-  # and move interrupt handling to threads for steadier audio.
+  # move interrupt handling to threads for steadier audio, and run the kernel
+  # with full preemption. The NixOS kernel is PREEMPT_DYNAMIC: `preempt=full`
+  # is the common pro-audio setting from the Linux audio guides and needs no
+  # RT kernel build. It costs a little battery, not stability.
   boot.kernelParams = [
     "threadirqs"
+    "preempt=full"
     "snd_hda_intel.power_save=0"
   ];
 

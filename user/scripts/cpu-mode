@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Switch the CPU frequency governor for a music session.
+#
+# Why: musnix and the Linux audio guides set the `performance` governor so the
+# CPU does not ramp up late and cause an xrun. TLP normally keeps `schedutil`
+# (balanced) on this T440. This helper changes the governor by hand until the
+# next boot, the next TLP AC/battery event, or the next `cpu-mode schedutil`.
+#
+# Usage: sudo cpu-mode performance | sudo cpu-mode schedutil
+set -euo pipefail
+
+usage() {
+  echo "Usage: sudo cpu-mode performance|schedutil" >&2
+  exit 2
+}
+
+[ "$#" -eq 1 ] || usage
+mode="$1"
+case "$mode" in
+  performance|schedutil) ;;
+  *) usage ;;
+esac
+
+if [ "$(id -u)" -ne 0 ]; then
+  echo "Run this with sudo: sudo cpu-mode $mode" >&2
+  exit 1
+fi
+
+files=(/sys/devices/system/cpu/cpu*/cpufreq/scaling_governor)
+if [ ! -e "${files[0]}" ]; then
+  echo "No CPU frequency governor found. Is intel_cpufreq loaded?" >&2
+  exit 1
+fi
+
+# Keep the policy for cpu0 first: changing one policy changes its sibling CPUs.
+for f in "${files[@]}"; do
+  echo "$mode" >"$f"
+done
+
+echo "CPU governor set to $mode:"
+for f in "${files[@]}"; do
+  printf '  %s: %s\n' "$f" "$(cat "$f")"
+done
+echo "This lasts until the next boot or TLP power-source change."
