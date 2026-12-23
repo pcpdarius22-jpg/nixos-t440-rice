@@ -105,6 +105,14 @@ pull_and_switch() {
     printf '%s is not a Git checkout; use option 3 to apply it.\n' "$DIR" >&2
     return 1
   fi
+  # A fresh install has a local repo but no remote. Add origin once.
+  if ! repo_git -C "$DIR" remote get-url origin >/dev/null 2>&1; then
+    printf '\nNo origin remote yet. Adding the GitHub remote...\n'
+    if ! repo_git -C "$DIR" remote add origin https://github.com/pcpdarius22-jpg/nixos-t440-rice.git; then
+      printf 'Could not add the origin remote.\n' >&2
+      return 1
+    fi
+  fi
   printf '\nFetching origin main...\n'
   if ! repo_git -C "$DIR" fetch origin main; then
     printf 'Fetch failed. Check the network and the GitHub remote.\n' >&2

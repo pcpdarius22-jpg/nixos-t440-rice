@@ -170,6 +170,7 @@ grep -Fq 'hardware-local.nix' "$ROOT/user/scripts/nix-switch" && ok 'nix-switch 
 grep -Fq 'nix flake check' "$ROOT/user/scripts/nix-switch" && ok 'nix-switch checks the flake before every rebuild' || bad 'nix-switch flake check'
 grep -Fq 'reset --hard origin/main' "$ROOT/user/scripts/nix-switch" && grep -Fq 'ask "Pull these commits' "$ROOT/user/scripts/nix-switch" && ok 'nix-switch shows and asks before a hard reset' || bad 'nix-switch pull review'
 grep -Fq 'origin/main..HEAD' "$ROOT/user/scripts/nix-switch" && ok 'nix-switch stops when local commits are ahead of origin/main' || bad 'nix-switch ahead guard'
+grep -Fq 'remote get-url origin' "$ROOT/user/scripts/nix-switch" && grep -Fq 'remote add origin https://github.com/pcpdarius22-jpg/nixos-t440-rice.git' "$ROOT/user/scripts/nix-switch" && ok 'nix-switch adds origin when it is missing' || bad 'nix-switch missing origin'
 grep -Fq 'stash push --include-untracked' "$ROOT/user/scripts/nix-switch" && ok 'nix-switch saves dirty changes in a Git stash' || bad 'nix-switch dirty guard'
 grep -Fq 'runuser -u "$user" -- env' "$ROOT/user/scripts/nix-switch" \
   && ok 'nix-switch runs rice-doctor as the sudo user, not as root' || bad 'nix-switch root rice-doctor'

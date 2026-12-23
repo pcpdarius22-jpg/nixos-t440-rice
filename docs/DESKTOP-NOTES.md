@@ -101,7 +101,8 @@ type only the name:
 - `nix-switch` is a menu for the config. It can pull the newest config from
   GitHub and switch, test local changes, or apply local changes. It finds
   `/etc/nixos` by itself. Before a pull it shows the new commits and asks; it
-  runs `nix flake check` before every switch. If the checkout is ahead of
+  runs `nix flake check` before every switch. If the checkout has no
+  `origin` remote yet, it adds the GitHub remote once. If the checkout is ahead of
   `origin/main`, it stops and tells you how to save the local commits. Local
   edits are saved in a Git stash before a pull; restore them with
   `git -C /etc/nixos stash pop`. `system/hardware-local.nix` stays, because Git
