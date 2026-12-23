@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+set -euo pipefail
+# Install the Freebuff CLI for the current user. No sudo is needed.
+# Run this once after nix-switch installs Node.js. It puts the command in
+# ~/.local/bin, which is already on PATH.
+
+PREFIX="$HOME/.local"
+
+if ! command -v node >/dev/null 2>&1 || ! command -v npm >/dev/null 2>&1; then
+  printf 'Node.js and npm are not installed. Run nix-switch to apply the config first.\n' >&2
+  exit 1
+fi
+
+printf 'Installing the Freebuff CLI into %s...\n' "$PREFIX"
+npm install --global --prefix "$PREFIX" --no-fund --no-audit freebuff@latest
+
+if [ ! -x "$PREFIX/bin/freebuff" ]; then
+  printf '\nThe freebuff command was not found in %s/bin. Read the npm error above.\n' "$PREFIX" >&2
+  exit 1
+fi
+
+printf '\nFreebuff is ready: %s\n' "$("$PREFIX/bin/freebuff" -v 2>/dev/null || echo installed)"
+printf '\nStart it in a folder:\n'
+printf '  cd ~/some-folder\n'
+printf '  freebuff\n'
+printf 'If it asks you to sign in, run: freebuff login\n'

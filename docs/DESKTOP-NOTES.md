@@ -153,6 +153,28 @@ Run `laptop-report` to write a text file with the full laptop diagnostics.
 Run `sudo laptop-report` for the extra root-only checks (SMART, boot loader,
 full TLP data). The report file belongs to `eyit` in both cases.
 
+## Freebuff (AI coding agent)
+
+The Freebuff CLI is the same agent that runs in the Freebuff chat, but it runs
+on this laptop. It works directly on the files in the folder where you start
+it, and it runs shell commands after you approve them. It is free, funded by
+ads inside the app.
+
+Node.js and npm are installed by `user/apps.nix`. After a switch, run
+`freebuff-setup` once. It installs the `freebuff` command into `~/.local/bin`
+with npm, for your user only. No sudo is needed.
+
+```bash
+freebuff-setup
+cd ~/some-folder
+freebuff
+```
+
+If the app asks you to sign in, run `freebuff login`. The login and history
+stay in `~/.config/manicode`. To update the CLI, run `freebuff-setup` again.
+The agent can read and change files in the folder you start it in, so use a
+Git folder and review the commands before you approve them.
+
 ## Proton VPN
 
 Proton VPN is installed as `proton-vpn`, the official GUI app. It uses the free
