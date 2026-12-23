@@ -45,6 +45,7 @@ overwrites the disk UUIDs of the running machine.
 | `docs/LAPTOP-STEPS.md` | Exact steps on the laptop: copy the files, rename the account, build, switch. |
 | `docs/MANUAL-REVIEW.md` | Comparison with the NixOS 26.11 manual, and the defects it found. |
 | `docs/FAN-CURVE.md` | The fan curve, checked against thinkfan 2.0.0, the start and stop temperatures, and the reason the fan is off on a cool machine. |
+| `docs/REINSTALL.md` | Step-by-step reinstall from the NixOS live ISO. |
 | `docs/TEST-LIVE-ISO.md` | How to install and test the desktop from the live ISO. |
 | `docs/DESKTOP-NOTES.md` | The GNOME desktop, the reason the rices were dropped, and the settings that keep it lean. |
 | `docs/nixos-manual-26.11.html` | Offline copy of the complete NixOS 26.11 manual. |
@@ -76,9 +77,12 @@ storage, firmware and units. `rice-doctor` reports on the desktop:
 
 ## Clean install
 
-Boot the NixOS 26.11 live ISO in UEFI mode, then:
+Boot the NixOS 26.11 live ISO in UEFI mode. The full checklist is in
+`docs/REINSTALL.md`. The short form is:
 
 ```bash
+git clone https://github.com/pcpdarius22-jpg/nixos-t440-rice.git
+cd nixos-t440-rice
 sudo bash ./install-clean.sh --disk /dev/YOUR_DISK
 ```
 
