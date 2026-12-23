@@ -1,8 +1,52 @@
 { config, lib, pkgs, ... }:
 let
   rice = import ../rice-settings.nix;
+
+  # T440 Control Center: one Python file with GTK4 and libadwaita. The wrapper
+  # exports the typelibs and GSettings schemas, so `import gi` finds GTK4 and
+  # libadwaita when the app starts from the GNOME app grid.
+  guiPython = pkgs.python3.withPackages (ps: [ ps.pygobject3 ]);
+  guiTypelibs = lib.makeSearchPath "lib/girepository-1.0" (with pkgs; [
+    gtk4
+    libadwaita
+    glib
+    gobject-introspection
+    pango
+    graphene
+    harfbuzz
+    gdk-pixbuf
+    cairo
+    atk
+  ]);
+  guiSchemas = lib.concatStringsSep ":" [
+    "${pkgs.gsettings-desktop-schemas}/share/gsettings-schemas/${pkgs.gsettings-desktop-schemas.name}"
+    "${pkgs.gtk4}/share/gsettings-schemas/${pkgs.gtk4.name}"
+  ];
+  controlCenter = pkgs.writeShellScriptBin "t440-control-center" ''
+    export GI_TYPELIB_PATH="${guiTypelibs}''${GI_TYPELIB_PATH:+:$GI_TYPELIB_PATH}"
+    export GSETTINGS_SCHEMA_DIR="${guiSchemas}"
+    export PATH="$HOME/.local/bin:/run/current-system/sw/bin:/etc/profiles/per-user/eyit/bin:''${PATH:-}"
+    exec ${guiPython}/bin/python3 ${./gui/t440-control-center.py} "$@"
+  '';
 in
 {
+  home.packages = [ controlCenter ];
+
+  # The Control Center shows in the GNOME app grid. The full path is used, so
+  # the grid does not depend on PATH.
+  home.file.".local/share/applications/t440-control-center.desktop".text = ''
+    [Desktop Entry]
+    Type=Application
+    Name=T440 Control Center
+    GenericName=Laptop Control Center
+    Comment=Health, audio, updates and music tools for the ThinkPad T440
+    Exec=${config.home.homeDirectory}/.local/bin/t440-control-center
+    Icon=utilities-system-monitor-symbolic
+    Terminal=false
+    Categories=Settings;System;Utility;
+    StartupNotify=true
+  '';
+
   # Shell helpers. These are plain text files in the repo on purpose: changing
   # one is a small edit, not a rebuild of a custom binary.
   home.file.".local/bin/audio-lowlatency"   = { source = ./scripts/audio-lowlatency; executable = true; };

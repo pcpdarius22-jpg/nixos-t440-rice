@@ -191,18 +191,31 @@ menu() {
 main() {
   DIR="$(find_repo)" || { printf 'Cannot find the config. cd into it or set NIXOS_CONFIG_DIR.\n' >&2; exit 1; }
   REF="path:$DIR#thinkpad"
+  # With an action number (1-3), run that action once and exit. The T440
+  # Control Center uses this. With no argument, show the menu.
+  local once="${1:-}" rc=0
+  case "$once" in
+    1|2|3|'') ;;
+    *) printf 'Unknown action: %s\nUse 1, 2 or 3.\n' "$once" >&2; exit 2 ;;
+  esac
 
   while true; do
-    menu
-    printf '\n'
-    if ! read -r -p "Choose an action: " choice; then
+    if [ -n "$once" ]; then
+      choice="$once"
+    else
+      menu
       printf '\n'
-      exit 0
+      if ! read -r -p "Choose an action: " choice; then
+        printf '\n'
+        exit 0
+      fi
     fi
+    rc=0
     case "$choice" in
       1)
         if ! pull_and_switch; then
           printf '\nThe action failed. Read the error above.\n' >&2
+          rc=1
         fi
         ;;
       2)
@@ -210,6 +223,7 @@ main() {
           printf '\nTEST ONLY: a reboot returns to the previous boot generation unless you apply (option 3).\n'
         else
           printf '\nThe action failed. Read the error above.\n' >&2
+          rc=1
         fi
         ;;
       3)
@@ -218,6 +232,7 @@ main() {
           printf 'If the new generation is broken, log in again and pick the older one in the boot menu.\n'
         else
           printf '\nThe action failed. Read the error above.\n' >&2
+          rc=1
         fi
         ;;
       0|q|Q)
@@ -228,8 +243,12 @@ main() {
         ;;
       *)
         printf 'Unknown choice: %s\n' "$choice" >&2
+        rc=1
         ;;
     esac
+    if [ -n "$once" ]; then
+      exit "$rc"
+    fi
     printf '\n'
     read -r -p "Press Enter to return to the menu..." _ || true
   done

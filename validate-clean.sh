@@ -400,6 +400,40 @@ doctor_out="$(bash "$ROOT/system/scripts/system-doctor" 2>&1 || true)"
 printf '%s' "$doctor_out" | grep -Fq '== Displays ==' && ok 'doctor runs and prints the display section' || bad 'doctor display section'
 printf '%s' "$doctor_out" | grep -Fq '== Default audio sink ==' && ok 'doctor runs and prints the sink section' || bad 'doctor sink section'
 
+printf '\nControl Center GUI\n'
+[ -s "$ROOT/user/gui/t440-control-center.py" ] && ok 'GUI source present' || bad 'GUI source missing'
+if command -v python3 >/dev/null 2>&1; then
+  if python3 -c 'import ast,sys; ast.parse(open(sys.argv[1], encoding="utf-8").read(), sys.argv[1])' \
+      "$ROOT/user/gui/t440-control-center.py"; then
+    ok 'GUI python syntax'
+  else
+    bad 'GUI python syntax'
+  fi
+else
+  info 'python3 missing; GUI syntax check skipped'
+fi
+grep -Fq 'writeShellScriptBin "t440-control-center"' "$ROOT/user/helpers.nix" \
+  && ok 'GUI wrapper is installed by helpers.nix' || bad 'GUI wrapper'
+grep -Fq 'pkgs.python3.withPackages (ps: [ ps.pygobject3 ])' "$ROOT/user/helpers.nix" \
+  && ok 'GUI uses Python with PyGObject' || bad 'GUI python packages'
+grep -Fq 'libadwaita' "$ROOT/user/helpers.nix" && grep -Fq 'gtk4' "$ROOT/user/helpers.nix" \
+  && ok 'GUI wrapper exports GTK4 and libadwaita typelibs' || bad 'GUI typelibs'
+grep -Fq 'Exec=${config.home.homeDirectory}/.local/bin/t440-control-center' "$ROOT/user/helpers.nix" \
+  && ok 'GUI desktop entry calls the wrapper by full path' || bad 'GUI desktop entry'
+for s in rice-doctor system-doctor laptop-report audio-lowlatency audio-normal \
+         nix-switch nix-snapshot nix-rollback reaper-pw reaper-check win-plugin \
+         bottles-setup flatpak-pin; do
+  grep -Fq "helper(\"$s\")" "$ROOT/user/gui/t440-control-center.py" \
+    && ok "GUI calls helper: $s" || bad "GUI does not call helper: $s"
+done
+grep -Fq 'once="${1:-}"' "$ROOT/user/scripts/nix-switch" \
+  && ok 'nix-switch takes an action number for the GUI' || bad 'nix-switch action argument'
+bad_action="$(NIXOS_CONFIG_DIR="$ROOT" bash "$ROOT/user/scripts/nix-switch" 9 2>&1 || true)"
+printf '%s' "$bad_action" | grep -Fq 'Unknown action: 9' \
+  && ok 'nix-switch rejects an unknown action number' || bad 'nix-switch unknown action'
+grep -Fq 'gnome-terminal' "$ROOT/user/gui/t440-control-center.py" \
+  && ok 'GUI runs root actions in a terminal window' || bad 'GUI root action path'
+
 printf '\nDocs and manual\n'
 [ -s "$ROOT/ROADMAP.md" ] && ok 'roadmap present' || bad 'roadmap'
 grep -Fq 'system/thermal.nix' "$ROOT/ROADMAP.md" && ok 'roadmap lists the fan curve' || bad 'roadmap fan entry'

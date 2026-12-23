@@ -1,6 +1,7 @@
 # GUI plan for the T440
 
-Status: plan only. No code is written yet.
+Status: built. The **T440 Control Center** is `user/gui/t440-control-center.py`.
+It is installed by `user/helpers.nix` and shows in the GNOME app grid.
 
 The goal is a modern GNOME GUI for the T440 helper scripts, and a check of what
 other NixOS users already have. The config must stay lean and easy to fix.
@@ -86,45 +87,47 @@ Rules for the pages:
   what will happen and how to undo it.
 - Each page shows the exit state: done, failed, or cancelled.
 
-## 5. How it would be built
+## 5. How it is built
 
 - **Language and toolkit:** Python 3 with PyGObject, GTK4 and libadwaita
   (`pkgs.python3.withPackages` with `pygobject3`, plus `pkgs.gtk4`,
   `pkgs.libadwaita`). No new flake input.
-- **Packaging:** the app is a plain Python file in the repo, for example
-  `user/gui/t440-control-center.py`. `user/helpers.nix` installs it into
-  `~/.local/share/t440-control-center/` with a wrapper script on `PATH` and a
-  `.desktop` entry, like the REAPER entry. No custom build step, so an edit is
+- **Why Python, not Rust:** GTK and libadwaita are written in C with GObject
+  bindings. Python has the closest, most direct binding. It needs no build
+  step, so the whole app is one readable file. Rust with GTK4 also works
+  (gtk4-rs), but it adds a cargo or crate build, a lock file and more code for
+  the same small app. C would be the smallest but the hardest to read and fix.
+  Python is also already installed, so the added size is small.
+- **Packaging:** the app is a plain Python file in the repo:
+  `user/gui/t440-control-center.py`. `user/helpers.nix` installs a wrapper
+  `t440-control-center` (with the GTK4 and libadwaita typelibs on
+  `GI_TYPELIB_PATH`) and a `.desktop` entry. No custom build step, so an edit is
   a small text change plus a switch.
-- **Root actions:** the GUI itself must not run as root. `nix-switch` and
-  `nix-rollback` need `sudo`. Two choices:
-  - Run them with the user's `sudo` inside a terminal window.
-  - Run them through `pkexec` with a polkit rule.
-
-  The second is more "modern" and more setup. This is the main open point.
-- **RAM:** libadwaita Python process, roughly 40–70 MB when open. Nothing runs
-  in the background unless a tray is added.
-- **Dependencies:** gtk4 and libadwaita are likely already on the system from
-  GNOME; PyGObject adds a small Python closure.
+- **Root actions:** the GUI itself must not run as root. `nix-switch` now takes
+  an action number, so `nix-switch 1` runs one action and exits. The "Update the
+  NixOS base" row shows only when the installed `nix-switch` has that action. The
+  Config and Generations pages start those commands in a GNOME Terminal window
+  with `sudo`. There sudo asks for the password and `nix-switch` asks before a
+  change. This is simpler than a polkit rule and keeps the prompts visible.
+- **RAM:** libadwaita Python process, roughly 40-70 MB when open. Nothing runs
+  in the background. No tray icon.
+- **Dependencies:** gtk4 and libadwaita are already on the system from GNOME.
+  PyGObject adds a small Python closure.
 
 ## 6. Risks and limits
 
-- I cannot run a GTK app in this workspace. The GUI would be tested on the
-  laptop after a switch. A bug in the GUI does not affect the scripts.
+- I cannot run a GTK app in this workspace. On the laptop after a switch, open
+  "T440 Control Center" from the app grid and try each page.
 - A GUI adds a new file that changes often. The repo rule "plain text scripts,
   small edits" stays, but the code is larger than a shell helper.
-- Nixbit pulls KDE libraries. Measure RAM before keeping it. It is a normal
-  packaged app, not a service.
+- Nixbit was not added. The Config page calls `nix-switch`, so the safe updater
+  stays in one place and no KDE libraries come onto GNOME.
 - The frozen music set stays. The GUI only calls music helpers; it does not
   change any music package.
 
-## 7. Steps when approved
+## 7. Done
 
-1. Add Nixbit to `user/apps.nix` (optional, one line) and check RAM.
-2. Write `user/gui/t440-control-center.py` with the Health and Audio pages
-   first. Those two need no root.
-3. Add the install entries and `.desktop` file in `user/helpers.nix`.
-4. Add the Config and Generations pages and pick the sudo method.
-5. Add the Music and Flatpak pages.
-6. Update `validate-clean.sh` with a check for the new files, and update this
-   doc.
+1. Health, Audio, Config, Generations, Music and Flatpak pages are written.
+2. `user/helpers.nix` installs the wrapper and the `.desktop` entry.
+3. `nix-switch` takes an action number for the Config page.
+4. `validate-clean.sh` checks the GUI file, its calls and the wrapper.

@@ -46,7 +46,7 @@ overwrites the disk UUIDs of the running machine.
 | `docs/MANUAL-REVIEW.md` | Comparison with the NixOS 26.11 manual, and the defects it found. |
 | `docs/FAN-CURVE.md` | The fan curve, checked against thinkfan 2.0.0, the start and stop temperatures, and the reason the fan is off on a cool machine. |
 | `docs/REINSTALL.md` | Step-by-step reinstall from the NixOS live ISO. |
-| `docs/GUI-PLAN.md` | Plan for a GNOME GUI for the helper scripts, and what NixOS users already have. |
+| `docs/GUI-PLAN.md` | T440 Control Center: the GNOME GUI for the helper scripts, and what NixOS users already have. |
 | `docs/TEST-LIVE-ISO.md` | How to install and test the desktop from the live ISO. |
 | `docs/DESKTOP-NOTES.md` | The GNOME desktop, the reason the rices were dropped, and the settings that keep it lean. |
 | `docs/nixos-manual-26.11.html` | Offline copy of the complete NixOS 26.11 manual. |
