@@ -16,12 +16,9 @@
   };
 
   # NixOS apps change only when you run nix-switch (flake.lock is pinned).
-  # Turn off GNOME Software automatic updates for Flatpak apps too. Pin one
+  # The GNOME Software app is removed in system/desktop.nix. Flatpak apps do
+  # not update on their own either; update them with `flatpak update`. Pin one
   # Flatpak app with flatpak-pin if you want to hold it at its current version.
-  dconf.settings."org/gnome/software" = {
-    download-updates = false;
-    download-updates-notify = false;
-  };
 
   programs.bash = {
     enable = true;

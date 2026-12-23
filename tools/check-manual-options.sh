@@ -142,12 +142,16 @@ services.desktopManager.gnome.favoriteAppsOverride
 services.gnome.localsearch.enable
 services.gnome.tinysparql.enable
 services.gnome.games.enable
+services.gnome.rygel.enable
+services.gnome.gnome-user-share.enable
+services.gnome.gnome-remote-desktop.enable
+services.gnome.gnome-browser-connector.enable
+services.gnome.gnome-software.enable
 environment.gnome.excludePackages
 programs.localsend.enable
 programs.localsend.openFirewall
 services.power-profiles-daemon.enable
 services.upower.enable
-services.blueman.enable
 services.flatpak.enable
 xdg.portal.enable
 xdg.portal.extraPortals

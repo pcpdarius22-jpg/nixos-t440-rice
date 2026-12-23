@@ -51,8 +51,16 @@ These settings exist only to keep the machine quiet during a music session:
   `services.gnome.tinysparql.enable = false`: no file indexer scans the disk in
   the background.
 - `services.gnome.games.enable = false` and `environment.gnome.excludePackages`:
-  no games, no Tour, no help viewer, no Camera, Document Scanner, Maps,
-  Contacts or Web (Epiphany).
+  no games, no Tour, no help viewer, no Software, no Camera (Snapshot), no
+  Document Scanner, Maps, Contacts or Web (Epiphany).
+- `services.gnome.rygel.enable`, `services.gnome.gnome-user-share.enable`,
+  `services.gnome.gnome-remote-desktop.enable` and
+  `services.gnome.gnome-browser-connector.enable` are all false: no DLNA media
+  server, no file sharing, no remote desktop service and no browser bridge for
+  GNOME extensions. `services.gnome.gnome-software.enable = false` removes the
+  Software app and its update service.
+- Bluetooth is managed in GNOME Settings and the quick settings menu through
+  `gnome-bluetooth`. There is no second Bluetooth manager (blueman).
 - `services.displayManager.gdm.autoSuspend = false`: the machine does not
   suspend while a project is open.
 - One desktop, one session. There is no second window manager to switch to.
@@ -143,11 +151,11 @@ adds Flathub for your user and installs Bottles (`com.usebottles.bottles`). Run
 it without `sudo`.
 
 NixOS apps do not update on their own. They change only when you run
-`nix-switch` and update `flake.lock` on purpose. Flatpak apps do not update on
-their own either: GNOME Software automatic updates are off. To hold one Flatpak
-app at its current version, run `flatpak-pin APP`; allow updates again with
-`flatpak-pin --unpin APP`; list pins with `flatpak-pin --list`. A pinned app
-misses security fixes until you unpin it.
+`nix-switch` and update `flake.lock` on purpose. The GNOME Software app is
+removed, so Flatpak apps do not update on their own either. Update them by hand
+with `flatpak update`. To hold one Flatpak app at its current version, run
+`flatpak-pin APP`; allow updates again with `flatpak-pin --unpin APP`; list pins
+with `flatpak-pin --list`. A pinned app misses security fixes until you unpin it.
 
 Run `laptop-report` to write a text file with the full laptop diagnostics.
 Run `sudo laptop-report` for the extra root-only checks (SMART, boot loader,

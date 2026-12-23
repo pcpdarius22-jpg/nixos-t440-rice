@@ -59,17 +59,31 @@
   services.gnome.localsearch.enable = false;
   services.gnome.tinysparql.enable = false;
   services.gnome.games.enable = false;
+  # Background services that a single-user music laptop does not need.
+  # rygel is a UPnP/DLNA media server, gnome-user-share shares files over the
+  # network, gnome-remote-desktop is for remote access, and
+  # gnome-browser-connector serves the GNOME Shell browser extension.
+  services.gnome.rygel.enable = false;
+  services.gnome.gnome-user-share.enable = false;
+  services.gnome.gnome-remote-desktop.enable = false;
+  services.gnome.gnome-browser-connector.enable = false;
+  # Software is not needed: nix-switch updates NixOS apps, flatpak updates
+  # Flatpak apps. Removing the app also removes its update service.
+  services.gnome.gnome-software.enable = false;
   # Remove GNOME apps this machine does not use. None of them is needed by
-  # GNOME Shell, the login screen or the file manager.
+  # GNOME Shell, the login screen or the file manager. snapshot is the Camera
+  # app in GNOME 26.11.
   environment.gnome.excludePackages = with pkgs; [
     gnome-tour
     gnome-user-docs
     yelp
     cheese
+    snapshot
     simple-scan
     gnome-maps
     gnome-contacts
     epiphany
+    gnome-software
   ];
 
   # Every helper (rice-doctor, reaper-pw, ...) is a Home Manager file in
@@ -82,8 +96,9 @@
     esac
   '';
 
-  # Bluetooth control panel. The Bluetooth stack itself is in the foundation.
-  services.blueman.enable = true;
+  # Bluetooth is set in GNOME Settings and the quick settings menu, which use
+  # gnome-bluetooth from GNOME itself. No second Bluetooth manager is needed.
+  # The Bluetooth stack itself is in the foundation.
 
   xdg.portal = {
     enable = true;

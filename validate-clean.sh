@@ -67,9 +67,16 @@ if grep -Eq '^[[:space:]]*vim$' "$ROOT/system/desktop.nix" "$ROOT/system/foundat
 else
   ok 'vim is not installed'
 fi
-for p in cheese simple-scan gnome-maps gnome-contacts epiphany; do
+for p in cheese snapshot simple-scan gnome-maps gnome-contacts epiphany gnome-software; do
   grep -Fq "    $p" "$ROOT/system/desktop.nix" && ok "GNOME app removed: $p" || bad "GNOME app not removed: $p"
 done
+for svc in rygel gnome-user-share gnome-remote-desktop gnome-browser-connector gnome-software; do
+  grep -Fq "services.gnome.$svc.enable = false;" "$ROOT/system/desktop.nix" \
+    && ok "GNOME background service off: $svc" || bad "GNOME background service: $svc"
+done
+! grep -Fq 'services.blueman.enable = true;' "$ROOT/system/desktop.nix" \
+  && ! grep -Fq 'blueman-manager' "$ROOT/user/scripts/rice-doctor" \
+  && ok 'no extra Bluetooth manager (GNOME Settings has Bluetooth)' || bad 'blueman still present'
 grep -Fq 'services.gnome.localsearch.enable = false;' "$ROOT/system/desktop.nix" && ok 'no local search indexer (lean)' || bad 'localsearch'
 grep -Fq 'services.gnome.tinysparql.enable = false;' "$ROOT/system/desktop.nix" && ok 'no file index database (lean)' || bad 'tinysparql'
 grep -Fq 'services.gnome.games.enable = false;' "$ROOT/system/desktop.nix" && ok 'no GNOME games' || bad 'gnome games'
@@ -206,7 +213,7 @@ else
   bad 'nix-switch guard test: local commit was not protected'
 fi
 rm -rf "$guard_tmp"
-grep -Fq 'download-updates = false;' "$ROOT/user/home.nix" && ok 'GNOME Software automatic updates are off' || bad 'automatic updates still on'
+! grep -Fq 'org/gnome/software' "$ROOT/user/home.nix" && ok 'no dead GNOME Software settings left' || bad 'dead GNOME Software settings remain'
 ! grep -Fq 'GRUB' "$ROOT/user/scripts/nix-switch" && ok 'nix-switch says boot menu, not GRUB' || bad 'nix-switch mentions GRUB'
 for s in nix-pull nix-test nix-apply nix-sync; do
   [ ! -e "$ROOT/user/scripts/$s" ] && ok "old helper removed: $s" || bad "old helper still present: $s"

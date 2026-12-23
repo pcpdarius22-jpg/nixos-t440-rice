@@ -58,7 +58,7 @@ section "Commands"
 for c in \
   gnome-shell nautilus gnome-terminal kgx firefox gparted dconf gsettings \
   mpv reaper carla jq wpctl pw-metadata brightnessctl wine yabridgectl \
-  playerctl notify-send nvim yazi htop rice-fetch nmtui blueman-manager \
+  playerctl notify-send nvim yazi htop rice-fetch nmtui gnome-control-center \
   flatpak vainfo
  do
   need "$c"
