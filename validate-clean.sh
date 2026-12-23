@@ -81,10 +81,6 @@ grep -Fq 'networkmanager-openvpn' "$ROOT/system/foundation.nix" \
 grep -Fq 'protonvpn-app' "$ROOT/docs/DESKTOP-NOTES.md" && ok 'Proton VPN use is documented' || bad 'Proton VPN docs'
 grep -Fq 'com.usebottles.bottles' "$ROOT/user/scripts/bottles-setup" && ok 'bottles-setup installs Bottles from Flathub' || bad 'bottles-setup'
 grep -Fq 'flatpak mask --user' "$ROOT/user/scripts/flatpak-pin" && ok 'flatpak-pin can stop app updates' || bad 'flatpak-pin'
-grep -Fq 'freebuff@latest' "$ROOT/user/scripts/freebuff-setup" \
-  && grep -Fq -- '--prefix "$PREFIX"' "$ROOT/user/scripts/freebuff-setup" \
-  && ok 'freebuff-setup installs the Freebuff CLI for the user' || bad 'freebuff-setup'
-grep -Fq '    nodejs' "$ROOT/user/apps.nix" && ok 'Node.js is installed for the Freebuff CLI' || bad 'nodejs'
 grep -Fq 'programs.localsend.enable = true;' "$ROOT/system/desktop.nix" \
   && grep -Fq 'programs.localsend.openFirewall = true;' "$ROOT/system/desktop.nix" \
   && ok 'LocalSend is installed and opens its firewall ports' || bad 'LocalSend'
@@ -143,7 +139,7 @@ fi
 [ ! -e "$ROOT/user/theme.nix" ] && ok 'the rice theme file is removed' || bad 'rice theme file still present'
 [ -s "$ROOT/user/helpers.nix" ] && ok 'helper module present' || bad 'helper module'
 grep -Fq './helpers.nix' "$ROOT/user/home.nix" && ok 'home.nix imports the helpers' || bad 'helpers import'
-for s in rice-doctor rice-check rice-fetch reaper-pw reaper-check win-plugin nix-switch bottles-setup flatpak-pin freebuff-setup laptop-report; do
+for s in rice-doctor rice-check rice-fetch reaper-pw reaper-check win-plugin nix-switch bottles-setup flatpak-pin laptop-report; do
   grep -Fq ".local/bin/$s\"" "$ROOT/user/helpers.nix" && ok "script installed: $s" || bad "script install: $s"
 done
 for s in reaper-check win-plugin nix-switch; do

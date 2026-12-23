@@ -64,7 +64,6 @@ in
   home.file.".local/bin/laptop-report"      = { source = ./scripts/laptop-report; executable = true; };
   home.file.".local/bin/bottles-setup"      = { source = ./scripts/bottles-setup; executable = true; };
   home.file.".local/bin/flatpak-pin"        = { source = ./scripts/flatpak-pin; executable = true; };
-  home.file.".local/bin/freebuff-setup"     = { source = ./scripts/freebuff-setup; executable = true; };
 
   # Neovim stays as the terminal editor, but its desktop entry is hidden from
   # the app grid. This file has the same name as the packaged entry, so it

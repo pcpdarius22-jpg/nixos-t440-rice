@@ -57,8 +57,6 @@ in
   # from system/desktop.nix, as on the live ISO. This list holds the rest.
   home.packages = with pkgs; [
     # Files, text and media in the terminal
-    # Node.js provides npm for freebuff-setup, which installs the Freebuff CLI.
-    nodejs
     yazi
     htop
     fzf

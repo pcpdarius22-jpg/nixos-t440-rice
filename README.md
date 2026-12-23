@@ -62,7 +62,6 @@ laptop-report     # write a full diagnostics report (.txt) to your home
 nix-switch        # menu: pull and switch, test local, or apply local
 bottles-setup     # add Flathub and install Bottles for your user
 flatpak-pin APP   # stop updates for one Flatpak app (--unpin to allow)
-freebuff-setup    # install the Freebuff AI agent CLI for your user
 ```
 
 `nix-switch` runs `nix flake check` before every switch. Before a pull it shows
