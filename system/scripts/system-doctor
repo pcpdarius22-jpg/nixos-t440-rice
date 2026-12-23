@@ -6,7 +6,7 @@
 # It also checks the desk hardware: the AOC main screen, the laptop panel as the
 # second screen, and the ESI U22 XT as the default audio sink. Connectors are
 # read from /sys/class/drm, which works on Wayland and on a text console. The
-# desktop layout itself is set once in DMS Settings -> Displays.
+# desktop layout itself is set once in GNOME Settings -> Displays.
 set -uo pipefail
 
 fails=0
@@ -54,7 +54,7 @@ user_command() {
     fi
     runuser -u "$target" -- env HOME="$home" USER="$target" LOGNAME="$target" \
       XDG_RUNTIME_DIR="/run/user/$uid" DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" \
-      XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=niri WAYLAND_DISPLAY="${wayland:-wayland-0}" \
+      XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=GNOME WAYLAND_DISPLAY="${wayland:-wayland-0}" \
       PATH="/run/current-system/sw/bin:${PATH:-}" "$@"
   else
     "$@"
@@ -272,10 +272,10 @@ if [ -n "$bl" ]; then
   fi
 fi
 
-# niri is Wayland-only and this system has no xrandr. The connectors are
+# GNOME 49+ is Wayland-only and this system has no xrandr. The connectors are
 # checked above. The layout (AOC at 0,0 and the panel to its right) is set once
-# in DMS Settings -> Displays and is kept per user.
-info "screen layout (AOC main, panel to its right) is set in DMS Settings -> Displays"
+# in GNOME Settings -> Displays and is kept per user.
+info "screen layout (AOC main, panel to its right) is set in GNOME Settings -> Displays"
 
 section "Default audio sink"
 if have wpctl && user_command wpctl inspect @DEFAULT_AUDIO_SINK@ >/dev/null 2>&1; then
@@ -350,7 +350,7 @@ if have journalctl; then
   # timing errors and can come with screen freezes or flicker.
   # Indented lines are a stack trace that belongs to the line above, so
   # one crash counts as one error line, not many.
-  # Dux Greeter logs in eyit without a password (autoLogin). PAM then has no
+  # GDM logs in eyit without a password (autoLogin). PAM then has no
   # password to unlock the login keyring, so gkr-pam logs an error on every
   # boot. That is expected with autoLogin, not a fault.
   journal_noise='dbus-broker(-launch)?\[[0-9]+\]: Ignoring duplicate name|gkr-pam: couldn.t unlock the login keyring'

@@ -18,10 +18,10 @@ bash tools/check-manual-options.sh
 
 ## Result of the option check
 
-Every option in the checker list exists in the 26.11 manual. Exit code 0.
-After the move to niri + Dux Shell (2026-12-23), the list holds the niri, Dux
-Shell, Dux Greeter, autoLogin, keyring, Flatpak, LocalSend, upower and speechd
-options. The GNOME desktop options are gone.
+Every public option in the checker list exists in the 26.11 manual. Exit code 0.
+One option is internal: `services.desktopManager.gnome.favoriteAppsOverride` is
+marked `internal = true` in the GNOME module, so the public manual does not list
+it. The checker prints `INTERNAL` for it and passes.
 
 The versioned `26.11/options.html` URL returns 404, so the checker uses
 `stable/options.html`. Stable was 26.11 on 2026-12-22.

@@ -88,11 +88,10 @@ firmware automatic mode, which is the original behaviour.
 
 ## Desktop layer
 
-The desktop is niri with Dux Shell (DMS), the Material shell from Dux Labs,
-and Dux Greeter as the login screen. It replaced GNOME on 2026-12-23; GNOME is
-at commit `80e4263`. The Sway tree, Fluxbox and the FVWM3 rice were removed on
-2026-12-20 and are history only: Sway at `1df9bb1`, the X11 rice before it.
-Read `docs/DESKTOP-NOTES.md` for how the desktop is set up.
+The desktop is GNOME, set up like the NixOS live ISO. The Sway tree, Fluxbox
+and the FVWM3 rice were removed on 2026-12-20. They are still in Git history:
+Sway at `1df9bb1`, the X11 rice at the commit before the GNOME change. Read
+`docs/DESKTOP-NOTES.md` for the reason GNOME was chosen.
 
 If the desktop breaks, log in on tty3 as root and use
 `nixos-rebuild switch --rollback`. To stop the graphical start:

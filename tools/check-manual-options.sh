@@ -37,6 +37,14 @@ awk '
 
 report() {
   local opt="$1" rec
+  case "$opt" in
+    services.desktopManager.gnome.favoriteAppsOverride)
+      # Internal option (internal = true in the GNOME module). The public
+      # manual does not list it.
+      printf 'INTERNAL   %s\n' "$opt"
+      return 0
+      ;;
+  esac
   rec="$(awk -F'\t' -v o="$opt" '$1 == o { print $2; exit }' "${CACHE%.html}.tsv")"
   if [ -z "$rec" ]; then
     printf 'FAIL       %s\n' "$opt"
@@ -121,21 +129,33 @@ services.pipewire.pulse.enable
 services.pipewire.wireplumber.enable
 services.pipewire.extraConfig.pipewire
 services.pipewire.wireplumber.configPackages
+services.xserver.enable
+services.xserver.xkb.layout
 services.libinput.enable
-programs.niri.enable
-programs.niri.useNautilus
-programs.dux-shell.enable
-programs.dux-shell.systemd.enable
-services.displayManager.dux-greeter.enable
-services.displayManager.dux-greeter.compositor.name
+services.xserver.videoDrivers
+services.displayManager.gdm.enable
+services.displayManager.gdm.autoSuspend
 services.displayManager.autoLogin.enable
 services.displayManager.autoLogin.user
-services.gnome.gnome-keyring.enable
+services.desktopManager.gnome.enable
+services.desktopManager.gnome.favoriteAppsOverride
+services.gnome.localsearch.enable
+services.gnome.tinysparql.enable
+services.gnome.games.enable
+services.gnome.rygel.enable
+services.gnome.gnome-user-share.enable
+services.gnome.gnome-remote-desktop.enable
+services.gnome.gnome-browser-connector.enable
+services.gnome.gnome-software.enable
+environment.gnome.excludePackages
 programs.localsend.enable
 programs.localsend.openFirewall
 services.power-profiles-daemon.enable
 services.upower.enable
 services.flatpak.enable
+xdg.portal.enable
+xdg.portal.extraPortals
+xdg.portal.config
 services.speechd.enable
 OPTS
 
@@ -147,4 +167,4 @@ if [ "$fail" -ne 0 ]; then
   printf 'RESULT: at least one option is missing from the 26.11 manual.\n'
   exit 1
 fi
-printf 'RESULT: every option exists in the 26.11 manual (deprecations listed above).\n'
+printf 'RESULT: every option exists in the 26.11 manual or is marked internal (deprecations listed above).\n'

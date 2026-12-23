@@ -4,7 +4,7 @@ let
 
   # T440 Control Center: one Python file with GTK4 and libadwaita. The wrapper
   # exports the typelibs and GSettings schemas, so `import gi` finds GTK4 and
-  # libadwaita when the app starts from the DMS launcher.
+  # libadwaita when the app starts from the GNOME app grid.
   guiPython = pkgs.python3.withPackages (ps: [ ps.pygobject3 ]);
   guiTypelibs = lib.makeSearchPath "lib/girepository-1.0" (with pkgs; [
     gtk4
@@ -32,8 +32,8 @@ in
 {
   home.packages = [ controlCenter ];
 
-  # The Control Center shows in the DMS launcher (it reads the same .desktop
-  # files). The full path is used, so the launcher does not depend on PATH.
+  # The Control Center shows in the GNOME app grid. The full path is used, so
+  # the grid does not depend on PATH.
   home.file.".local/share/applications/t440-control-center.desktop".text = ''
     [Desktop Entry]
     Type=Application
@@ -66,7 +66,7 @@ in
   home.file.".local/bin/flatpak-pin"        = { source = ./scripts/flatpak-pin; executable = true; };
 
   # Neovim stays as the terminal editor, but its desktop entry is hidden from
-  # the launcher. This file has the same name as the packaged entry, so it
+  # the app grid. This file has the same name as the packaged entry, so it
   # replaces it.
   home.file.".local/share/applications/nvim.desktop".text = ''
     [Desktop Entry]
@@ -78,7 +78,7 @@ in
     Categories=Utility;TextEditor;
   '';
 
-  # The launcher must start REAPER through the helper, not by itself. A plain
+  # The app grid must start REAPER through the helper, not by itself. A plain
   # start has no `pw-jack`, so REAPER finds no audio device.
   #
   # The file name is the one that the REAPER package uses:
@@ -93,7 +93,7 @@ in
   # packaged entry, which starts REAPER without `pw-jack`. A text file always
   # lands, and it is easy to read.
   #
-  # The full path to the helper is used on purpose. A launcher does not always
+  # The full path to the helper is used on purpose. The app grid does not always
   # get ~/.local/bin on PATH, and a failed lookup makes the icon do nothing or
   # start the plain binary, which then fails with "JACK: error creating client".
   home.file.".local/share/applications/cockos-reaper.desktop".text = ''

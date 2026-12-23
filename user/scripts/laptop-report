@@ -51,7 +51,7 @@ run_user() {
   if [ "$as_root" -eq 1 ]; then
     runuser -u "$RUN_USER" -- env HOME="$RUN_HOME" USER="$RUN_USER" LOGNAME="$RUN_USER" \
       XDG_RUNTIME_DIR="/run/user/$RUN_UID" DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$RUN_UID/bus" \
-      XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=niri WAYLAND_DISPLAY="$WAYLAND_DISPLAY_RUN" \
+      XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=GNOME WAYLAND_DISPLAY="$WAYLAND_DISPLAY_RUN" \
       PATH="$PATH" "$@" 2>&1 || printf '(command failed or missing)\n'
   else
     "$@" 2>&1 || printf '(command failed or missing)\n'
@@ -62,7 +62,7 @@ run_user_sh() {
   if [ "$as_root" -eq 1 ]; then
     runuser -u "$RUN_USER" -- env HOME="$RUN_HOME" USER="$RUN_USER" LOGNAME="$RUN_USER" \
       XDG_RUNTIME_DIR="/run/user/$RUN_UID" DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$RUN_UID/bus" \
-      XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=niri WAYLAND_DISPLAY="$WAYLAND_DISPLAY_RUN" \
+      XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=GNOME WAYLAND_DISPLAY="$WAYLAND_DISPLAY_RUN" \
       PATH="$PATH" bash -c "$*" 2>&1 || printf '(command failed or missing)\n'
   else
     bash -c "$*" 2>&1 || printf '(command failed or missing)\n'

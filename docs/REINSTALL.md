@@ -79,7 +79,7 @@ reboot
 ```
 
 Remove the USB stick when it asks.
-Dux Greeter starts niri and logs in `eyit` to Dux Shell (DMS) by itself.
+The machine starts to GDM and logs in `eyit` to GNOME by itself.
 
 ## 7. Check the install
 
@@ -93,7 +93,7 @@ rice-doctor
 
 `nixos-version` must print `26.11`.
 `system-doctor` must show no `FAIL`.
-Set the two screens once in DMS `Settings -> Displays`:
+Set the two screens once in `Settings -> Displays`:
 the AOC at 1920×1080 as main, the laptop panel at 1600×900 on its right.
 
 ## What the installer gives you

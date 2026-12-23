@@ -52,40 +52,34 @@ grep -Fq './foundation.nix' "$ROOT/system/configuration.nix" \
   && grep -Fq './thermal.nix' "$ROOT/system/configuration.nix" \
   && grep -Fq './audio.nix' "$ROOT/system/configuration.nix" \
   && ok 'configuration imports foundation, power, thermal and audio' || bad 'configuration imports'
-printf '\nNiri + Dux Shell desktop\n'
-grep -Fq 'programs.niri.enable = true;' "$ROOT/system/desktop.nix" && ok 'niri compositor enabled' || bad 'niri'
-grep -Fq 'programs.niri.useNautilus = false;' "$ROOT/system/desktop.nix" && ok 'Nautilus is not pulled in as a file chooser' || bad 'niri useNautilus'
-grep -Fq 'programs.dux-shell = {' "$ROOT/system/desktop.nix" && ok 'Dux Shell (DMS) enabled' || bad 'dux-shell'
-grep -Fq 'systemd.enable = false;' "$ROOT/system/desktop.nix" && ok 'DMS user service off (niri starts dms run itself)' || bad 'DMS systemd setting'
-grep -Fq 'services.displayManager.dux-greeter = {' "$ROOT/system/desktop.nix" && ok 'Dux Greeter login screen enabled' || bad 'dux-greeter'
-grep -Fq 'compositor.name = "niri";' "$ROOT/system/desktop.nix" && ok 'Dux Greeter runs inside niri' || bad 'dux-greeter compositor'
-grep -Fq 'services.displayManager.autoLogin = {' "$ROOT/system/desktop.nix" && ok 'Dux Greeter logs in eyit by itself' || bad 'autoLogin'
-grep -Fq 'user = "eyit";' "$ROOT/system/desktop.nix" && ok 'autoLogin user is eyit' || bad 'autoLogin user'
-for p in firefox gparted kitty dux-files imv zathura xwayland-satellite nano proton-vpn; do
-  grep -Fq "    $p" "$ROOT/system/desktop.nix" && ok "desktop app installed: $p" || bad "desktop app: $p"
+printf '\nGNOME desktop (same setup as the live ISO)\n'
+grep -Fq 'services.xserver = {' "$ROOT/system/desktop.nix" && ok 'X11 server enabled for GNOME' || bad 'X11 server'
+grep -Fq 'services.displayManager.gdm.enable = true;' "$ROOT/system/desktop.nix" && ok 'GDM login screen enabled' || bad 'gdm'
+grep -Fq 'services.displayManager.autoLogin = {' "$ROOT/system/desktop.nix" && ok 'GDM logs in eyit by itself' || bad 'gdm autologin'
+grep -Fq 'services.desktopManager.gnome = {' "$ROOT/system/desktop.nix" && ok 'GNOME Shell enabled' || bad 'GNOME shell'
+grep -Fq 'favoriteAppsOverride' "$ROOT/system/desktop.nix" && ok 'launcher list is set like the live ISO' || bad 'launcher list'
+grep -Fq "'gparted.desktop'" "$ROOT/system/desktop.nix" && ok 'launcher holds GParted like the live ISO' || bad 'launcher GParted'
+for p in firefox gparted gnome-terminal nano; do
+  grep -Fq "    $p" "$ROOT/system/desktop.nix" && ok "live ISO app installed: $p" || bad "live ISO app: $p"
 done
-grep -Fq 'services.gnome.gnome-keyring.enable = true;' "$ROOT/system/desktop.nix" && ok 'gnome-keyring daemon for the Secret portal (not an app)' || bad 'gnome-keyring daemon'
-grep -Fq 'TERMINAL = "kitty";' "$ROOT/user/home.nix" && ok 'TERMINAL points to kitty' || bad 'TERMINAL env'
-grep -Fq 'dms setup headless --compositor niri --terminal kitty --no-systemd --skip-existing' "$ROOT/user/home.nix" && ok 'first switch writes the niri + DMS config once' || bad 'dms first setup'
-if grep -Eq 'desktopManager\.gnome|displayManager\.gdm|favoriteAppsOverride|environment\.gnome\.excludePackages|gnome-terminal|nautilus' "$ROOT/system/desktop.nix"; then
-  bad 'GNOME desktop or GNOME app code remains in desktop.nix'
-else
-  ok 'no GNOME desktop or GNOME app in the desktop module'
-fi
 if grep -Eq '^[[:space:]]*vim$' "$ROOT/system/desktop.nix" "$ROOT/system/foundation.nix"; then
   bad 'vim is still installed'
 else
   ok 'vim is not installed'
 fi
-if grep -Eq 'services\.gnome\.(localsearch|tinysparql|games|rygel|gnome-user-share|gnome-remote-desktop|gnome-browser-connector|gnome-software|gnome-keyring)' "$ROOT/system/desktop.nix" \
-   && ! grep -Fq 'services.gnome.gnome-keyring.enable = true;' "$ROOT/system/desktop.nix"; then
-  bad 'unexpected GNOME service setting in desktop.nix'
-else
-  ok 'no GNOME desktop service remains (only the keyring daemon)'
-fi
+for p in cheese snapshot simple-scan gnome-maps gnome-contacts epiphany gnome-software; do
+  grep -Fq "    $p" "$ROOT/system/desktop.nix" && ok "GNOME app removed: $p" || bad "GNOME app not removed: $p"
+done
+for svc in rygel gnome-user-share gnome-remote-desktop gnome-browser-connector gnome-software; do
+  grep -Fq "services.gnome.$svc.enable = false;" "$ROOT/system/desktop.nix" \
+    && ok "GNOME background service off: $svc" || bad "GNOME background service: $svc"
+done
 ! grep -Fq 'services.blueman.enable = true;' "$ROOT/system/desktop.nix" \
   && ! grep -Fq 'blueman-manager' "$ROOT/user/scripts/rice-doctor" \
-  && ok 'no extra Bluetooth manager (DMS control center has Bluetooth)' || bad 'blueman still present'
+  && ok 'no extra Bluetooth manager (GNOME Settings has Bluetooth)' || bad 'blueman still present'
+grep -Fq 'services.gnome.localsearch.enable = false;' "$ROOT/system/desktop.nix" && ok 'no local search indexer (lean)' || bad 'localsearch'
+grep -Fq 'services.gnome.tinysparql.enable = false;' "$ROOT/system/desktop.nix" && ok 'no file index database (lean)' || bad 'tinysparql'
+grep -Fq 'services.gnome.games.enable = false;' "$ROOT/system/desktop.nix" && ok 'no GNOME games' || bad 'gnome games'
 grep -Fq 'services.flatpak.enable = true;' "$ROOT/system/desktop.nix" && ok 'Flatpak is enabled for Bottles' || bad 'Flatpak is not enabled'
 grep -Fq '    proton-vpn' "$ROOT/system/desktop.nix" && ok 'Proton VPN app is installed' || bad 'Proton VPN app missing'
 grep -Fq 'networkmanager-openvpn' "$ROOT/system/foundation.nix" \
@@ -121,10 +115,9 @@ grep -Fq 'user_command wpctl inspect @DEFAULT_AUDIO_SINK@' "$ROOT/system/scripts
 grep -Fq '/sys/class/backlight/intel_backlight' "$ROOT/system/scripts/system-doctor" \
   && grep -Fq '/sys/class/backlight/intel_backlight' "$ROOT/user/scripts/rice-doctor" \
   && ok 'brightness checks prefer intel_backlight over acpi_video0' || bad 'brightness device choice'
-grep -Fq 'niri is running in this session' "$ROOT/user/scripts/rice-doctor" \
-  && grep -Fq 'Dux Shell (dms run) is running in this session' "$ROOT/user/scripts/rice-doctor" \
-  && ! grep -Fq 'gnome-shell' "$ROOT/user/scripts/rice-doctor" \
-  && ok 'rice-doctor checks niri and Dux Shell, not GNOME Shell' || bad 'rice-doctor shell check'
+grep -Fq 'GNOME Shell is running in this session' "$ROOT/user/scripts/rice-doctor" \
+  && ! grep -Fq 'gnome-shell-extension.service' "$ROOT/user/scripts/rice-doctor" \
+  && ok 'rice-doctor checks the real GNOME Shell process' || bad 'rice-doctor shell check'
 grep -Fq 'run_user git -C /etc/nixos' "$ROOT/user/scripts/laptop-report" \
   && ok 'laptop-report reads the config Git checkout as the report user' || bad 'laptop-report git owner'
 grep -Fq 'Ignoring duplicate name' "$ROOT/user/scripts/laptop-report" \
@@ -132,16 +125,17 @@ grep -Fq 'Ignoring duplicate name' "$ROOT/user/scripts/laptop-report" \
 grep -Fq 'repo_git()' "$ROOT/user/scripts/nix-switch" \
   && ! grep -Eq '(^|[^_])git -C "\$DIR"' "$ROOT/user/scripts/nix-switch" \
   && ok 'nix-switch runs Git as the sudo user, not as root' || bad 'nix-switch Git owner'
-grep -Fq 'XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=niri WAYLAND_DISPLAY="$WAYLAND_DISPLAY_RUN"' "$ROOT/user/scripts/laptop-report" \
-  && ok 'laptop-report sets the niri Wayland session for rice-doctor' || bad 'laptop-report Wayland session'
+grep -Fq 'XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=GNOME WAYLAND_DISPLAY="$WAYLAND_DISPLAY_RUN"' "$ROOT/user/scripts/laptop-report" \
+  && ok 'laptop-report sets the Wayland session for rice-doctor' || bad 'laptop-report Wayland session'
 grep -Fq 'Then start REAPER from the icon' "$ROOT/docs/DESKTOP-NOTES.md" \
   && awk '/^## /{h=$0} /Then start REAPER from the icon/{y=1} /^## Flatpak, Bottles and updates/{if(y) ok=1} END{exit !ok}' "$ROOT/docs/DESKTOP-NOTES.md" \
   && ok 'Flatpak section stays below the yabridge steps' || bad 'Flatpak section order'
 ! grep -rEqi 'retroarch' "$ROOT/system" "$ROOT/user" && ok 'RetroArch is not in the config' || bad 'RetroArch is still present'
-grep -Fq 'compositor.name = "niri";' "$ROOT/system/desktop.nix" && ok 'login screen compositor is niri' || bad 'greeter compositor'
+grep -Fq 'gdm.autoSuspend = false;' "$ROOT/system/desktop.nix" && ok 'desktop does not suspend by itself' || bad 'autoSuspend'
+grep -Fq 'environment.gnome.excludePackages' "$ROOT/system/desktop.nix" && ok 'tour and help viewer excluded' || bad 'excluded packages'
 grep -Fq 'services.speechd.enable = lib.mkForce false;' "$ROOT/system/desktop.nix" && ok 'speechd off' || bad 'speechd off'
 grep -Fq 'services.upower.enable = true;' "$ROOT/system/desktop.nix" && ok 'upower enabled for the battery widget' || bad 'upower'
-! grep -Fq 'config.common.default' "$ROOT/system/desktop.nix" && ok 'portals come from the niri module, not a hard GNOME default' || bad 'stale GNOME portal default'
+grep -Fq 'config.common.default = [ "gnome" "gtk" ];' "$ROOT/system/desktop.nix" && ok 'GNOME portal is the default, gtk fallback' || bad 'portal default'
 if grep -rEq 'fvwm|fluxbox|startx|slock|xinitrc|stalonetray' "$ROOT/system" "$ROOT/user" \
      --include='*.nix' --include='*.sh'; then
   bad 'old X11 rice code remains'
@@ -245,8 +239,8 @@ grep -Fxq '    yabridge' "$ROOT/user/apps.nix" && ok 'yabridge is installed for 
 grep -Fxq '    yabridgectl' "$ROOT/user/apps.nix" && ok 'yabridgectl is installed' || bad 'yabridgectl is missing'
 doctor_boot="$(bash "$ROOT/user/scripts/rice-doctor" 2>&1 || true)"
 printf '%s' "$doctor_boot" | grep -Fq '== First boot ==' && ok 'rice-doctor prints the first-boot list' || bad 'rice-doctor first boot'
-grep -Fq "ok 'login screen (Dux Greeter under greetd) is running'" "$ROOT/user/scripts/rice-doctor" && ok 'rice-doctor checks greetd' || bad 'rice-doctor greetd check'
-printf '%s' "$doctor_boot" | grep -Fq 'restart greetd' && ok 'rice-doctor prints the way back to the login screen' || bad 'rice-doctor way back'
+grep -Fq "ok 'GNOME login screen (gdm) is running'" "$ROOT/user/scripts/rice-doctor" && ok 'rice-doctor checks gdm' || bad 'rice-doctor gdm check'
+printf '%s' "$doctor_boot" | grep -Fq 'restart gdm' && ok 'rice-doctor prints the way back to the login screen' || bad 'rice-doctor way back'
 printf '%s' "$doctor_boot" | grep -Fq '== Desktop ==' && ok 'rice-doctor prints the desktop section' || bad 'rice-doctor desktop section'
 grep -Fq 'First boot checklist' "$ROOT/docs/TEST-LIVE-ISO.md" && ok 'first boot checklist in the docs' || bad 'first boot checklist'
 grep -Fq 'profile.d/rice-local-bin.sh' "$ROOT/system/desktop.nix" && ok 'login shells get ~/.local/bin on PATH' || bad '~/.local/bin PATH drop-in'
@@ -407,7 +401,7 @@ printf '\nDesk checks in system-doctor\n'
 grep -Fq 'section "Displays"' "$ROOT/system/scripts/system-doctor" && ok 'doctor reports the displays' || bad 'doctor displays'
 grep -Fq 'section "Default audio sink"' "$ROOT/system/scripts/system-doctor" && ok 'doctor reports the default sink' || bad 'doctor sink'
 ! grep -Fq 'xrandr --query' "$ROOT/system/scripts/system-doctor" && ! grep -Fq 'have xrandr' "$ROOT/system/scripts/system-doctor" && ok 'doctor does not depend on xrandr (Wayland)' || bad 'doctor xrandr check'
-grep -Fq 'DMS Settings -> Displays' "$ROOT/system/scripts/system-doctor" && ok 'doctor points to DMS Settings for the layout' || bad 'doctor layout pointer'
+grep -Fq 'GNOME Settings -> Displays' "$ROOT/system/scripts/system-doctor" && ok 'doctor points to GNOME Settings for the layout' || bad 'doctor layout pointer'
 grep -Fq 'alsa_output.usb-' "$ROOT/system/scripts/system-doctor" && ok 'doctor expects the USB interface as sink' || bad 'doctor sink match'
 grep -Fq '/sys/class/drm' "$ROOT/system/scripts/system-doctor" && ok 'doctor reads screens without a desktop' || bad 'doctor DRM check'
 doctor_out="$(bash "$ROOT/system/scripts/system-doctor" 2>&1 || true)"
@@ -445,9 +439,8 @@ grep -Fq 'once="${1:-}"' "$ROOT/user/scripts/nix-switch" \
 bad_action="$(NIXOS_CONFIG_DIR="$ROOT" bash "$ROOT/user/scripts/nix-switch" 9 2>&1 || true)"
 printf '%s' "$bad_action" | grep -Fq 'Unknown action: 9' \
   && ok 'nix-switch rejects an unknown action number' || bad 'nix-switch unknown action'
-grep -Fq '"kitty"' "$ROOT/user/gui/t440-control-center.py" \
-  && ! grep -Fq 'gnome-terminal' "$ROOT/user/gui/t440-control-center.py" \
-  && ok 'GUI runs root actions in a kitty window' || bad 'GUI root action path'
+grep -Fq 'gnome-terminal' "$ROOT/user/gui/t440-control-center.py" \
+  && ok 'GUI runs root actions in a terminal window' || bad 'GUI root action path'
 
 printf '\nDocs and manual\n'
 [ -s "$ROOT/ROADMAP.md" ] && ok 'roadmap present' || bad 'roadmap'
@@ -465,9 +458,8 @@ grep -Fq 'path:.#thinkpad' "$ROOT/docs/TEST-LIVE-ISO.md" \
 [ -x "$ROOT/tools/check-manual-options.sh" ] && ok 'manual option checker present' || bad 'manual option checker'
 grep -Fq 'https://nixos.org/manual/nixos/stable/options.html' "$ROOT/tools/check-manual-options.sh" \
   && ok 'manual option checker uses the live options URL' || bad 'manual option checker URL'
-grep -Fq 'programs.dux-shell.enable' "$ROOT/tools/check-manual-options.sh" \
-  && grep -Fq 'programs.niri.enable' "$ROOT/tools/check-manual-options.sh" \
-  && ok 'manual option checker covers niri and Dux Shell options' || bad 'manual option checker cover'
+grep -Fq 'INTERNAL' "$ROOT/tools/check-manual-options.sh" \
+  && ok 'manual option checker handles the internal GNOME option' || bad 'manual option checker internal option'
 
 if command -v nix >/dev/null 2>&1 && { [ -e "$ROOT/system/hardware-local.nix" ] || ! grep -Fq 'assertion = false;' "$ROOT/system/hardware-configuration.nix"; }; then
   nix --extra-experimental-features 'nix-command flakes' flake check "path:$ROOT" && ok 'nix flake check' || bad 'nix flake check'

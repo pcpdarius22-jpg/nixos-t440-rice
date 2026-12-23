@@ -1,5 +1,5 @@
 {
-  description = "ThinkPad T440 NixOS 26.11 — foundation with a niri + Dux Shell (Wayland) desktop layer";
+  description = "ThinkPad T440 NixOS 26.11 — foundation with a GNOME (Wayland) desktop layer";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
