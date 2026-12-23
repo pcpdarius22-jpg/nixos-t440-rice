@@ -73,4 +73,47 @@ in
     RICE_STUDIO_QUANTUM=${toString rice.audio.studioQuantum}
     RICE_SAFE_QUANTUM=${toString rice.audio.safeQuantum}
   '';
+
+  # Native Linux plugins, such as u-he Zebra3, load their own libraries. The
+  # REAPER package sets LD_LIBRARY_PATH for REAPER only, so a plugin cannot
+  # find desktop libraries such as libX11 and fails to scan. `reaper-pw` reads
+  # this file and adds the libraries that `linux-plugin` gives the installer.
+  home.file.".config/rice/reaper-libs.env".text = ''
+    REAPER_PLUGIN_LIBS="${lib.makeLibraryPath (with pkgs; [
+      alsa-lib
+      gtk3
+      glib
+      cairo
+      gdk-pixbuf
+      pango
+      atk
+      freetype
+      fontconfig
+      zlib
+      expat
+      libuuid
+      libpng
+      libGL
+      libx11
+      libxext
+      libxrender
+      libxrandr
+      libxi
+      libxcursor
+      libxfixes
+      libxinerama
+      libxcb
+      libxcb-util
+      libxcb-cursor
+      libxcb-image
+      libxcb-keysyms
+      libxcb-render-util
+      libxcb-wm
+      libxkbcommon
+      curl
+      openssl
+      libxml2
+      stdenv.cc.cc.lib
+    ])}"
+  '';
 }

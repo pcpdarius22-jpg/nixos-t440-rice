@@ -10,6 +10,16 @@ case "$q" in
   *) echo "RICE_AUDIO_QUANTUM must be $RICE_STUDIO_QUANTUM or $RICE_SAFE_QUANTUM" >&2; exit 2 ;;
 esac
 
+# Native Linux plugins load their own shared libraries. The REAPER package
+# sets LD_LIBRARY_PATH only for REAPER itself, so plugins cannot find desktop
+# libraries such as libX11. Add the libraries that `linux-plugin` uses.
+LIBS_CFG="${XDG_CONFIG_HOME:-$HOME/.config}/rice/reaper-libs.env"
+if [ -r "$LIBS_CFG" ]; then
+  # shellcheck disable=SC1090
+  . "$LIBS_CFG"
+  export LD_LIBRARY_PATH="${REAPER_PLUGIN_LIBS}${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+fi
+
 # Force the graph quantum for the session and also tell PipeWire/JACK clients
 # what REAPER wants. Restore the normal configured quantum when REAPER exits.
 pw-metadata -n settings 0 clock.force-quantum "$q" >/dev/null 2>&1 || true

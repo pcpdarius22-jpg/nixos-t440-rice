@@ -212,6 +212,8 @@ for s in nix-pull nix-test nix-apply nix-sync; do
 done
 grep -Fq 'exec pw-jack' "$ROOT/user/scripts/reaper-pw" && bad 'reaper-pw uses exec and skips cleanup' || ok 'reaper-pw keeps its cleanup trap'
 grep -Fq 'trap cleanup EXIT' "$ROOT/user/scripts/reaper-pw" && ok 'reaper-pw restores the quantum on exit' || bad 'reaper-pw cleanup trap'
+grep -Fq 'reaper-libs.env' "$ROOT/user/helpers.nix" && ok 'Linux plugin libraries are written for REAPER' || bad 'reaper-libs.env missing'
+grep -Fq 'reaper-libs.env' "$ROOT/user/scripts/reaper-pw" && ok 'reaper-pw adds Linux plugin libraries' || bad 'reaper-pw plugin libraries'
 for s in rice-session rice-wm rice-fvwm-config rice-clock set-wallpaper wallpaper-menu rice-windows rice-plumb; do
   [ ! -e "$ROOT/user/scripts/$s" ] && ok "rice script removed: $s" || bad "rice script still present: $s"
 done

@@ -190,6 +190,14 @@ Use the Linux installer, not the Windows one. The installer writes the plugin
 to `~/.u-he` and the VST3 file to `~/.vst3`, which REAPER already scans. Start
 REAPER from the icon and rescan. Do not use `win-plugin` for this plugin.
 
+REAPER gets extra libraries for Linux plugins from
+`~/.config/rice/reaper-libs.env`. The `reaper-pw` helper reads that file and
+adds the same desktop libraries that `linux-plugin` gives the installer. Start
+REAPER from the icon, not from a plain `reaper` command, or the plugin scan
+fails with missing libraries. If REAPER still reports a failed scan, open
+`Plug-ins that failed to scan` in the VST settings and read the missing file
+name. Add that library to the list in `user/helpers.nix`.
+
 ## Send files to the iPhone
 
 LocalSend is installed and opens TCP and UDP port 53317 in the firewall.
