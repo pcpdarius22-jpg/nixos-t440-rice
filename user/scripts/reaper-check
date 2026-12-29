@@ -34,6 +34,19 @@ else
   warn 'the icon name is not cockos-reaper; the grid may show a grey gear'
 fi
 
+# Realtime priority limit for eyit, from the @audio pam limit (95).
+# It applies after a fresh login, so a zero here means: log out and back in.
+rt="$(ulimit -r 2>/dev/null || echo 0)"
+if [ "$(id -un 2>/dev/null || true)" = eyit ]; then
+  if [[ "$rt" =~ ^[0-9]+$ ]] && [ "$rt" -ge 90 ]; then
+    ok "realtime priority limit for eyit: $rt"
+  else
+    bad "realtime priority limit for eyit: ${rt:-unknown} (expected 95; log out and back in)"
+  fi
+else
+  warn "realtime priority limit for eyit not checked; run this as eyit (now: $(id -un 2>/dev/null || echo unknown))"
+fi
+
 # PipeWire quantum: 512 is the studio size, 1024 the safe size.
 quantum="$(pw-metadata -n settings 2>/dev/null | awk -F"'" '$2=="clock.quantum"{print $4; exit}' || true)"
 if [ -n "${quantum:-}" ]; then

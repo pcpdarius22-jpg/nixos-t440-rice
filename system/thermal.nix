@@ -21,7 +21,7 @@
 # 0 `[ 0 0 60 ]` stops the fan at 60 °C and starts it again below 55 °C, so the
 # 5 °C gap is the hysteresis. The fan then runs on step 1 in the 60-68 °C band.
 #
-# Do not make the bands narrow: a short CPU spike (a browser tab, a GNOME
+# Do not make the bands narrow: a short CPU spike (a browser tab, a desktop
 # animation) would then move the fan up and down all the time. Wide bands mean
 # fewer, calmer changes. The steps above 70 °C are close together on purpose:
 # there the machine needs the air.

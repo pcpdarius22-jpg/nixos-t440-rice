@@ -19,9 +19,8 @@ bash tools/check-manual-options.sh
 ## Result of the option check
 
 Every public option in the checker list exists in the 26.11 manual. Exit code 0.
-One option is internal: `services.desktopManager.gnome.favoriteAppsOverride` is
-marked `internal = true` in the GNOME module, so the public manual does not list
-it. The checker prints `INTERNAL` for it and passes.
+The checker has an `INTERNAL` branch for options that the manual marks
+`internal = true`; the current Sway desktop list uses only public options.
 
 The versioned `26.11/options.html` URL returns 404, so the checker uses
 `stable/options.html`. Stable was 26.11 on 2026-12-22.

@@ -79,7 +79,7 @@ reboot
 ```
 
 Remove the USB stick when it asks.
-The machine starts to GDM and logs in `eyit` to GNOME by itself.
+The machine logs in `eyit` on tty1 by itself and starts the Sway desktop.
 
 ## 7. Check the install
 

@@ -47,7 +47,7 @@
 
   hardware.bluetooth = {
     enable = true;
-    # Keep the radio off at boot. Turn it on in GNOME Settings -> Bluetooth or
+    # Keep the radio off at boot. Turn it on with blueman-manager (Super+Shift+b) or
     # from the quick settings menu.
     powerOnBoot = false;
   };

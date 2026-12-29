@@ -55,7 +55,7 @@ A root recovery password is set at install time. That account still works when
 | PipeWire, realtime limits, default sink rule | `system/audio.nix` |
 | audio buffers, swap size | `rice-settings.nix` |
 | boot, power, fan, network, storage, screens and sink checks | `system/scripts/system-doctor` |
-| GNOME session, screens and audio checks | `user/scripts/rice-doctor` |
+| Sway session, screens and audio checks | `user/scripts/rice-doctor` |
 
 ## Release move to 26.11 (done on 2026-12-19)
 
@@ -89,15 +89,18 @@ firmware automatic mode, which is the original behaviour.
 
 ## Desktop layer
 
-The desktop is GNOME, set up like the NixOS live ISO. The Sway tree, Fluxbox
-and the FVWM3 rice were removed on 2026-12-20. They are still in Git history:
-Sway at `1df9bb1`, the X11 rice at the commit before the GNOME change. Read
-`docs/DESKTOP-NOTES.md` for the reason GNOME was chosen.
+The desktop is the Sway rice, started on tty1 after the one-shot auto-login
+of `eyit`. GNOME, GDM and their apps are gone. The other rices (Fluxbox, FVWM3)
+and the GNOME state are still in Git history. Read `docs/DESKTOP-NOTES.md` for
+the key bindings and the file list.
 
-If the desktop breaks, log in on tty3 as root and use
-`nixos-rebuild switch --rollback`. To stop the graphical start:
+If the desktop breaks, log in on another console (Ctrl+Alt+F3) as root and use
+`nixos-rebuild switch --rollback`. To boot to a text login without Sway:
 
 ```bash
-sudo systemctl set-default multi-user.target   # text login at boot
-sudo systemctl set-default graphical.target    # desktop back
+touch ~/.disable-gui                     # as eyit: Sway does not start
+sudo systemctl set-default multi-user.target   # no getty auto-login at all
 ```
+
+Undo with `sudo systemctl set-default graphical.target` and
+`rm ~/.disable-gui`.

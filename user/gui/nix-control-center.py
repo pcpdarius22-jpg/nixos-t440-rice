@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Nix Control Center: a small GNOME app (GTK4 + libadwaita) for the NixOS
+"""Nix Control Center: a small GTK4 + libadwaita app for the NixOS
 helper scripts. It only calls the scripts. It does not copy their logic."""
 
 import os
@@ -20,7 +20,7 @@ REPO = os.environ.get("NIXOS_CONFIG_DIR") or "/etc/nixos"
 
 def base_env():
     """PATH with ~/.local/bin and the system profile, also when the app is
-    started from the GNOME app grid."""
+    started from Sway (Super+D) or any launcher."""
     env = os.environ.copy()
     extra = [
         os.path.join(HOME, ".local", "bin"),
@@ -97,17 +97,17 @@ def run_log(view, status, cmd, on_done=None):
 
 
 def run_terminal(status, title, command):
-    """Run an interactive or root command in a GNOME Terminal window, so sudo
+    """Run an interactive or root command in a Foot terminal window, so sudo
     and the script can ask questions."""
     inner = (
         'export PATH="$HOME/.local/bin:/run/current-system/sw/bin:$PATH"; '
         + command
     )
-    argv = ["gnome-terminal", "--title", title, "--", "bash", "-lc", inner]
+    argv = ["foot", "--title", title, "bash", "-lc", inner]
     try:
         subprocess.Popen(argv, env=base_env())
     except OSError:
-        status.set_text("Failed: gnome-terminal is not installed.")
+        status.set_text("Failed: foot is not installed.")
         return
     status.set_text("Opened a terminal window. It shows the output and asks first.")
 
@@ -131,6 +131,21 @@ def spawn_detached(status, cmd, ok_text):
 def action_row(title, subtitle, buttons):
     row = Adw.ActionRow(title=title, subtitle=subtitle)
     row.set_activatable(False)
+    for label, style, cb in buttons:
+        btn = Gtk.Button(label=label)
+        btn.set_valign(Gtk.Align.CENTER)
+        if style:
+            btn.add_css_class(style)
+        btn.connect("clicked", lambda _b, f=cb: f())
+        row.add_suffix(btn)
+    return row
+
+
+def script_row(name, desc, buttons=()):
+    """One script entry: the command name, what it does, and optional buttons."""
+    row = Adw.ActionRow(title=name, subtitle=desc)
+    row.set_activatable(False)
+    row.set_subtitle_selectable(True)
     for label, style, cb in buttons:
         btn = Gtk.Button(label=label)
         btn.set_valign(Gtk.Align.CENTER)
@@ -171,6 +186,15 @@ class Page(Adw.PreferencesPage):
         group.add(self.status)
         return group
 
+    def log_cmd(self, *cmd):
+        return lambda: run_log(self.view, self.status, list(cmd))
+
+    def term_cmd(self, title, command):
+        return lambda: run_terminal(self.status, title, command)
+
+    def spawn_cmd(self, cmd, ok_text):
+        return lambda: spawn_detached(self.status, cmd, ok_text)
+
 
 class HealthPage(Page):
     def __init__(self):
@@ -181,7 +205,7 @@ class HealthPage(Page):
         )
         tools.add(action_row(
             "Desktop checks",
-            "GNOME session, screens, audio, commands and files.",
+            "Sway session, screens, audio, commands and files.",
             [("Run", "suggested-action", lambda: run_log(
                 self.view, self.status, [helper("rice-doctor")]))]))
         tools.add(action_row(
@@ -530,6 +554,167 @@ class FlatpakPage(Page):
         run_log(self.view, self.status, cmd, on_done=done)
 
 
+class ScriptsPage(Page):
+    def __init__(self):
+        super().__init__()
+        health = Adw.PreferencesGroup(
+            title="Health and reports",
+            description="Read-only checks. The output shows in the log box below.",
+        )
+        health.add(script_row("rice-doctor",
+            "Desktop and session checks: Sway, screens, audio, theme and files.",
+            [("Run", "suggested-action", self.log_cmd(helper("rice-doctor")))]))
+        health.add(script_row("rice-check",
+            "Old name for rice-doctor. It does the same checks.",
+            [("Run", None, self.log_cmd(helper("rice-check")))]))
+        health.add(script_row("system-doctor",
+            "Boot, power, fan, screens, audio and storage checks. Run it with sudo in a terminal for the full report.",
+            [("Run", None, self.log_cmd(helper("system-doctor")))]))
+        health.add(script_row("laptop-report",
+            "Save one full diagnostics text file in your home folder.",
+            [("Save", None, self.log_cmd(helper("laptop-report")))]))
+        self.add(health)
+
+        config = Adw.PreferencesGroup(
+            title="Updates and config",
+            description="The config repo is /etc/nixos. Root actions open a Foot terminal so sudo can ask for the password.",
+        )
+        config.add(script_row("nix-switch",
+            "Update menu. 1 pull from GitHub, 2 test local, 3 apply local.",
+            [("Menu", None, self.term_cmd(
+                "NixOS config",
+                "sudo " + shlex.quote(helper("nix-switch"))))]))
+        config.add(script_row("nix-snapshot",
+            "Commit the current local config changes in /etc/nixos with a time stamp.",
+            [("Snapshot", None, self.log_cmd(helper("nix-snapshot")))]))
+        config.add(script_row("nix-rollback",
+            "Switch to the previous NixOS generation. The current one stays in the boot menu.",
+            [("Roll back", "destructive-action", self.rollback)]))
+        config.add(script_row("system-check",
+            "Build the system from the current config and switch nothing. Shows build errors.",
+            [("Build", None, self.log_cmd(helper("system-check")))]))
+        config.add(script_row("validate-clean.sh",
+            "Run the static and helper checks on this repo. Changes nothing.",
+            [("Run", None, self.log_cmd(
+                "bash", os.path.join(REPO, "validate-clean.sh")))]))
+        config.add(script_row("tools/check-manual-options.sh",
+            "Check every NixOS option in the config against the 26.11 manual. Downloads the option list once.",
+            [("Run", None, self.log_cmd(
+                "bash", os.path.join(REPO, "tools", "check-manual-options.sh")))]))
+        config.add(script_row("install-clean.sh",
+            "Clean install from the live ISO. It ERASES the target disk. Run it by hand from the installer, not here."))
+        self.add(config)
+
+        audio = Adw.PreferencesGroup(
+            title="Audio and music",
+            description="PipeWire graph size, CPU governor, REAPER and plugins.",
+        )
+        audio.add(script_row("audio-lowlatency",
+            "Force the 512-frame studio quantum now.",
+            [("Use", "suggested-action", self.log_cmd(helper("audio-lowlatency")))]))
+        audio.add(script_row("audio-normal",
+            "Clear the forced quantum. The default graph applies.",
+            [("Use", None, self.log_cmd(helper("audio-normal")))]))
+        audio.add(script_row("audio-safe",
+            "Change the buffer size now. Safe uses the bigger buffer (1024), studio returns to 512.",
+            [("Safe", None, self.log_cmd(helper("audio-safe"), "safe")),
+             ("Studio", None, self.log_cmd(helper("audio-safe"), "studio"))]))
+        audio.add(script_row("cpu-mode",
+            "Set the CPU governor for a music session. Needs sudo.",
+            [("Performance", None, self.term_cmd(
+                "Nix CPU mode",
+                "sudo " + shlex.quote(helper("cpu-mode")) + " performance")),
+             ("Balanced", None, self.term_cmd(
+                "Nix CPU mode",
+                "sudo " + shlex.quote(helper("cpu-mode")) + " schedutil"))]))
+        audio.add(script_row("reaper-pw",
+            "Start REAPER with PipeWire JACK and the Linux plugin libraries.",
+            [("Start", None, self.spawn_cmd(
+                [helper("reaper-pw")], "REAPER started."))]))
+        audio.add(script_row("reaper-check",
+            "Check the REAPER icon, the JACK link, the quantum and the realtime limit.",
+            [("Check", None, self.log_cmd(helper("reaper-check")))]))
+        audio.add(script_row("win-plugin",
+            "Add the Windows plugin folder in Wine to yabridgectl and sync. Opens a terminal.",
+            [("Run", None, self.term_cmd(
+                "NixOS plugin installer",
+                shlex.quote(helper("win-plugin"))))]))
+        self.add(audio)
+
+        desktop = Adw.PreferencesGroup(
+            title="Desktop and Sway",
+            description="Theme, wallpaper, windows, terminal and clipboard helpers of the Sway rice.",
+        )
+        desktop.add(script_row("theme-sync",
+            "Rebuild the theme files (foot, waybar, dunst, fuzzel, GTK, qutebrowser) and reload Sway.",
+            [("Rebuild", None, self.log_cmd(helper("theme-sync")))]))
+        desktop.add(script_row("wallpaper-menu",
+            "Pick a wallpaper from ~/Pictures in a Fuzzel menu and apply it.",
+            [("Pick", None, self.log_cmd(helper("wallpaper-menu")))]))
+        desktop.add(script_row("set-wallpaper",
+            "Use: set-wallpaper /path/to/image. Same as theme-sync --set. Use wallpaper-menu to pick.",
+            [("Usage", None, self.term_cmd(
+                "Wallpaper help", shlex.quote(helper("set-wallpaper"))))]))
+        desktop.add(script_row("rice-status",
+            "Print the Waybar status line: workspace, battery and memory.",
+            [("Read", None, self.log_cmd(helper("rice-status")))]))
+        desktop.add(script_row("rice-session",
+            "Start the session helpers: Waybar, PolicyKit agent, window placement and clipboard history. Sway runs it at start.",
+            [("Restart", None, self.log_cmd(helper("rice-session")))]))
+        desktop.add(script_row("rice-foot",
+            "Open a new Foot terminal. Reuses a Foot server when one runs.",
+            [("Open", None, self.spawn_cmd(
+                [helper("rice-foot")], "Opened a terminal."))]))
+        desktop.add(script_row("rice-polkit-agent",
+            "PolicyKit password dialog. A Sway user service. Do not start it twice."))
+        desktop.add(script_row("rice-plumb",
+            "Open the clipboard text: URL in qutebrowser, file:line in Neovim, folder in Yazi, PDF in Zathura.",
+            [("Open", None, self.spawn_cmd(
+                [helper("rice-plumb")], "Opened the selection."))]))
+        desktop.add(script_row("rice-windows",
+            "Window switcher. Pick an open window with Fuzzel and focus it.",
+            [("Pick", None, self.log_cmd(helper("rice-windows")))]))
+        desktop.add(script_row("rice-window-placement",
+            "Place windows on fixed workspaces and fullscreen REAPER, web and media. A Sway user service. Do not start it twice."))
+        desktop.add(script_row("rice-clipboard",
+            "Clipboard history with Fuzzel. Pick shows the list, Wipe clears it.",
+            [("Pick", None, self.log_cmd(helper("rice-clipboard"), "pick")),
+             ("Wipe", None, self.log_cmd(helper("rice-clipboard"), "wipe"))]))
+        desktop.add(script_row("rice-fetch",
+            "Print the small system summary: OS, kernel, RAM, disk.",
+            [("Show", None, self.log_cmd(helper("rice-fetch")))]))
+        desktop.add(script_row("rice-yazi",
+            "Open the Yazi file manager in a terminal with the rice theme.",
+            [("Open", None, self.term_cmd(
+                "Yazi", shlex.quote(helper("rice-yazi"))))]))
+        self.add(desktop)
+
+        flatpak = Adw.PreferencesGroup(title="Flatpak")
+        flatpak.add(script_row("bottles-setup",
+            "Add Flathub for this user and install Bottles. No sudo.",
+            [("Install", None, self.log_cmd(helper("bottles-setup")))]))
+        flatpak.add(script_row("flatpak-pin",
+            "Stop or allow updates for one Flatpak app. Use: flatpak-pin APP | --unpin APP | --list.",
+            [("List pins", None, self.log_cmd(helper("flatpak-pin"), "--list"))]))
+        self.add(flatpak)
+
+        self.add_output()
+
+    def rollback(self):
+        def go():
+            run_terminal(self.status, "NixOS rollback",
+                         "sudo " + shlex.quote(helper("nix-rollback")))
+
+        confirm(
+            self,
+            "Roll back one generation?",
+            "The system switches to the previous generation now. The current one stays in the boot menu. Reboot to confirm the boot entry.",
+            "Roll back",
+            go,
+            destructive=True,
+        )
+
+
 class ControlCenter(Adw.Application):
     def __init__(self):
         super().__init__(application_id=APP_ID,
@@ -551,6 +736,7 @@ class ControlCenter(Adw.Application):
         stack.add_titled(GenerationsPage(), "generations", "Generations")
         stack.add_titled(MusicPage(), "music", "Music")
         stack.add_titled(FlatpakPage(), "flatpak", "Flatpak")
+        stack.add_titled(ScriptsPage(), "scripts", "Scripts")
         switcher = Adw.ViewSwitcher(stack=stack,
                                     policy=Adw.ViewSwitcherPolicy.WIDE)
         header.set_title_widget(switcher)

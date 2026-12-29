@@ -52,36 +52,53 @@ grep -Fq './foundation.nix' "$ROOT/system/configuration.nix" \
   && grep -Fq './thermal.nix' "$ROOT/system/configuration.nix" \
   && grep -Fq './audio.nix' "$ROOT/system/configuration.nix" \
   && ok 'configuration imports foundation, power, thermal and audio' || bad 'configuration imports'
-printf '\nGNOME desktop (same setup as the live ISO)\n'
-grep -Fq 'services.xserver = {' "$ROOT/system/desktop.nix" && ok 'X11 server enabled for GNOME' || bad 'X11 server'
-grep -Fq 'services.displayManager.gdm.enable = true;' "$ROOT/system/desktop.nix" && ok 'GDM login screen enabled' || bad 'gdm'
-grep -Fq 'services.displayManager.autoLogin = {' "$ROOT/system/desktop.nix" && ok 'GDM logs in eyit by itself' || bad 'gdm autologin'
-grep -Fq 'services.desktopManager.gnome = {' "$ROOT/system/desktop.nix" && ok 'GNOME Shell enabled' || bad 'GNOME shell'
-grep -Fq 'favoriteAppsOverride' "$ROOT/system/desktop.nix" && ok 'launcher list is set like the live ISO' || bad 'launcher list'
-grep -Fq "'gparted.desktop'" "$ROOT/system/desktop.nix" && ok 'launcher holds GParted like the live ISO' || bad 'launcher GParted'
-for p in firefox gparted gnome-terminal nano; do
-  grep -Fq "    $p" "$ROOT/system/desktop.nix" && ok "live ISO app installed: $p" || bad "live ISO app: $p"
-done
-if grep -Eq '^[[:space:]]*vim$' "$ROOT/system/desktop.nix" "$ROOT/system/foundation.nix"; then
-  bad 'vim is still installed'
+printf '\nSway desktop rice\n'
+grep -Fq 'programs.sway = {' "$ROOT/system/desktop.nix" && ok 'Sway enabled' || bad 'Sway module'
+grep -Fq 'xwayland.enable = true;' "$ROOT/system/desktop.nix" && ok 'XWayland enabled for REAPER and Wine' || bad 'XWayland'
+grep -Fq 'services.getty.autologinUser = "eyit";' "$ROOT/system/desktop.nix" && ok 'tty1 logs in eyit by itself' || bad 'getty autologin'
+grep -Fq 'services.getty.autologinOnce = true;' "$ROOT/system/desktop.nix" && ok 'autologin starts the desktop once per boot' || bad 'getty autologinOnce'
+grep -Fq 'services.blueman.enable = true;' "$ROOT/system/desktop.nix" && ok 'blueman Bluetooth panel enabled' || bad 'blueman'
+grep -Fq 'services.speechd.enable = false;' "$ROOT/system/desktop.nix" && ok 'speechd off' || bad 'speechd off'
+grep -Fq 'systemd.user.services.rice-polkit-agent = {' "$ROOT/system/desktop.nix" && ok 'polkit agent user service present' || bad 'polkit agent service'
+grep -Fq 'systemd.user.services.rice-window-placement = {' "$ROOT/system/desktop.nix" && ok 'window placement user service present' || bad 'placement service'
+grep -Fq 'fonts.packages = with pkgs; [ ultimate-oldschool-pc-font-pack ];' "$ROOT/system/desktop.nix" && ok 'bitmap font installed' || bad 'bitmap font'
+grep -Fq 'profile.d/rice-local-bin.sh' "$ROOT/system/desktop.nix" && ok 'login shells get ~/.local/bin on PATH' || bad '~/.local/bin PATH drop-in'
+if grep -rEq 'desktopManager\.gnome|displayManager\.gdm|displayManager\.autoLogin|services\.gnome\.|environment\.gnome\.|gnome-terminal|gnome-shell|favoriteAppsOverride' "$ROOT/system" "$ROOT/user" "$ROOT/flake.nix" --include='*.nix'; then
+  bad 'GNOME desktop code remains'
 else
-  ok 'vim is not installed'
+  ok 'GNOME desktop code is removed'
 fi
-for p in cheese snapshot simple-scan gnome-maps gnome-contacts epiphany gnome-software; do
-  grep -Fq "    $p" "$ROOT/system/desktop.nix" && ok "GNOME app removed: $p" || bad "GNOME app not removed: $p"
+if grep -rEq '^[[:space:]]*(firefox|gparted|gnome-terminal|nano|mesa-demos|epiphany|gnome-software|gnome-tour|cheese|snapshot|simple-scan|gnome-maps|gnome-contacts)$' "$ROOT/system/desktop.nix" "$ROOT/user/apps.nix"; then
+  bad 'GNOME or live ISO bloat apps remain'
+else
+  ok 'no GNOME or live ISO bloat apps installed'
+fi
+if grep -rEqi 'retroarch' "$ROOT/system" "$ROOT/user" "$ROOT/docs" --include='*.nix' --include='*.md'; then
+  bad 'RetroArch is still mentioned'
+else
+  ok 'RetroArch is not in the config or docs'
+fi
+[ -s "$ROOT/user/sway/config" ] && ok 'Sway config present' || bad 'Sway config missing'
+grep -Fq 'output DP-1 position 0 0 mode 1920x1080@75Hz' "$ROOT/user/sway/config" && ok 'AOC on DP-1 at 1920x1080@75' || bad 'DP-1 output'
+grep -Fq 'output HDMI-A-1 position 0 0 mode 1920x1080@75Hz' "$ROOT/user/sway/config" && ok 'AOC on HDMI-A-1 at 1920x1080@75' || bad 'HDMI-A-1 output'
+grep -Fq 'output eDP-1 position 1920 0 scale 1' "$ROOT/user/sway/config" && ok 'laptop panel second to the right' || bad 'eDP-1 output'
+grep -Fq 'exec brightnessctl -d intel_backlight set 25%' "$ROOT/user/sway/config" && ok 'panel starts at 25% brightness' || bad 'panel brightness line'
+grep -Fq 'bindsym $mod+r exec reaper-pw' "$ROOT/user/sway/config" && ok 'Super+R starts REAPER through reaper-pw' || bad 'REAPER key binding'
+grep -Fq 'RICE_STUDIO_QUANTUM=1024 reaper-pw' "$ROOT/user/sway/config" && ok 'Super+Shift+R uses the 1024 safe quantum' || bad 'safe quantum key binding'
+grep -Fq 'exec_always rice-session' "$ROOT/user/sway/config" && ok 'rice-session starts with Sway' || bad 'rice-session hook'
+[ -s "$ROOT/user/theme.nix" ] && ok 'theme module present' || bad 'theme module'
+grep -Fq './theme.nix' "$ROOT/user/home.nix" && ok 'home.nix imports the theme module' || bad 'theme import'
+grep -Fq './helpers.nix' "$ROOT/user/home.nix" && ok 'home.nix imports the helpers' || bad 'helpers import'
+for s in theme-sync set-wallpaper wallpaper-menu rice-status rice-session rice-foot rice-polkit-agent rice-plumb rice-windows rice-window-placement rice-clipboard; do
+  grep -Fq ".local/bin/$s\"" "$ROOT/user/theme.nix" && ok "Sway helper installed: $s" || bad "Sway helper install: $s"
 done
-for svc in rygel gnome-user-share gnome-remote-desktop gnome-browser-connector gnome-software; do
-  grep -Fq "services.gnome.$svc.enable = false;" "$ROOT/system/desktop.nix" \
-    && ok "GNOME background service off: $svc" || bad "GNOME background service: $svc"
-done
-! grep -Fq 'services.blueman.enable = true;' "$ROOT/system/desktop.nix" \
-  && ! grep -Fq 'blueman-manager' "$ROOT/user/scripts/rice-doctor" \
-  && ok 'no extra Bluetooth manager (GNOME Settings has Bluetooth)' || bad 'blueman still present'
-grep -Fq 'services.gnome.localsearch.enable = false;' "$ROOT/system/desktop.nix" && ok 'no local search indexer (lean)' || bad 'localsearch'
-grep -Fq 'services.gnome.tinysparql.enable = false;' "$ROOT/system/desktop.nix" && ok 'no file index database (lean)' || bad 'tinysparql'
-grep -Fq 'services.gnome.games.enable = false;' "$ROOT/system/desktop.nix" && ok 'no GNOME games' || bad 'gnome games'
+grep -Fq 'programs.qutebrowser = {' "$ROOT/user/apps.nix" && ok 'qutebrowser configured' || bad 'qutebrowser'
+grep -Fq 'services.dunst = {' "$ROOT/user/apps.nix" && ok 'dunst notifications configured' || bad 'dunst'
+grep -Fq 'systemd.user.services.rice-cliphist-text = {' "$ROOT/user/home.nix" && ok 'clipboard history user service present' || bad 'cliphist service'
+grep -Fq 'theme-sync" --startup' "$ROOT/user/home.nix" && ok 'tty1 profile prepares the theme and starts Sway' || bad 'sway autostart'
+grep -Fq 'touch ~/.disable-gui' "$ROOT/user/home.nix" && ok '~/.disable-gui keeps tty1 text-only' || bad 'disable-gui guard'
 grep -Fq 'services.flatpak.enable = true;' "$ROOT/system/desktop.nix" && ok 'Flatpak is enabled for Bottles' || bad 'Flatpak is not enabled'
-grep -Fq '    proton-vpn' "$ROOT/system/desktop.nix" && ok 'Proton VPN app is installed' || bad 'Proton VPN app missing'
+grep -Fq 'proton-vpn ]' "$ROOT/system/desktop.nix" && ok 'Proton VPN app is installed' || bad 'Proton VPN app missing'
 grep -Fq 'networkmanager-openvpn' "$ROOT/system/foundation.nix" \
   && grep -Fq 'proton-vpn-api-core' "$ROOT/system/foundation.nix" \
   && ok 'NetworkManager has the Proton VPN and OpenVPN plugins' || bad 'VPN plugins missing'
@@ -115,9 +132,9 @@ grep -Fq 'user_command wpctl inspect @DEFAULT_AUDIO_SINK@' "$ROOT/system/scripts
 grep -Fq '/sys/class/backlight/intel_backlight' "$ROOT/system/scripts/system-doctor" \
   && grep -Fq '/sys/class/backlight/intel_backlight' "$ROOT/user/scripts/rice-doctor" \
   && ok 'brightness checks prefer intel_backlight over acpi_video0' || bad 'brightness device choice'
-grep -Fq 'GNOME Shell is running in this session' "$ROOT/user/scripts/rice-doctor" \
-  && ! grep -Fq 'gnome-shell-extension.service' "$ROOT/user/scripts/rice-doctor" \
-  && ok 'rice-doctor checks the real GNOME Shell process' || bad 'rice-doctor shell check'
+grep -Fq 'Sway is running in this session' "$ROOT/user/scripts/rice-doctor" \
+  && ! grep -Fq 'gnome-shell' "$ROOT/user/scripts/rice-doctor" \
+  && ok 'rice-doctor checks the real Sway process' || bad 'rice-doctor shell check'
 grep -Fq 'run_user git -C /etc/nixos' "$ROOT/user/scripts/laptop-report" \
   && ok 'laptop-report reads the config Git checkout as the report user' || bad 'laptop-report git owner'
 grep -Fq 'Ignoring duplicate name' "$ROOT/user/scripts/laptop-report" \
@@ -125,17 +142,11 @@ grep -Fq 'Ignoring duplicate name' "$ROOT/user/scripts/laptop-report" \
 grep -Fq 'repo_git()' "$ROOT/user/scripts/nix-switch" \
   && ! grep -Eq '(^|[^_])git -C "\$DIR"' "$ROOT/user/scripts/nix-switch" \
   && ok 'nix-switch runs Git as the sudo user, not as root' || bad 'nix-switch Git owner'
-grep -Fq 'XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=GNOME WAYLAND_DISPLAY="$WAYLAND_DISPLAY_RUN"' "$ROOT/user/scripts/laptop-report" \
-  && ok 'laptop-report sets the Wayland session for rice-doctor' || bad 'laptop-report Wayland session'
-grep -Fq 'Then start REAPER from the icon' "$ROOT/docs/DESKTOP-NOTES.md" \
-  && awk '/^## /{h=$0} /Then start REAPER from the icon/{y=1} /^## Flatpak, Bottles and updates/{if(y) ok=1} END{exit !ok}' "$ROOT/docs/DESKTOP-NOTES.md" \
+grep -Fq 'XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=sway XDG_SESSION_DESKTOP=sway WAYLAND_DISPLAY="$WAYLAND_DISPLAY_RUN"' "$ROOT/user/scripts/laptop-report" \
+  && ok 'laptop-report sets the Sway session for rice-doctor' || bad 'laptop-report Wayland session'
+grep -Fq 'Then start REAPER with Super+R' "$ROOT/docs/DESKTOP-NOTES.md" \
+  && awk '/^## /{h=$0} /Then start REAPER with Super\+R/{y=1} /^## Flatpak, Bottles and updates/{if(y) ok=1} END{exit !ok}' "$ROOT/docs/DESKTOP-NOTES.md" \
   && ok 'Flatpak section stays below the yabridge steps' || bad 'Flatpak section order'
-! grep -rEqi 'retroarch' "$ROOT/system" "$ROOT/user" && ok 'RetroArch is not in the config' || bad 'RetroArch is still present'
-grep -Fq 'gdm.autoSuspend = false;' "$ROOT/system/desktop.nix" && ok 'desktop does not suspend by itself' || bad 'autoSuspend'
-grep -Fq 'environment.gnome.excludePackages' "$ROOT/system/desktop.nix" && ok 'tour and help viewer excluded' || bad 'excluded packages'
-grep -Fq 'services.speechd.enable = lib.mkForce false;' "$ROOT/system/desktop.nix" && ok 'speechd off' || bad 'speechd off'
-grep -Fq 'services.upower.enable = true;' "$ROOT/system/desktop.nix" && ok 'upower enabled for the battery widget' || bad 'upower'
-grep -Fq 'config.common.default = [ "gnome" "gtk" ];' "$ROOT/system/desktop.nix" && ok 'GNOME portal is the default, gtk fallback' || bad 'portal default'
 if grep -rEq 'fvwm|fluxbox|startx|slock|xinitrc|stalonetray' "$ROOT/system" "$ROOT/user" \
      --include='*.nix' --include='*.sh'; then
   bad 'old X11 rice code remains'
@@ -143,7 +154,6 @@ else
   ok 'no FVWM, Fluxbox or startx code remains'
 fi
 [ ! -d "$ROOT/user/fvwm" ] && ok 'FVWM tree is removed' || bad 'FVWM tree still present'
-[ ! -e "$ROOT/user/theme.nix" ] && ok 'the rice theme file is removed' || bad 'rice theme file still present'
 [ -s "$ROOT/user/helpers.nix" ] && ok 'helper module present' || bad 'helper module'
 grep -Fq './helpers.nix' "$ROOT/user/home.nix" && ok 'home.nix imports the helpers' || bad 'helpers import'
 for s in rice-doctor rice-check rice-fetch reaper-pw reaper-check win-plugin nix-switch bottles-setup flatpak-pin laptop-report cpu-mode; do
@@ -222,8 +232,11 @@ grep -Fq 'exec pw-jack' "$ROOT/user/scripts/reaper-pw" && bad 'reaper-pw uses ex
 grep -Fq 'trap cleanup EXIT' "$ROOT/user/scripts/reaper-pw" && ok 'reaper-pw restores the quantum on exit' || bad 'reaper-pw cleanup trap'
 grep -Fq 'reaper-libs.env' "$ROOT/user/helpers.nix" && ok 'Linux plugin libraries are written for REAPER' || bad 'reaper-libs.env missing'
 grep -Fq 'reaper-libs.env' "$ROOT/user/scripts/reaper-pw" && ok 'reaper-pw adds Linux plugin libraries' || bad 'reaper-pw plugin libraries'
-for s in rice-session rice-wm rice-fvwm-config rice-clock set-wallpaper wallpaper-menu rice-windows rice-plumb; do
-  [ ! -e "$ROOT/user/scripts/$s" ] && ok "rice script removed: $s" || bad "rice script still present: $s"
+for s in rice-wm rice-fvwm-config rice-clock rice-display flatpak-bootstrap; do
+  [ ! -e "$ROOT/user/scripts/$s" ] && ok "old rice script removed: $s" || bad "old rice script still present: $s"
+done
+for s in rice-session rice-foot rice-polkit-agent rice-window-placement rice-windows rice-plumb rice-clipboard rice-status theme-sync set-wallpaper wallpaper-menu; do
+  [ -x "$ROOT/user/scripts/$s" ] && ok "Sway script present: $s" || bad "Sway script missing: $s"
 done
 grep -Fq 'brightnessctl' "$ROOT/user/apps.nix" && ok 'brightness control installed' || bad 'brightnessctl'
 grep -Fq 'wineWow64Packages.stable' "$ROOT/user/apps.nix" && ok 'Wine stays for Windows plugins' || bad 'Wine'
@@ -239,19 +252,14 @@ grep -Fxq '    yabridge' "$ROOT/user/apps.nix" && ok 'yabridge is installed for 
 grep -Fxq '    yabridgectl' "$ROOT/user/apps.nix" && ok 'yabridgectl is installed' || bad 'yabridgectl is missing'
 doctor_boot="$(bash "$ROOT/user/scripts/rice-doctor" 2>&1 || true)"
 printf '%s' "$doctor_boot" | grep -Fq '== First boot ==' && ok 'rice-doctor prints the first-boot list' || bad 'rice-doctor first boot'
-grep -Fq "ok 'GNOME login screen (gdm) is running'" "$ROOT/user/scripts/rice-doctor" && ok 'rice-doctor checks gdm' || bad 'rice-doctor gdm check'
-printf '%s' "$doctor_boot" | grep -Fq 'restart gdm' && ok 'rice-doctor prints the way back to the login screen' || bad 'rice-doctor way back'
-printf '%s' "$doctor_boot" | grep -Fq '== Desktop ==' && ok 'rice-doctor prints the desktop section' || bad 'rice-doctor desktop section'
+grep -Fq "ok 'Sway is running in this session'" "$ROOT/user/scripts/rice-doctor" && ok 'rice-doctor checks Sway' || bad 'rice-doctor Sway check'
+printf '%s' "$doctor_boot" | grep -Fq 'log in as eyit, then run: sway' && ok 'rice-doctor prints the way back to the desktop' || bad 'rice-doctor way back'
+printf '%s' "$doctor_boot" | grep -Fq '== Window policy/session ==' && ok 'rice-doctor prints the session section' || bad 'rice-doctor session section'
 grep -Fq 'First boot checklist' "$ROOT/docs/TEST-LIVE-ISO.md" && ok 'first boot checklist in the docs' || bad 'first boot checklist'
 grep -Fq 'profile.d/rice-local-bin.sh' "$ROOT/system/desktop.nix" && ok 'login shells get ~/.local/bin on PATH' || bad '~/.local/bin PATH drop-in'
 grep -Fq 'local/bin is on PATH' "$ROOT/user/scripts/rice-doctor" && ok 'rice-doctor checks ~/.local/bin on PATH' || bad 'rice-doctor PATH check'
-[ ! -d "$ROOT/user/sway" ] && ok 'no Sway config left' || bad 'Sway config still present'
-if grep -rEq 'programs\.sway|swaymsg|waybar|footclient|wl-copy|wl-paste|grim|slurp' \
-     "$ROOT/system" "$ROOT/user"; then
-  bad 'Wayland-only desktop code remains'
-else
-  ok 'no Wayland-only desktop code remains'
-fi
+grep -rEq 'programs\.sway|swaymsg|waybar|footclient|wl-copy|wl-paste|grim|slurp' "$ROOT/system/desktop.nix" "$ROOT/user" \
+  && ok 'Sway and Wayland-only desktop code is present again' || bad 'Sway desktop code missing'
 for mod in foundation power thermal audio; do
   [ -s "$ROOT/system/$mod.nix" ] && ok "module present: system/$mod.nix" || bad "missing module: system/$mod.nix"
 done
@@ -382,6 +390,11 @@ grep -Fq '"default.clock.quantum" = studio;' "$ROOT/system/audio.nix" && ok 'Pip
 grep -Fq '"preempt=full"' "$ROOT/system/audio.nix" && ok 'kernel full preemption for audio' || bad 'preempt=full'
 grep -Fq 'alsa.support32Bit = true;' "$ROOT/system/audio.nix" && ok '32-bit ALSA support' || bad '32-bit ALSA'
 grep -Fq 'priority.session = 3000' "$ROOT/system/audio.nix" && ok 'USB interface wins the default sink' || bad 'default sink rule'
+grep -Fq '"default.clock.allowed-rates" = [ rate ];' "$ROOT/system/audio.nix" && ok 'PipeWire allowed rates pinned to 48000' || bad 'allowed-rates'
+grep -Fq '52-esi-u22xt-no-suspend.conf' "$ROOT/system/audio.nix" && ok 'ESI no-suspend rule ships as a WirePlumber config package' || bad 'no-suspend config package'
+grep -Fq 'node.suspend-timeout-seconds = 0;' "$ROOT/system/audio.nix" && ok 'ESI U22 XT nodes never idle-suspend' || bad 'suspend-timeout rule'
+grep -Fq 'item = "nice"; value = "-11";' "$ROOT/system/audio.nix" && ok '@audio gets nice -11' || bad 'nice pam limit'
+grep -Fq 'ulimit -r' "$ROOT/user/scripts/reaper-check" && ok 'reaper-check tests the eyit realtime priority limit' || bad 'reaper-check ulimit check'
 grep -Fq '51-esi-u22xt-default.conf' "$ROOT/system/audio.nix" && ok 'sink rule ships as a WirePlumber config package' || bad 'sink config package'
 grep -Fq 'alsa_output\\.usb-' "$ROOT/system/audio.nix" && ok 'sink rule matches USB cards' || bad 'sink rule match'
 ! grep -Fq 'jack.enable = true;' "$ROOT/system/audio.nix" && ok 'no deprecated services.pipewire.jack option' || bad 'deprecated JACK option'
@@ -402,7 +415,7 @@ printf '\nDesk checks in system-doctor\n'
 grep -Fq 'section "Displays"' "$ROOT/system/scripts/system-doctor" && ok 'doctor reports the displays' || bad 'doctor displays'
 grep -Fq 'section "Default audio sink"' "$ROOT/system/scripts/system-doctor" && ok 'doctor reports the default sink' || bad 'doctor sink'
 ! grep -Fq 'xrandr --query' "$ROOT/system/scripts/system-doctor" && ! grep -Fq 'have xrandr' "$ROOT/system/scripts/system-doctor" && ok 'doctor does not depend on xrandr (Wayland)' || bad 'doctor xrandr check'
-grep -Fq 'GNOME Settings -> Displays' "$ROOT/system/scripts/system-doctor" && ok 'doctor points to GNOME Settings for the layout' || bad 'doctor layout pointer'
+grep -Fq '~/.config/sway/config' "$ROOT/system/scripts/system-doctor" && ok 'doctor points to the Sway config for the layout' || bad 'doctor layout pointer'
 grep -Fq 'alsa_output.usb-' "$ROOT/system/scripts/system-doctor" && ok 'doctor expects the USB interface as sink' || bad 'doctor sink match'
 grep -Fq '/sys/class/drm' "$ROOT/system/scripts/system-doctor" && ok 'doctor reads screens without a desktop' || bad 'doctor DRM check'
 doctor_out="$(bash "$ROOT/system/scripts/system-doctor" 2>&1 || true)"
@@ -443,6 +456,18 @@ done
 grep -Fq 'class SystemPage' "$ROOT/user/gui/nix-control-center.py" \
   && grep -Fq 'stack.add_titled(SystemPage()' "$ROOT/user/gui/nix-control-center.py" \
   && ok 'GUI has a system snapshot page' || bad 'GUI system page missing'
+grep -Fq 'class ScriptsPage' "$ROOT/user/gui/nix-control-center.py" \
+  && grep -Fq 'stack.add_titled(ScriptsPage()' "$ROOT/user/gui/nix-control-center.py" \
+  && ok 'GUI has a scripts page' || bad 'GUI scripts page missing'
+for s in "$ROOT"/user/scripts/* "$ROOT"/system/scripts/*; do
+  n="$(basename "$s")"
+  grep -Fq "script_row(\"$n\"" "$ROOT/user/gui/nix-control-center.py" \
+    && ok "GUI lists repo script: $n" || bad "GUI does not list repo script: $n"
+done
+for n in install-clean.sh validate-clean.sh tools/check-manual-options.sh system-check; do
+  grep -Fq "\"$n\"" "$ROOT/user/gui/nix-control-center.py" \
+    && ok "GUI lists repo tool: $n" || bad "GUI does not list repo tool: $n"
+done
 grep -Fq '/proc/acpi/ibm/fan' "$ROOT/user/gui/nix-control-center.py" \
   && grep -Fq 'scaling_governor' "$ROOT/user/gui/nix-control-center.py" \
   && ok 'system page reads fan and CPU governor' || bad 'system page reads'
@@ -456,8 +481,10 @@ grep -Fq 'once="${1:-}"' "$ROOT/user/scripts/nix-switch" \
 bad_action="$(NIXOS_CONFIG_DIR="$ROOT" bash "$ROOT/user/scripts/nix-switch" 9 2>&1 || true)"
 printf '%s' "$bad_action" | grep -Fq 'Unknown action: 9' \
   && ok 'nix-switch rejects an unknown action number' || bad 'nix-switch unknown action'
-grep -Fq 'gnome-terminal' "$ROOT/user/gui/nix-control-center.py" \
-  && ok 'GUI runs root actions in a terminal window' || bad 'GUI root action path'
+grep -Fq '"foot"' "$ROOT/user/gui/nix-control-center.py" \
+  && ok 'GUI runs root actions in a Foot terminal window' || bad 'GUI root action path'
+! grep -Fq 'gnome-terminal' "$ROOT/user/gui/nix-control-center.py" \
+  && ok 'GUI has no GNOME Terminal dependency' || bad 'GUI still calls gnome-terminal'
 
 printf '\nDocs and manual\n'
 [ -s "$ROOT/ROADMAP.md" ] && ok 'roadmap present' || bad 'roadmap'

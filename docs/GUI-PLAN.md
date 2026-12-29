@@ -1,9 +1,10 @@
 # GUI plan for the T440
 
 Status: built. The **Nix Control Center** is `user/gui/nix-control-center.py`.
-It is installed by `user/helpers.nix` and shows in the GNOME app grid.
+It is installed by `user/helpers.nix`; start it from the Sway launcher (Super+D)
+or run `nix-control-center`.
 
-The goal is a modern GNOME GUI for the T440 helper scripts, and a check of what
+The goal is a modern GTK4 GUI for the T440 helper scripts, and a check of what
 other NixOS users already have. The config must stay lean and easy to fix.
 
 ## 1. What other NixOS users have made
@@ -12,8 +13,8 @@ Checked on 2026-12-23 against the NixOS wiki, GitHub and nixpkgs.
 
 | Tool | What it does | Where it comes from | Fit for this T440 |
 |---|---|---|---|
-| **Nixbit** | Update NixOS from a flake git repo. Review new commits, build, switch or boot. Generation history, build logs, tray icon, user packages. | `nixpkgs` package `nixbit` (v1.0.1 in the pinned set; 1.6.5 upstream) | Good match for `nix-switch` actions 1–3. It is a KDE/Qt6 Kirigami app, so it pulls KDE libraries onto GNOME and uses more RAM. |
-| **simple-nix-update-gui** | Small update checker daemon + GTK4/libadwaita GUI. Rebuild build/boot/switch. | Flake only, not in nixpkgs | Fits GNOME and is light. Needs a flake input and a root daemon. |
+| **Nixbit** | Update NixOS from a flake git repo. Review new commits, build, switch or boot. Generation history, build logs, tray icon, user packages. | `nixpkgs` package `nixbit` (v1.0.1 in the pinned set; 1.6.5 upstream) | Good match for `nix-switch` actions 1–3. It is a KDE/Qt6 Kirigami app, so it pulls KDE libraries on top of the Sway rice and uses more RAM. |
+| **simple-nix-update-gui** | Small update checker daemon + GTK4/libadwaita GUI. Rebuild build/boot/switch. | Flake only, not in nixpkgs | Fits GTK4 and is light. Needs a flake input and a root daemon. |
 | **nixdatifier** | Tray icon with generations, package diffs, flake updates, Nix store size. New in 2026. | Flake only | Good overview. Adds another third-party flake. |
 | **nixos-conf-editor / nix-software-center** (snowfallorg) | Edit a classic `configuration.nix` and install packages from a GUI. | Flake; older | Made for a plain `configuration.nix`. This system is a flake with NixOS and home-manager modules and pinned inputs. Not a good fit. |
 | **nixos-manager** (pmiddend) | Manage packages and services graphically. | 2020, not maintained | Skip. |
@@ -67,7 +68,7 @@ workspace.
 
 ## 4. Nix Control Center design
 
-One window with pages. A tab bar at the top switches pages. GNOME look from libadwaita.
+One window with pages. A tab bar at the top switches pages. GTK4/libadwaita look.
 
 | Page | Content | Calls |
 |---|---|---|
@@ -78,6 +79,7 @@ One window with pages. A tab bar at the top switches pages. GNOME look from liba
 | **Config** | Pull newest, test local, apply local. Snapshot button with a message box. Show the last commits. | `nix-switch` actions, `nix-snapshot` |
 | **Music** | Buttons: Start REAPER, REAPER check, Run plugin installer. | `reaper-pw`, `reaper-check`, `win-plugin` |
 | **Flatpak** | Bottles setup button. List of installed Flatpaks with pin / unpin. | `bottles-setup`, `flatpak-pin`, `flatpak list` |
+| **Scripts** | One list of every script in the repo, with what it does and buttons for the safe actions. Background services have no button. `install-clean.sh` has no button because it erases a disk. | all helpers, `system-doctor`, `audio-safe`, `system-check`, `validate-clean.sh`, `tools/check-manual-options.sh` |
 
 Rules for the pages:
 
@@ -106,13 +108,13 @@ Rules for the pages:
   a small text change plus a switch.
 - **Root actions:** the GUI itself must not run as root. `nix-switch` now takes
   an action number, so `nix-switch 1` runs one action and exits. The
-  Config and Generations pages start those commands in a GNOME Terminal window
+  Config and Generations pages start those commands in a Foot terminal window
   with `sudo`. There sudo asks for the password and `nix-switch` asks before a
   change. This is simpler than a polkit rule and keeps the prompts visible.
 - **RAM:** libadwaita Python process, roughly 40-70 MB when open. Nothing runs
   in the background. No tray icon.
-- **Dependencies:** gtk4 and libadwaita are already on the system from GNOME.
-  PyGObject adds a small Python closure.
+- **Dependencies:** gtk4 and libadwaita come from nixpkgs through the wrapper
+  (`user/helpers.nix`). PyGObject adds a small Python closure.
 
 ## 6. Risks and limits
 
@@ -121,7 +123,7 @@ Rules for the pages:
 - A GUI adds a new file that changes often. The repo rule "plain text scripts,
   small edits" stays, but the code is larger than a shell helper.
 - Nixbit was not added. The Config page calls `nix-switch`, so the safe updater
-  stays in one place and no KDE libraries come onto GNOME.
+  stays in one place and no KDE libraries come onto the system.
 - The GUI only calls music helpers; it does not change any music package.
 
 ## 7. Done
@@ -131,3 +133,4 @@ Rules for the pages:
 3. `nix-switch` takes an action number for the Config page.
 4. `validate-clean.sh` checks the GUI file, its calls, the system page, `cpu-mode` and the wrapper.
 5. Renamed from the old T440 name to **Nix Control Center**, with a System page and `cpu-mode`.
+6. Scripts page added. Every script in the repo has a row with its use and buttons where safe.

@@ -4,7 +4,7 @@
 #   power.nix       TLP, thermald, zram and the optional swap file
 #   thermal.nix     the fan curve
 #   audio.nix       PipeWire, JACK compatibility and realtime limits
-#   desktop.nix     GNOME, GDM and the live ISO app set
+#   desktop.nix     Sway session, autologin and the desktop apps
 { ... }:
 
 {

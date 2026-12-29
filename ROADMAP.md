@@ -18,6 +18,7 @@ Nothing here is started before the step above it passes.
 | 9 | Drop every rice and use the desktop of the live ISO: GNOME, GDM auto-login, the ISO app set, indexer and games off | 2026-12-20 | `validate-clean.sh`, eval exit 0 |
 | 10 | REAPER from the app grid icon starts with `pw-jack`: the icon file is a plain file that calls the helper by full path | 2026-12-21 | user photo: `512spls ~16/16ms JACK`, no error box |
 | 11 | Windows plugins through yabridge, with `win-plugin`, `reaper-check` and `nix-switch` helpers | 2026-12-21 | `validate-clean.sh`; user photo of the plugin GUI in REAPER and of `yabridge-host.exe.so` in the process list |
+| 12 | Drop GNOME and the extra apps; restore the Sway rice; audio tweaks: ESI U22 XT never idle-suspends, 48000 Hz only, `nice -11` for `@audio`, `ulimit -r` check in `reaper-check` | 2026-12-29 | `validate-clean.sh` |
 
 ## Optimizations taken from other systems
 

@@ -4,7 +4,7 @@ let
 
   # Nix Control Center: one Python file with GTK4 and libadwaita. The wrapper
   # exports the typelibs and GSettings schemas, so `import gi` finds GTK4 and
-  # libadwaita when the app starts from the GNOME app grid.
+  # libadwaita when the app starts from Sway or a terminal.
   guiPython = pkgs.python3.withPackages (ps: [ ps.pygobject3 ]);
   guiTypelibs = lib.makeSearchPath "lib/girepository-1.0" (with pkgs; [
     gtk4
@@ -32,9 +32,9 @@ in
 {
   home.packages = [ controlCenter ];
 
-  # The Control Center shows in the GNOME app grid. The full path is used, so
-  # the grid does not depend on PATH. The wrapper is a Home Manager package, so
-  # it lives in the user profile, not in ~/.local/bin.
+  # The desktop entry lets Sway's launcher (Super+D) start the Control Center.
+  # The full path is used, so the launcher does not depend on PATH. The wrapper
+  # is a Home Manager package, so it lives in the user profile, not in ~/.local/bin.
   home.file.".local/share/applications/nix-control-center.desktop".text = ''
     [Desktop Entry]
     Type=Application

@@ -41,6 +41,9 @@ assert safe >= studio;
     extraConfig.pipewire."92-t440" = {
       "context.properties" = {
         "default.clock.rate" = rate;
+        # Pin the allowed rate list to 48000 Hz. The interface then never
+        # switches between 44.1 and 48 kHz, so the graph stays at one rate.
+        "default.clock.allowed-rates" = [ rate ];
         "default.clock.quantum" = studio;
         "default.clock.min-quantum" = 64;
         "default.clock.max-quantum" = safe;
@@ -74,11 +77,29 @@ assert safe >= studio;
         }
       ]
     '')
+    # Idle suspend off for the ESI U22 XT nodes (playback and capture). An
+    # idle USB card drops to D3 and needs a wake-up on the next sound, which
+    # gives a click and a short gap in REAPER. 0 seconds means never suspend.
+    (pkgs.writeTextDir "share/wireplumber/wireplumber.conf.d/52-esi-u22xt-no-suspend.conf" ''
+      monitor.alsa.rules = [
+        {
+          matches = [
+            { node.name = "~alsa_(output|input)\\.usb-.*U22_XT.*"; }
+          ]
+          actions = {
+            update-props = {
+              node.suspend-timeout-seconds = 0;
+            }
+          }
+        }
+      ]
+    '')
   ];
 
   security.pam.loginLimits = [
     { domain = "@audio"; type = "-"; item = "rtprio"; value = "95"; }
     { domain = "@audio"; type = "-"; item = "memlock"; value = "unlimited"; }
+    { domain = "@audio"; type = "-"; item = "nice"; value = "-11"; }
   ];
 
   # audio-safe switches the buffer between the studio default and a larger,

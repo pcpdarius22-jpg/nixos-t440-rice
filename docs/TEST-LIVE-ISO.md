@@ -22,8 +22,7 @@ the whole disk, installs NixOS, then asks for the password of `eyit` and of
 reboot
 ```
 
-The machine boots to GDM, the GNOME login screen, and logs in `eyit` by itself.
-The desktop looks like the live ISO, because it is the same setup.
+The machine logs in `eyit` on tty1 by itself and starts the Sway desktop.
 
 If the password step says `passwords do not match`, the disk is already
 installed. Set the passwords by hand, then reboot:
@@ -38,8 +37,8 @@ type. That is normal.
 
 ## First boot checklist
 
-Run `rice-doctor` in a terminal. If it says `command not found`, the helper
-directory is not on `PATH` yet. Run this first:
+Run `rice-doctor` in a terminal (Super+Return opens Foot). If it says
+`command not found`, the helper directory is not on `PATH` yet. Run this first:
 
 ```bash
 export PATH="$HOME/.local/bin:$PATH"
@@ -48,18 +47,17 @@ export PATH="$HOME/.local/bin:$PATH"
 The first block is called `First boot`. It prints these four things. They need
 a real screen and a real keyboard, so nothing here can check them for you.
 
-1. **The session.** `gdm` must be running, `~/.local/bin` must be on `PATH`,
+1. **The session.** Sway must be running, `~/.local/bin` must be on `PATH`,
    and the helpers must be in it.
-2. **The launcher.** Press the `Super` key. Firefox, Files, Terminal and
-   GParted must be there. This is the same list as the live ISO.
+2. **The keys.** Super+D opens fuzzel, Super+B opens qutebrowser, Super+R starts
+   REAPER. Super+Shift+E exits Sway back to tty1.
 3. **Brightness keys.** Press the two brightness keys. The panel must change.
    If it does not, run `sudo "$(command -v brightnessctl)" set 50%`.
-4. **The way back.** Open the top-right menu to log out. If the screen is
-   frozen, press `Ctrl+Alt+F3`, log in as `eyit`, then run
-   `sudo systemctl restart gdm`. `root` on that same console is the recovery
-   login. If you need a text-only machine, run
-   `sudo systemctl set-default multi-user.target` and reboot; undo it with
-   `sudo systemctl set-default graphical.target`.
+4. **The way back.** If the screen is frozen, press `Ctrl+Alt+F3`, log in as
+   `eyit`, then run `sway`. `root` on that same console is the recovery login.
+   If you need a text-only machine, run `touch ~/.disable-gui` (as `eyit`) or
+   `sudo systemctl set-default multi-user.target`, then reboot. Undo the second
+   with `sudo systemctl set-default graphical.target`.
 
 Check the desktop and the sound:
 
@@ -95,10 +93,10 @@ the panel are not real in there.
 
 ## What to look at
 
-- GDM, then the GNOME desktop, with no theme work of ours in between.
-- The launcher list: Firefox, Files, Terminal, GParted.
+- Sway starts on tty1: black square windows, sparse clock and status text.
+- Super+D opens fuzzel; Super+B opens qutebrowser; Super+R starts REAPER.
 - Both screens: the AOC as the main screen at 1920x1080, the panel at 1600x900
-  on its right. Set it once in `Settings -> Displays`.
+  on its right. The `output` lines in `~/.config/sway/config` set this.
 - REAPER opens and its windows move like any other window.
 - `wpctl status` shows the ESI U22 XT as the default sink.
 

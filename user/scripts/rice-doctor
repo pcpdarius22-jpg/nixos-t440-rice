@@ -8,18 +8,25 @@ warn() { printf 'WARN %s\n' "$1"; }
 need() { command -v "$1" >/dev/null 2>&1 && ok "command: $1" || bad "command: $1"; }
 section() { printf '\n== %s ==\n' "$*"; }
 
-printf 'T440 NixOS / GNOME workstation checks\n'
+printf 'T440 NixOS / Sway workstation checks\n'
 
 # The four things that need a real screen and a real keyboard. They run before
 # the long list below, so they are on the first screen of output.
 section "First boot"
 
-# 1. The GNOME session and its login screen.
-if systemctl is-active --quiet display-manager.service 2>/dev/null \
-   || systemctl is-active --quiet gdm.service 2>/dev/null; then
-  ok 'GNOME login screen (gdm) is running'
+# 1. Is Sway running?
+sway_up=0
+for cmdline in /proc/[0-9]*/cmdline; do
+  [ -r "$cmdline" ] || continue
+  cmd="$(tr '\0' ' ' < "$cmdline" 2>/dev/null || true)"
+  case "$cmd" in
+    */bin/sway|*/bin/sway\ *) sway_up=1; break ;;
+  esac
+done
+if [ "$sway_up" -eq 1 ]; then
+  ok 'Sway is running in this session'
 else
-  warn 'gdm is not running; run: sudo systemctl start gdm'
+  warn 'Sway is not running; log in on tty1 or run: sway'
 fi
 
 # 2. Helpers on PATH.
@@ -30,8 +37,8 @@ esac
 [ -x "$HOME/.local/bin/reaper-pw" ] && ok 'helpers are in ~/.local/bin' \
   || bad 'helpers are missing from ~/.local/bin; run the NixOS switch again'
 
-# 3. Panel brightness keys. GNOME handles the keys itself, so this checks the
-# hardware and the command that the keys use.
+# 3. Panel brightness keys. Sway runs brightnessctl from the key bindings, so
+# this checks the hardware and the command that the keys use.
 blfb=""
 for cand in /sys/class/backlight/intel_backlight /sys/class/backlight/*; do
   [ -d "$cand" ] || continue
@@ -46,75 +53,120 @@ else
 fi
 
 # 4. A way back when the screen is frozen.
-printf 'If the screen is frozen: press Ctrl+Alt+F3, log in as eyit, then run: sudo systemctl restart gdm\n'
-printf 'If the desktop keeps failing: sudo systemctl set-default multi-user.target, then reboot. That gives a text login on tty1.\n'
+printf 'If the screen is frozen: press Ctrl+Alt+F3, log in as eyit, then run: sway\n'
+printf 'If Sway keeps failing, the machine stays on tty1. `touch ~/.disable-gui` disables autostart.\n'
 printf 'Root recovery login: press Ctrl+Alt+F3 and log in as root.\n'
-printf 'In the session, log out with the top-right menu.\n'
+printf 'In the session, exit Sway with Super+Shift+e.\n'
 
 section "Commands"
-# gdm and wireplumber are started by their modules with full paths, so they are
-# not always on PATH. The checks above already test the gdm service, and wpctl
-# already talks to WirePlumber.
 for c in \
-  gnome-shell nautilus gnome-terminal kgx firefox gparted dconf gsettings \
-  mpv reaper carla jq wpctl pw-metadata brightnessctl wine yabridgectl \
-  playerctl notify-send nvim yazi htop rice-fetch nmtui gnome-control-center \
-  flatpak vainfo
+  sway swaymsg foot footclient qutebrowser dunst dunstctl waybar fuzzel \
+  magick jq wpctl pw-metadata reaper carla yabridgectl brightnessctl grim slurp \
+  swayidle swaylock wl-copy wl-paste cliphist notify-send nvim yazi htop \
+  rice-fetch nmtui blueman-manager flatpak lxqt-policykit-agent rice-plumb \
+  rice-windows rice-window-placement rice-clipboard file udisksctl vainfo \
+  wine playerctl
  do
   need "$c"
 done
 
 section "Files"
 for f in \
-  "$HOME/.config/rice/audio.env"
+  "$HOME/.config/sway/config" \
+  "$HOME/.config/foot/foot.ini" \
+  "$HOME/.config/rice/reference/reference.png" \
+  "$HOME/.local/share/rice/wallpaper.jpg" \
+  "$HOME/.config/rice/audio.env" \
+  "$HOME/.config/rice/generated/palette.json" \
+  "$HOME/.config/rice/generated/sway-colors.conf" \
+  "$HOME/.config/rice/generated/qute-colors.py" \
+  "$HOME/.config/rice/generated/web.css" \
+  "$HOME/.config/rice/generated/dunstrc" \
+  "$HOME/.config/rice/yazi/theme.toml" \
+  "$HOME/.config/rice/waybar/config.json" \
+  "$HOME/.config/rice/waybar/style.css" \
+  "$HOME/.config/rice/qt-square.qss"
 do
   [ -s "$f" ] && ok "file: $f" || bad "file: $f"
 done
 
-section "Desktop"
-if command -v gnome-shell >/dev/null 2>&1; then
-  ok "gnome-shell $(gnome-shell --version 2>/dev/null | awk '{print $3}')"
-fi
-default_target="$(systemctl get-default 2>/dev/null || true)"
-# On NixOS, the default target is often the alias "default.target". Ask systemd
-# what that target wants, and follow the symlink, so the alias does not look off.
-default_link="$(readlink -f /etc/systemd/system/default.target 2>/dev/null || true)"
-default_wants="$(systemctl show -p Wants --value default.target 2>/dev/null || true)"
-if [ "$default_target" = graphical.target ] \
-   || [[ "$default_link" == *graphical.target ]] \
-   || [[ "$default_wants" == *display-manager.service* ]] \
-   || [[ "$default_wants" == *graphical.target* ]] \
-   || systemctl is-enabled --quiet display-manager.service 2>/dev/null \
-   || systemctl is-enabled --quiet gdm.service 2>/dev/null; then
-  ok 'gdm starts at boot'
+section "Syntax/theme"
+if fc-match -f '%{family}\n' 'PxPlus IBM VGA 8x16' | head -1 | grep -Fq 'PxPlus IBM VGA 8x16'; then ok 'font: PxPlus IBM VGA 8x16'; else bad 'font: PxPlus IBM VGA 8x16'; fi
+if foot -C -c "$HOME/.config/foot/foot.ini" >/dev/null 2>&1; then ok 'Foot config'; else bad 'Foot config'; fi
+if sway -C -c "$HOME/.config/sway/config" >/dev/null 2>&1; then ok 'Sway config'; else bad 'Sway config'; fi
+if python3 - <<'PY' >/dev/null 2>&1
+from pathlib import Path
+compile(Path.home().joinpath('.config/qutebrowser/config.py').read_text(), 'config.py', 'exec')
+PY
+then ok 'qutebrowser config syntax'; else bad 'qutebrowser config syntax'; fi
+if python3 - <<'PY' >/dev/null 2>&1
+import tomllib
+from pathlib import Path
+tomllib.loads(Path.home().joinpath('.config/rice/yazi/theme.toml').read_text())
+PY
+then ok 'Yazi theme TOML'; else bad 'Yazi theme TOML'; fi
+if jq -e . "$HOME/.config/rice/waybar/config.json" >/dev/null 2>&1; then ok 'Waybar JSON'; else bad 'Waybar JSON'; fi
+if jq -e '
+  length == 2 and
+  .[0]["modules-left"] == ["clock"] and
+  (.[0]["modules-right"] // []) == [] and
+  .[1]["modules-right"] == ["custom/rice-status"] and
+  (.[1]["modules-left"] // []) == []
+' "$HOME/.config/rice/waybar/config.json" >/dev/null 2>&1; then
+  ok 'sparse bars: clock only + rice-status only'
 else
-  warn "gdm is not enabled at boot (default target is ${default_target:-unknown})"
+  bad 'Waybar gained extra modules/clutter'
 fi
-# The indexer scans the disk in the background. Music work wants it off.
-if systemctl --user is-active --quiet localsearch-3.service 2>/dev/null; then
-  warn 'local search indexer is running (services.gnome.localsearch is off, so check the user unit)'
+if fuzzel --check-config --config="$HOME/.config/rice/generated/fuzzel.ini" >/dev/null 2>&1; then ok 'Fuzzel config'; else bad 'Fuzzel config'; fi
+if awk '
+  /^\[border\]$/ { in_border=1; next }
+  /^\[/ { in_border=0 }
+  in_border && /^radius=0$/ { radius=1 }
+  in_border && /^selection-radius=0$/ { selection=1 }
+  END { exit !(radius && selection) }
+' "$HOME/.config/rice/generated/fuzzel.ini"; then ok 'Fuzzel square corners'; else bad 'Fuzzel square corners'; fi
+grep -Eq '^[[:space:]]*corner_radius[[:space:]]*=[[:space:]]*0$' "$HOME/.config/rice/generated/dunstrc" && ok 'Dunst square corners' || bad 'Dunst square corners'
+grep -Fq 'border-radius: 0' "$HOME/.config/rice/waybar/style.css" && ok 'Waybar square corners' || bad 'Waybar square corners'
+grep -Fq 'border-radius: 0' "$HOME/.config/gtk-3.0/gtk.css" && ok 'GTK3 square CSS' || bad 'GTK3 square CSS'
+grep -Fq 'border-radius: 0' "$HOME/.config/gtk-4.0/gtk.css" && ok 'GTK4 square CSS' || bad 'GTK4 square CSS'
+if grep -Eiq 'filter[[:space:]]*:|grayscale\(|invert\(' "$HOME/.config/rice/generated/web.css"; then
+  bad 'web CSS contains media recoloring/filtering'
 else
-  ok 'local search indexer is off'
+  ok 'web content has no grayscale/invert filter'
 fi
-printf 'Look: the launcher must show Firefox, Files, Terminal and GParted.\n'
+if grep -Eq 'colors\.webpage\.darkmode\.enabled.*(False|false)' "$HOME/.config/qutebrowser/config.py" 2>/dev/null; then
+  ok 'qutebrowser forced webpage dark filter disabled'
+else
+  warn 'could not confirm qutebrowser darkmode.enabled=False in generated config'
+fi
 
-section "Session"
-[ "${XDG_SESSION_TYPE:-}" = wayland ] && ok 'XDG_SESSION_TYPE=wayland' || warn "XDG_SESSION_TYPE=${XDG_SESSION_TYPE:-unset} (GNOME 49 and newer use Wayland)"
-[ "${XDG_CURRENT_DESKTOP:-}" = GNOME ] && ok 'XDG_CURRENT_DESKTOP=GNOME' || warn "XDG_CURRENT_DESKTOP=${XDG_CURRENT_DESKTOP:-unset}"
-[ -n "${WAYLAND_DISPLAY:-}" ] && ok "WAYLAND_DISPLAY=$WAYLAND_DISPLAY" || warn 'WAYLAND_DISPLAY is not set'
-shell_up=0
-for cmdline in /proc/[0-9]*/cmdline; do
-  [ -r "$cmdline" ] || continue
-  cmd="$(tr '\0' ' ' < "$cmdline" 2>/dev/null || true)"
-  case "$cmd" in
-    */bin/gnome-shell|*/bin/gnome-shell\ *) shell_up=1; break ;;
-  esac
-done
-if [ "$shell_up" -eq 1 ]; then
-  ok 'GNOME Shell is running in this session'
+section "Window policy/session"
+grep -Fq 'dwt disabled' "$HOME/.config/sway/config" && ok 'touchpad DWT disabled' || bad 'touchpad DWT not disabled'
+if grep -E 'for_window.*(resize set|move position [0-9])' "$HOME/.config/sway/config" >/dev/null; then
+  bad 'hard-coded staged window coordinates remain in Sway config'
 else
-  warn 'GNOME Shell process not found'
+  ok 'Sway config has no staged app coordinates'
 fi
+if ! grep -Fq 'RANDOM' "$HOME/.local/bin/rice-window-placement" \
+   && grep -Fq "printf '2\\n'" "$HOME/.local/bin/rice-window-placement" \
+   && grep -Fq "printf '3\\n'" "$HOME/.local/bin/rice-window-placement" \
+   && grep -Fq "printf '4\\n'" "$HOME/.local/bin/rice-window-placement" \
+   && grep -Fq 'fullscreen enable' "$HOME/.local/bin/rice-window-placement"; then
+  ok 'art-directed workspace placement + fullscreen policy present'
+else
+  bad 'window placement policy missing'
+fi
+
+[ "${XDG_CURRENT_DESKTOP:-}" = "sway" ] && ok 'XDG_CURRENT_DESKTOP=sway' || warn "XDG_CURRENT_DESKTOP=${XDG_CURRENT_DESKTOP:-unset}"
+[ "${XDG_SESSION_TYPE:-}" = "wayland" ] && ok 'XDG_SESSION_TYPE=wayland' || warn "XDG_SESSION_TYPE=${XDG_SESSION_TYPE:-unset}"
+[ "${XDG_SESSION_DESKTOP:-}" = "sway" ] && ok 'XDG_SESSION_DESKTOP=sway' || warn "XDG_SESSION_DESKTOP=${XDG_SESSION_DESKTOP:-unset}"
+[ -n "${WAYLAND_DISPLAY:-}" ] && ok "WAYLAND_DISPLAY=$WAYLAND_DISPLAY" || warn 'WAYLAND_DISPLAY is not set'
+for unit in sway-session.target xdg-desktop-portal.service xdg-desktop-portal-wlr.service; do
+  if systemctl --user cat "$unit" >/dev/null 2>&1; then ok "user unit present: $unit"; else warn "user unit missing/not visible: $unit"; fi
+done
+for unit in rice-polkit-agent.service rice-window-placement.service rice-cliphist-text.service; do
+  if systemctl --user is-active --quiet "$unit" 2>/dev/null; then ok "active: $unit"; else warn "not active: $unit"; fi
+done
 
 section "Displays"
 ext_name=""
@@ -134,7 +186,7 @@ done
 [ "$has_panel" -eq 1 ] && ok 'laptop panel (eDP) is connected' || warn 'laptop panel (eDP) is not connected'
 [ -n "$ext_name" ] && ok "external screen on $ext_name" || warn 'no external screen connected'
 printf 'Look: the AOC must be the main screen at 1920x1080 and the panel the second at 1600x900.\n'
-printf 'Change them in Settings -> Displays. The layout is remembered per user.\n'
+printf 'Change them in the output lines of ~/.config/sway/config.\n'
 
 bl=""
 for cand in /sys/class/backlight/intel_backlight /sys/class/backlight/*; do
@@ -166,7 +218,7 @@ else
   bad 'invalid audio profile values'
 fi
 rt="$(ulimit -r 2>/dev/null || echo 0)"
-if [[ "$rt" =~ ^[0-9]+$ ]] && [ "$rt" -ge 90 ]; then ok "realtime priority limit: $rt"; else warn "realtime priority limit: $rt"; fi
+if [[ "$rt" =~ ^[0-9]+$ ]] && [ "$rt" -ge 90 ]; then ok "realtime priority limit: $rt"; else warn "realtime priority limit: $rt (expected about 95 after login)"; fi
 ml="$(ulimit -l 2>/dev/null || true)"
 [ "$ml" = unlimited ] && ok 'memlock: unlimited' || warn "memlock: ${ml:-unknown}"
 if wpctl inspect @DEFAULT_AUDIO_SINK@ >/dev/null 2>&1; then
@@ -179,6 +231,8 @@ if wpctl inspect @DEFAULT_AUDIO_SINK@ >/dev/null 2>&1; then
 else
   warn 'no default audio sink; is PipeWire running?'
 fi
+printf 'INFO PipeWire quantum metadata:\n'
+pw-metadata -n settings 2>/dev/null | grep -E 'clock\.(force-quantum|quantum|min-quantum|max-quantum)' || true
 
 section "Hardware/system"
 if compgen -G '/sys/class/power_supply/BAT*' >/dev/null; then ok 'battery sysfs'; else warn 'battery sysfs: no BAT* found'; fi
@@ -203,6 +257,14 @@ if command -v tlp-stat >/dev/null 2>&1; then
   tlp-stat -p 2>/dev/null | grep -E 'scaling_driver|scaling_governor|energy_performance' | head -12 || true
 fi
 if command -v swapon >/dev/null 2>&1; then printf 'Swap inventory:\n'; swapon --show || true; fi
+
+section "Flatpak"
+if flatpak remote-list --user --columns=name 2>/dev/null | grep -Fxq flathub; then ok 'Flathub user remote'; else warn 'Flathub not ready yet; run bottles-setup'; fi
+if flatpak info --user com.usebottles.bottles >/dev/null 2>&1; then
+  ok 'Flatpak app: Bottles'
+else
+  warn 'Bottles missing (bottles-setup installs it)'
+fi
 
 section "Failed units"
 failed_system="$(systemctl --failed --no-legend --plain 2>/dev/null || true)"

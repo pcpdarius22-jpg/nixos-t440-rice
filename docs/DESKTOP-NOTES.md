@@ -1,101 +1,85 @@
-# Desktop layer: GNOME, as on the NixOS live ISO
+# Desktop layer: the Sway rice
 
-The desktop was rebuilt from a blank base on 2026-12-20. Sway, Wayland rices,
-Fluxbox, FVWM3, xterm theming and the Plan 9 look are gone.
+GNOME and GDM are gone. The desktop is the Sway (Wayland) rice that this
+machine used before, restored from Git and kept lean.
 
-## What it is now
+## What it is
 
-The desktop is the same as the NixOS graphical live ISO, because that is the
-session the owner liked and it is already finished and maintained:
+- Sway, with XWayland for REAPER, Carla and Wine.
+- One-shot tty1 auto-login for `eyit`. The bash profile starts `theme-sync` and
+  Sway once per boot. `touch ~/.disable-gui` keeps tty1 text-only.
+- The rice look: black square windows, no titlebars, sparse edge text (clock
+  top-left, status bottom-right) and the full-color wallpaper.
+- Apps: Foot, qutebrowser, Yazi, Neovim, htop, dunst, fuzzel, waybar, the
+  viewers (mpv, imv, zathura) and the music stack (REAPER, Carla, Wine,
+  yabridge, yt-dlp).
+- No GNOME apps, no Firefox, GParted, Cheese, Maps, Contacts, Software, Games,
+  indexer. No second desktop session.
 
-- GNOME Shell, with its own settings app, terminal, file manager and the rest
-  of the GNOME apps.
-- GDM, the GNOME login screen, with auto-login for `eyit`.
-- The same launcher as the ISO: Firefox, Files, Terminal and GParted.
-- The extra apps: Firefox, GParted and nano. vim is not installed; Neovim is
-  the terminal editor, and its app-grid entry is hidden.
-- `services.desktopManager.gnome.favoriteAppsOverride` holds the launcher list,
-  exactly as the ISO module does.
+| File | Role |
+|---|---|
+| `system/desktop.nix` | Sway module, auto-login, polkit and window-placement user services, fonts, blueman, Flatpak |
+| `user/sway/config` | key bindings, input, display layout, idle/lock |
+| `user/theme.nix` | installs the config, wallpaper and theme scripts; generates the theme files at activation |
+| `user/scripts/theme-sync` | writes foot, waybar, dunst, fuzzel, zathura, yazi, GTK and qutebrowser theme files |
+| `user/apps.nix` | the app set above, qutebrowser settings, dunst |
 
-`system/desktop.nix` is the whole desktop layer. Delete the import from
-`system/configuration.nix` and the machine boots to a text login again.
+Delete the `./desktop.nix` import from `system/configuration.nix` for a
+foundation-only machine with no desktop layer.
 
-## Why GNOME and not a rice
+## Keys
 
-The owner's words: GNOME "is already developed and still developing". A hand
-built rice costs days of work and breaks on every update. GNOME costs no work
-and is the desktop the owner already knows from the ISO.
-
-Noctalia and Caelestia are not used. They are Quickshell setups for Hyprland.
-They need a compositor, a shell framework and a config tree of their own, they
-change often, and they run more processes. On a 2013 dual-core T440 that is
-CPU and RAM taken from a music session, for no gain.
+| Keys | Action |
+|---|---|
+| Super+Return | Foot terminal |
+| Super+D | fuzzel launcher |
+| Super+B | qutebrowser |
+| Super+E / Super+Y / Super+X | Neovim / Yazi / htop in Foot |
+| Super+R | REAPER through `reaper-pw` (512-frame studio quantum) |
+| Super+Shift+R | REAPER with the safe 1024-frame quantum |
+| Super+W | wallpaper menu |
+| Super+Shift+B / Super+Shift+W | Bluetooth / nmtui network |
+| Super+Shift+A / Super+Shift+F | pulsemixer / rice-fetch |
+| Super+O / Super+V / Super+P | window list / clipboard history / plumber |
+| Super+Escape / Super+Shift+S | lock / lock and suspend |
+| Super+Shift+E | exit Sway back to tty1 |
+| Super+1..5 | workspaces: 1 canvas, 2 web, 3 studio, 4 media, 5 system |
+| Super+F12 / Pause / Escape | DAW passthrough mode on/off |
 
 ## Wayland and music
 
-GNOME 49 and newer have no X11 session. The desktop is Wayland.
-
 Audio is not affected: PipeWire and `pw-jack` do not care which display server
-runs. REAPER, Carla and Wine start as X11 programs and the desktop shows them
-through XWayland. This is the normal path for every X11 program on a modern
-Linux desktop, and the live ISO does the same.
-
-If a plugin window ever opens black, close and reopen it. That is the known
-XWayland case, and it happens with or without GNOME.
+runs. REAPER, Carla and Wine start as X11 programs and Sway shows them through
+XWayland. If a plugin window ever opens black, close and reopen it.
 
 ## Lean choices
 
-These settings exist only to keep the machine quiet during a music session:
-
-- `services.gnome.localsearch.enable = false` and
-  `services.gnome.tinysparql.enable = false`: no file indexer scans the disk in
-  the background.
-- `services.gnome.games.enable = false` and `environment.gnome.excludePackages`:
-  no games, no Tour, no help viewer, no Software, no Camera (Snapshot), no
-  Document Scanner, Maps, Contacts or Web (Epiphany).
-- `services.gnome.rygel.enable`, `services.gnome.gnome-user-share.enable`,
-  `services.gnome.gnome-remote-desktop.enable` and
-  `services.gnome.gnome-browser-connector.enable` are all false: no DLNA media
-  server, no file sharing, no remote desktop service and no browser bridge for
-  GNOME extensions. `services.gnome.gnome-software.enable = false` removes the
-  Software app and its update service.
-- Bluetooth is managed in GNOME Settings and the quick settings menu through
-  `gnome-bluetooth`. There is no second Bluetooth manager (blueman).
-- `services.displayManager.gdm.autoSuspend = false`: the machine does not
-  suspend while a project is open.
-- One desktop, one session. There is no second window manager to switch to.
+- No GNOME shell, GDM, GNOME apps or indexer. The desktop is one Sway session.
+- `services.blueman.enable`: a small Bluetooth panel (Super+Shift+B).
+- `services.speechd.enable = false`: no screen reader service.
+- `services.flatpak.enable`: only for Bottles. Run `bottles-setup` once.
+- Idle lock after 10 minutes, screens off after 15 minutes (`swayidle`), but
+  Sway keeps the display on while REAPER has focus.
 
 ## Screen layout
 
-GNOME remembers the layout in `Settings -> Displays`: the AOC on DP-1 or
-HDMI-A-1 as the main screen at 1920x1080, the laptop panel at 1600x900 on its
-right. It is remembered per user, so it is set once.
-
-Brightness uses the normal GNOME keys and the panel slider.
+In `user/sway/config`: the AOC on DP-1 or HDMI-A-1 as the main screen at
+1920x1080@75, the laptop panel on eDP-1 at 1920 0. The panel starts at 25%
+brightness for desk use; the brightness keys still work on top.
 
 ## Music
 
-Unchanged: PipeWire, `pw-jack`, the ESI U22 XT as the default sink, the
-512-frame studio quantum, realtime limits and the fan curve. `reaper-pw` starts
-REAPER with the studio buffer, through `pw-jack`. The app grid icon uses the
-same helper; a plain `reaper` start has no JACK link and no audio device. `audio-lowlatency` and `audio-normal` switch the
-buffer size by hand.
+PipeWire, `pw-jack`, the ESI U22 XT as the default sink (never idle-suspended),
+48000 Hz only, the 512-frame studio quantum, realtime limits with `nice -11`
+for `@audio`, and the fan curve. `reaper-pw` starts REAPER with the studio
+buffer, through `pw-jack`. Super+R runs that helper; a plain `reaper` start has
+no JACK link and no audio device. `audio-lowlatency` and `audio-normal` switch
+the buffer size by hand.
 
-If old icons still start REAPER without audio, the error says `JACK: error
-creating client`. That is the plain binary, not `reaper-pw`. Log out and back in
-so GNOME forgets the old entry, then start REAPER from the grid again.
-
-There is one REAPER icon. `user/helpers.nix` writes
-`~/.local/share/applications/cockos-reaper.desktop`, the same file name the
-package uses, so it replaces the packaged entry and does not add a second one.
-The icon name is `cockos-reaper`, the name the package ships. The first attempt
-used the key `reaper` and the icon name `reaper`: the grid showed two REAPER
-icons and the new one had a grey gear, because that icon name does not exist.
-
-The file is a plain text file, not `xdg.desktopEntries`. On this machine
-`xdg.desktopEntries` wrote no file: the folder `~/.local/share/applications`
-stayed empty and the grid kept the packaged entry, which has no `pw-jack`.
-Check the file after a switch with:
+The REAPER desktop file in `user/helpers.nix` still writes
+`~/.local/share/applications/cockos-reaper.desktop`, so the launcher (Super+D)
+and any desktop entry start REAPER through the helper. Check it after a switch
+with:
 
 ```bash
 grep ^Exec ~/.local/share/applications/cockos-reaper.desktop
@@ -115,8 +99,8 @@ type only the name:
   edits are saved in a Git stash before a pull; restore them with
   `git -C /etc/nixos stash pop`. `system/hardware-local.nix` stays, because Git
   ignores it.
-- `reaper-check` tests the icon file, the helper and the JACK link. Start REAPER
-  from the grid first, then run it.
+- `reaper-check` tests the icon file, the helper, the eyit realtime limit and
+  the JACK link. Start REAPER with Super+R first, then run it.
 - `win-plugin` adds the Windows plugin folder to `yabridgectl` once and runs
   `yabridgectl sync`. It does not unpack or install anything. Install the plugin
   in the prefix first, with its own installer.
@@ -140,7 +124,7 @@ panics with `arg 'path_auto'` `ArgAction` should be one of `SetTrue`,
 `~/.vst/yabridge`, the default, and finds its own files through the Nix profile.
 Upstream bug: https://github.com/robbert-vdh/yabridge/issues/345
 
-Then start REAPER from the icon and run "Rescan" in Preferences -> Plug-ins.
+Then start REAPER with Super+R and run "Rescan" in Preferences -> Plug-ins.
 After a Wine or yabridge update, run `yabridgectl sync` again. The plugin files
 live in `~/.vst`, so a backup of `/home/eyit` keeps them.
 
@@ -151,8 +135,8 @@ adds Flathub for your user and installs Bottles (`com.usebottles.bottles`). Run
 it without `sudo`.
 
 NixOS apps do not update on their own. They change only when you run
-`nix-switch` and update `flake.lock` on purpose. The GNOME Software app is
-removed, so Flatpak apps do not update on their own either. Update them by hand
+`nix-switch` and update `flake.lock` on purpose. Flatpak apps do not update on
+their own either. Update them by hand
 with `flatpak update`. To hold one Flatpak app at its current version, run
 `flatpak-pin APP`; allow updates again with `flatpak-pin --unpin APP`; list pins
 with `flatpak-pin --list`. A pinned app misses security fixes until you unpin it.
@@ -165,9 +149,9 @@ full TLP data). The report file belongs to `eyit` in both cases.
 
 Proton VPN is installed as `proton-vpn`, the official GUI app. It uses the free
 plan, which has unlimited data and no ads, with one device connected at a time.
-Start it from the app grid ("Proton VPN") or run `protonvpn-app`. Sign in with a
+Start it from the launcher (Super+D, "Proton VPN") or run `protonvpn-app`. Sign in with a
 Proton account once, or create a free account at https://protonvpn.com/free-vpn.
-The app stores its login in the GNOME keyring. Because GDM logs in without a
+The app stores its login in the system keyring. Because tty1 logs in without a
 password, the keyring can ask for your login password once.
 
 The network setup is in `system/foundation.nix`: `networkmanager-openvpn` and
@@ -214,5 +198,5 @@ Install LocalSend from the App Store on the iPhone. Keep both devices on the
 same Wi-Fi network, open the app on both, and pick the iPhone from the laptop.
 No account is needed.
 
-The old Sway tree is still in Git at commit `1df9bb1`, and the X11 rice at the
-commit before this change. Both are history only.
+GNOME, Fluxbox and the FVWM3 rice are in Git history only. The Sway tree is the
+current desktop again.
