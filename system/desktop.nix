@@ -22,10 +22,17 @@
   };
 
   # Portals for file pickers, screenshots and Flatpak apps (Bottles).
+  # Screen sharing and screenshots in Sway need the wlr portal; GTK stays
+  # first for file pickers and other interfaces.
   xdg.portal = {
     enable = true;
-    extraPortals = [ pkgs.xdg-desktop-portal-gtk ];
+    extraPortals = [ pkgs.xdg-desktop-portal-gtk pkgs.xdg-desktop-portal-wlr ];
     config.common.default = [ "gtk" ];
+    config.sway = {
+      default = [ "gtk" "wlr" ];
+      "org.freedesktop.impl.portal.ScreenCast" = [ "wlr" ];
+      "org.freedesktop.impl.portal.Screenshot" = [ "wlr" ];
+    };
   };
   services.flatpak.enable = true;
 
@@ -35,6 +42,12 @@
   # Sway enables the generic graphical-desktop module, which defaults speechd
   # on. This machine has no screen reader use.
   services.speechd.enable = false;
+
+  # Sway starts from tty1, not from a display manager, so the session target
+  # is started by rice-session. Define it here so the wantedBy links exist.
+  systemd.user.targets.sway-session = {
+    description = "Sway session";
+  };
 
   # Keep the graphical polkit agent supervised. A user service restarts it
   # without a logout if it crashes.
