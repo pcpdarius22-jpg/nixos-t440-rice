@@ -4,7 +4,7 @@ CFG="${XDG_CONFIG_HOME:-$HOME/.config}/rice/audio.env"
 [ -r "$CFG" ] || { echo "missing $CFG; rebuild/activate the rice first" >&2; exit 1; }
 # shellcheck disable=SC1090
 . "$CFG"
-q="${RICE_AUDIO_QUANTUM:-$RICE_STUDIO_QUANTUM}"
+q="$RICE_STUDIO_QUANTUM"
 case "$q" in
   "$RICE_STUDIO_QUANTUM"|"$RICE_SAFE_QUANTUM") ;;
   *) echo "RICE_AUDIO_QUANTUM must be $RICE_STUDIO_QUANTUM or $RICE_SAFE_QUANTUM" >&2; exit 2 ;;

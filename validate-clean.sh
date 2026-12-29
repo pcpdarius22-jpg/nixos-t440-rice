@@ -429,8 +429,8 @@ grep -Fq 'pkgs.python3.withPackages (ps: [ ps.pygobject3 ])' "$ROOT/user/helpers
   && ok 'GUI uses Python with PyGObject' || bad 'GUI python packages'
 grep -Fq 'libadwaita' "$ROOT/user/helpers.nix" && grep -Fq 'gtk4' "$ROOT/user/helpers.nix" \
   && ok 'GUI wrapper exports GTK4 and libadwaita typelibs' || bad 'GUI typelibs'
-grep -Fq 'Exec=${config.home.homeDirectory}/.local/bin/nix-control-center' "$ROOT/user/helpers.nix" \
-  && ok 'GUI desktop entry calls the wrapper by full path' || bad 'GUI desktop entry'
+grep -Fq 'Exec=${config.home.profileDirectory}/bin/nix-control-center' "$ROOT/user/helpers.nix" \
+  && ok 'GUI desktop entry calls the wrapper by full path in the user profile' || bad 'GUI desktop entry'
 grep -Fq 'Name=Nix Control Center' "$ROOT/user/helpers.nix" \
   && grep -Fq 'win.set_title("Nix Control Center")' "$ROOT/user/gui/nix-control-center.py" \
   && ok 'GUI is named Nix Control Center' || bad 'GUI name'

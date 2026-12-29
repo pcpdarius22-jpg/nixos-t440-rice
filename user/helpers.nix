@@ -33,14 +33,15 @@ in
   home.packages = [ controlCenter ];
 
   # The Control Center shows in the GNOME app grid. The full path is used, so
-  # the grid does not depend on PATH.
+  # the grid does not depend on PATH. The wrapper is a Home Manager package, so
+  # it lives in the user profile, not in ~/.local/bin.
   home.file.".local/share/applications/nix-control-center.desktop".text = ''
     [Desktop Entry]
     Type=Application
     Name=Nix Control Center
     GenericName=System Control Center
     Comment=Health, audio, system, updates and music tools for NixOS
-    Exec=${config.home.homeDirectory}/.local/bin/nix-control-center
+    Exec=${config.home.profileDirectory}/bin/nix-control-center
     Icon=utilities-system-monitor-symbolic
     Terminal=false
     Categories=Settings;System;Utility;

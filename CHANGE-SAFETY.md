@@ -54,7 +54,8 @@ A root recovery password is set at install time. That account still works when
 | fan curve | `system/thermal.nix` |
 | PipeWire, realtime limits, default sink rule | `system/audio.nix` |
 | audio buffers, swap size | `rice-settings.nix` |
-| desk checks (screens, sink) | `system/scripts/system-doctor` |
+| boot, power, fan, network, storage, screens and sink checks | `system/scripts/system-doctor` |
+| GNOME session, screens and audio checks | `user/scripts/rice-doctor` |
 
 ## Release move to 26.11 (done on 2026-12-19)
 

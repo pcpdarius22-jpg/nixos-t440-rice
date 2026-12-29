@@ -349,16 +349,6 @@ class SystemPage(Page):
         run_log(self.view, self.status, ["bash", "-c", SYSTEM_SNAPSHOT])
 
 
-def base_update_supported():
-    """True when the installed nix-switch has action 4 (base update)."""
-    path = os.path.join(HOME, ".local", "bin", "nix-switch")
-    try:
-        with open(path, encoding="utf-8") as fh:
-            return "update_base_and_switch" in fh.read()
-    except OSError:
-        return False
-
-
 class ConfigPage(Page):
     def __init__(self):
         super().__init__()
@@ -374,10 +364,6 @@ class ConfigPage(Page):
             ("3", "Apply local changes",
              "Switch and make it the boot default."),
         ]
-        if base_update_supported():
-            actions.append(
-                ("4", "Update the NixOS base",
-                 "Update nixpkgs and home-manager. The music apps stay frozen."))
         for number, title, sub in actions:
             tools.add(action_row(
                 title, sub,
@@ -435,17 +421,6 @@ class GenerationsPage(Page):
         )
 
 
-def music_revision():
-    try:
-        with open(os.path.join(REPO, "flake.nix"), encoding="utf-8") as fh:
-            for line in fh:
-                if "music-nixpkgs.url" in line and "nixpkgs/" in line:
-                    return line.split("nixpkgs/", 1)[1].split('"', 1)[0]
-    except OSError:
-        pass
-    return "unknown"
-
-
 class MusicPage(Page):
     def __init__(self):
         super().__init__()
@@ -453,10 +428,6 @@ class MusicPage(Page):
             title="Music",
             description="REAPER runs through the reaper-pw helper so it finds the ESI U22 XT as a JACK device.",
         )
-        tools.add(action_row(
-            "Frozen music package set",
-            "music-nixpkgs revision: " + music_revision(),
-            []))
         tools.add(action_row(
             "Start REAPER",
             "Start REAPER with PipeWire JACK and the Linux plugin libraries.",

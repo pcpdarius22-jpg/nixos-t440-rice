@@ -15,7 +15,7 @@ Checked on 2026-12-23 against the NixOS wiki, GitHub and nixpkgs.
 | **Nixbit** | Update NixOS from a flake git repo. Review new commits, build, switch or boot. Generation history, build logs, tray icon, user packages. | `nixpkgs` package `nixbit` (v1.0.1 in the pinned set; 1.6.5 upstream) | Good match for `nix-switch` actions 1–3. It is a KDE/Qt6 Kirigami app, so it pulls KDE libraries onto GNOME and uses more RAM. |
 | **simple-nix-update-gui** | Small update checker daemon + GTK4/libadwaita GUI. Rebuild build/boot/switch. | Flake only, not in nixpkgs | Fits GNOME and is light. Needs a flake input and a root daemon. |
 | **nixdatifier** | Tray icon with generations, package diffs, flake updates, Nix store size. New in 2026. | Flake only | Good overview. Adds another third-party flake. |
-| **nixos-conf-editor / nix-software-center** (snowfallorg) | Edit a classic `configuration.nix` and install packages from a GUI. | Flake; older | Made for a plain `configuration.nix`. This system is a flake with two package sets (`pkgs` and the frozen `musicPkgs`). Not a good fit. |
+| **nixos-conf-editor / nix-software-center** (snowfallorg) | Edit a classic `configuration.nix` and install packages from a GUI. | Flake; older | Made for a plain `configuration.nix`. This system is a flake with NixOS and home-manager modules and pinned inputs. Not a good fit. |
 | **nixos-manager** (pmiddend) | Manage packages and services graphically. | 2020, not maintained | Skip. |
 | **NiCo** | Browser-based editor for NixOS config files on localhost. | New, flake | Large for the job. It edits raw `.nix` files, which does not fit the "lean and simple" goal. |
 | **nix-manager** (ViktorJannicke) | Dashboard + tray with prepare/review/apply flow, package search, features. | Flake | Strong feature set, but another large third-party flake to trust and update. |
@@ -36,7 +36,7 @@ The T440 helper scripts have no GUI anywhere:
 
 | Script | What it does | Needs root |
 |---|---|---|
-| `nix-switch` | Pull + switch, test local, apply local, update base | Yes |
+| `nix-switch` | Pull + switch, test local, apply local | Yes |
 | `nix-rollback` | Switch to the previous generation | Yes |
 | `nix-snapshot` | Commit local config changes | No |
 | `rice-doctor`, `rice-check` | Desktop, screens, audio, session checks | No |
@@ -44,7 +44,7 @@ The T440 helper scripts have no GUI anywhere:
 | `laptop-report` | Write a full diagnostics report | No |
 | `audio-lowlatency`, `audio-normal` | Switch the audio profile | No |
 | `reaper-pw`, `reaper-check` | Start REAPER with JACK; check REAPER setup | No |
-| `win-plugin` | Run a Windows plugin installer inside `linux-plugin` | No |
+| `win-plugin` | Add the Wine plugin folder to `yabridgectl` and sync | No |
 | `bottles-setup` | Add Flathub and install Bottles | No (flatpak `--user`) |
 | `flatpak-pin` | Pin or unpin one Flatpak app | No |
 | `rice-fetch` | Small system info print | No |
@@ -67,16 +67,16 @@ workspace.
 
 ## 4. Nix Control Center design
 
-One window, left sidebar with pages. GNOME look from libadwaita.
+One window with pages. A tab bar at the top switches pages. GNOME look from libadwaita.
 
 | Page | Content | Calls |
 |---|---|---|
-| **Health** | Run the two doctors. Show each line as `OK`, `WARN` or `FAIL` row. Button to save `laptop-report`. | `rice-doctor`, `system-doctor`, `laptop-report` |
+| **Health** | Run the two doctors. Show the script output in a log box. Button to save `laptop-report`. | `rice-doctor`, `system-doctor`, `laptop-report` |
 | **Audio** | Current profile, current default sink, buttons Low latency / Normal. Buttons to open qpwgraph and Carla. CPU governor buttons Performance / Balanced. | `audio-lowlatency`, `audio-normal`, `cpu-mode`, `wpctl` |
 | **System** | Read-only snapshot: kernel, CPU governor and temperatures, fan, memory, disk, batteries, audio sink and quantum, key services, kernel tuning. | shell reads from `/sys`, `/proc`, `free`, `df`, `wpctl`, `pw-metadata`, `systemctl` |
 | **Generations** | List generations with dates. Mark current. Rollback button with a confirm dialog. | `nix-rollback`, `nix-env --list-generations` |
-| **Config** | Pull newest, test local, apply local, update base (frozen music). Snapshot button with a message box. Show the last commits. | `nix-switch` actions, `nix-snapshot` |
-| **Music** | Buttons: Start REAPER, REAPER check, Run plugin installer. Show the frozen music revision. | `reaper-pw`, `reaper-check`, `win-plugin` |
+| **Config** | Pull newest, test local, apply local. Snapshot button with a message box. Show the last commits. | `nix-switch` actions, `nix-snapshot` |
+| **Music** | Buttons: Start REAPER, REAPER check, Run plugin installer. | `reaper-pw`, `reaper-check`, `win-plugin` |
 | **Flatpak** | Bottles setup button. List of installed Flatpaks with pin / unpin. | `bottles-setup`, `flatpak-pin`, `flatpak list` |
 
 Rules for the pages:
@@ -105,8 +105,7 @@ Rules for the pages:
   `GI_TYPELIB_PATH`) and a `.desktop` entry. No custom build step, so an edit is
   a small text change plus a switch.
 - **Root actions:** the GUI itself must not run as root. `nix-switch` now takes
-  an action number, so `nix-switch 1` runs one action and exits. The "Update the
-  NixOS base" row shows only when the installed `nix-switch` has that action. The
+  an action number, so `nix-switch 1` runs one action and exits. The
   Config and Generations pages start those commands in a GNOME Terminal window
   with `sudo`. There sudo asks for the password and `nix-switch` asks before a
   change. This is simpler than a polkit rule and keeps the prompts visible.
@@ -123,8 +122,7 @@ Rules for the pages:
   small edits" stays, but the code is larger than a shell helper.
 - Nixbit was not added. The Config page calls `nix-switch`, so the safe updater
   stays in one place and no KDE libraries come onto GNOME.
-- The frozen music set stays. The GUI only calls music helpers; it does not
-  change any music package.
+- The GUI only calls music helpers; it does not change any music package.
 
 ## 7. Done
 
