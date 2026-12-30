@@ -1,11 +1,12 @@
 # GUI plan for the T440
 
-Status: built. The **Nix Control Center** is `user/gui/nix-control-center.py`.
-It is installed by `user/helpers.nix`; start it from the Sway launcher (Super+D)
-or run `nix-control-center`.
+Status: built as a terminal app. The **Nix Control Center** is
+`user/scripts/nix-control-center`, a bash menu. It is installed by
+`user/helpers.nix`; start it from the Sway launcher (Super+D), press
+Super+Shift+D, or run `nix-control-center` in a terminal. The old GTK4
+version did not work on the T440 and was removed.
 
-The goal is a modern GTK4 GUI for the T440 helper scripts, and a check of what
-other NixOS users already have. The config must stay lean and easy to fix.
+The goal is a lean menu for the T440 helper scripts run in a Foot window.
 
 ## 1. What other NixOS users have made
 

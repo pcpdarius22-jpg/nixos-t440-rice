@@ -2,51 +2,26 @@
 let
   rice = import ../rice-settings.nix;
 
-  # Nix Control Center: one Python file with GTK4 and libadwaita. The wrapper
-  # exports the typelibs and GSettings schemas, so `import gi` finds GTK4 and
-  # libadwaita when the app starts from Sway or a terminal.
-  guiPython = pkgs.python3.withPackages (ps: [ ps.pygobject3 ]);
-  guiTypelibs = lib.makeSearchPath "lib/girepository-1.0" (with pkgs; [
-    gtk4
-    libadwaita
-    glib
-    gobject-introspection
-    pango
-    graphene
-    harfbuzz
-    gdk-pixbuf
-    cairo
-    atk
-  ]);
-  guiSchemas = lib.concatStringsSep ":" [
-    "${pkgs.gsettings-desktop-schemas}/share/gsettings-schemas/${pkgs.gsettings-desktop-schemas.name}"
-    "${pkgs.gtk4}/share/gsettings-schemas/${pkgs.gtk4.name}"
-  ];
-  controlCenter = pkgs.writeShellScriptBin "nix-control-center" ''
-    export GI_TYPELIB_PATH="${guiTypelibs}''${GI_TYPELIB_PATH:+:$GI_TYPELIB_PATH}"
-    export GSETTINGS_SCHEMA_DIR="${guiSchemas}"
-    export PATH="$HOME/.local/bin:/run/current-system/sw/bin:/etc/profiles/per-user/eyit/bin:''${PATH:-}"
-    exec ${guiPython}/bin/python3 ${./gui/nix-control-center.py} "$@"
-  '';
 in
 {
-  home.packages = [ controlCenter ];
-
-  # The desktop entry lets Sway's launcher (Super+D) start the Control Center.
-  # The full path is used, so the launcher does not depend on PATH. The wrapper
-  # is a Home Manager package, so it lives in the user profile, not in ~/.local/bin.
+  # The desktop entry lets Sway's launcher (Super+D) start the terminal
+  # Control Center in a Foot window. Full paths are used so the launcher does
+  # not depend on PATH. Super+Shift+D starts it too.
   home.file.".local/share/applications/nix-control-center.desktop".text = ''
     [Desktop Entry]
     Type=Application
     Name=Nix Control Center
     GenericName=System Control Center
-    Comment=Health, audio, system, updates and music tools for NixOS
-    Exec=${config.home.profileDirectory}/bin/nix-control-center
-    Icon=utilities-system-monitor-symbolic
+    Comment=Terminal menu for health, audio, system, updates and music tools
+    Exec=${config.home.homeDirectory}/.local/bin/rice-foot -a controlcenter -T "Nix Control Center" ${config.home.homeDirectory}/.local/bin/nix-control-center
+    Icon=utilities-terminal
     Terminal=false
     Categories=Settings;System;Utility;
     StartupNotify=true
   '';
+
+  # Terminal app: a plain bash menu, so it needs no GTK or Python bindings.
+  home.file.".local/bin/nix-control-center" = { source = ./scripts/nix-control-center; executable = true; };
 
   # Shell helpers. These are plain text files in the repo on purpose: changing
   # one is a small edit, not a rebuild of a custom binary.

@@ -151,8 +151,8 @@ if ! grep -Fq 'RANDOM' "$HOME/.local/bin/rice-window-placement" \
    && grep -Fq "printf '2\\n'" "$HOME/.local/bin/rice-window-placement" \
    && grep -Fq "printf '3\\n'" "$HOME/.local/bin/rice-window-placement" \
    && grep -Fq "printf '4\\n'" "$HOME/.local/bin/rice-window-placement" \
-   && grep -Fq 'fullscreen enable' "$HOME/.local/bin/rice-window-placement"; then
-  ok 'art-directed workspace placement + fullscreen policy present'
+   && ! grep -Fq 'fullscreen enable' "$HOME/.local/bin/rice-window-placement"; then
+  ok 'art-directed workspace placement without forced fullscreen present'
 else
   bad 'window placement policy missing'
 fi

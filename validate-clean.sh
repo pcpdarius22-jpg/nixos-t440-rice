@@ -81,8 +81,9 @@ fi
 [ -s "$ROOT/user/sway/config" ] && ok 'Sway config present' || bad 'Sway config missing'
 grep -Fq 'output DP-1 position 0 0 mode 1920x1080@75Hz' "$ROOT/user/sway/config" && ok 'AOC on DP-1 at 1920x1080@75' || bad 'DP-1 output'
 grep -Fq 'output HDMI-A-1 position 0 0 mode 1920x1080@75Hz' "$ROOT/user/sway/config" && ok 'AOC on HDMI-A-1 at 1920x1080@75' || bad 'HDMI-A-1 output'
-grep -Fq 'output eDP-1 position 1920 0 scale 1' "$ROOT/user/sway/config" && ok 'laptop panel second to the right' || bad 'eDP-1 output'
-grep -Fq 'exec brightnessctl -d intel_backlight set 25%' "$ROOT/user/sway/config" && ok 'panel starts at 25% brightness' || bad 'panel brightness line'
+grep -Fq 'output eDP-1 disable' "$ROOT/user/sway/config" && ok 'laptop panel is off (monitor only)' || bad 'eDP-1 output'
+! grep -Fq 'fullscreen enable' "$ROOT/user/scripts/rice-window-placement" && ok 'placement does not force fullscreen' || bad 'forced fullscreen remains'
+grep -Fq '"cpu": { "format": "cpu {usage}%"' "$ROOT/user/scripts/theme-sync" && ok 'Waybar bottom bar shows CPU usage' || bad 'Waybar CPU module'
 grep -Fq 'bindsym $mod+r exec reaper-pw' "$ROOT/user/sway/config" && ok 'Super+R starts REAPER through reaper-pw' || bad 'REAPER key binding'
 grep -Fq 'RICE_STUDIO_QUANTUM=1024 reaper-pw' "$ROOT/user/sway/config" && ok 'Super+Shift+R uses the 1024 safe quantum' || bad 'safe quantum key binding'
 grep -Fq 'exec_always rice-session' "$ROOT/user/sway/config" && ok 'rice-session starts with Sway' || bad 'rice-session hook'
@@ -422,69 +423,65 @@ doctor_out="$(bash "$ROOT/system/scripts/system-doctor" 2>&1 || true)"
 printf '%s' "$doctor_out" | grep -Fq '== Displays ==' && ok 'doctor runs and prints the display section' || bad 'doctor display section'
 printf '%s' "$doctor_out" | grep -Fq '== Default audio sink ==' && ok 'doctor runs and prints the sink section' || bad 'doctor sink section'
 
-printf '\nControl Center GUI\n'
-[ -s "$ROOT/user/gui/nix-control-center.py" ] && ok 'GUI source present' || bad 'GUI source missing'
-if command -v python3 >/dev/null 2>&1; then
-  if python3 -c 'import ast,sys; ast.parse(open(sys.argv[1], encoding="utf-8").read(), sys.argv[1])' \
-      "$ROOT/user/gui/nix-control-center.py"; then
-    ok 'GUI python syntax'
-  else
-    bad 'GUI python syntax'
-  fi
+printf '\nControl Center (terminal app)\n'
+CC="$ROOT/user/scripts/nix-control-center"
+[ -s "$CC" ] && ok 'Control Center source present' || bad 'Control Center source missing'
+if command -v bash >/dev/null 2>&1; then
+  if bash -n "$CC"; then ok 'Control Center shell syntax'; else bad 'Control Center shell syntax'; fi
 else
-  info 'python3 missing; GUI syntax check skipped'
+  info 'bash missing; Control Center syntax check skipped'
 fi
-grep -Fq 'writeShellScriptBin "nix-control-center"' "$ROOT/user/helpers.nix" \
-  && ok 'GUI wrapper is installed by helpers.nix' || bad 'GUI wrapper'
+grep -Fq '".local/bin/nix-control-center" = { source = ./scripts/nix-control-center; executable = true; }' "$ROOT/user/helpers.nix" \
+  && ok 'Control Center is installed by helpers.nix as a terminal script' || bad 'Control Center install'
+! grep -Fq 'pygobject3' "$ROOT/user/helpers.nix" && ! grep -Fq 'libadwaita' "$ROOT/user/helpers.nix" \
+  && ok 'Control Center needs no GTK or PyGObject' || bad 'Control Center still uses GTK'
+! [ -e "$ROOT/user/gui/nix-control-center.py" ] \
+  && ok 'old GTK Control Center source is gone' || bad 'old GTK Control Center source remains'
 ! grep -rFq 't440-control-center' "$ROOT/user" "$ROOT/docs" "$ROOT/README.md" \
   && ok 'old t440-control-center name is gone' || bad 'old t440-control-center name remains'
-grep -Fq 'pkgs.python3.withPackages (ps: [ ps.pygobject3 ])' "$ROOT/user/helpers.nix" \
-  && ok 'GUI uses Python with PyGObject' || bad 'GUI python packages'
-grep -Fq 'libadwaita' "$ROOT/user/helpers.nix" && grep -Fq 'gtk4' "$ROOT/user/helpers.nix" \
-  && ok 'GUI wrapper exports GTK4 and libadwaita typelibs' || bad 'GUI typelibs'
-grep -Fq 'Exec=${config.home.profileDirectory}/bin/nix-control-center' "$ROOT/user/helpers.nix" \
-  && ok 'GUI desktop entry calls the wrapper by full path in the user profile' || bad 'GUI desktop entry'
+grep -Fq 'rice-foot -a controlcenter' "$ROOT/user/helpers.nix" \
+  && grep -Fq 'Terminal=false' "$ROOT/user/helpers.nix" \
+  && ok 'Control Center desktop entry opens in a Foot window' || bad 'Control Center desktop entry'
 grep -Fq 'Name=Nix Control Center' "$ROOT/user/helpers.nix" \
-  && grep -Fq 'win.set_title("Nix Control Center")' "$ROOT/user/gui/nix-control-center.py" \
-  && ok 'GUI is named Nix Control Center' || bad 'GUI name'
+  && grep -Fq 'Nix Control Center' "$CC" \
+  && ok 'Control Center is named Nix Control Center' || bad 'Control Center name'
 for s in rice-doctor system-doctor laptop-report audio-lowlatency audio-normal \
          nix-switch nix-snapshot nix-rollback reaper-pw reaper-check win-plugin \
          bottles-setup flatpak-pin cpu-mode; do
-  grep -Fq "helper(\"$s\")" "$ROOT/user/gui/nix-control-center.py" \
-    && ok "GUI calls helper: $s" || bad "GUI does not call helper: $s"
+  grep -Fq "$s" "$CC" \
+    && ok "Control Center lists helper: $s" || bad "Control Center does not list helper: $s"
 done
-grep -Fq 'class SystemPage' "$ROOT/user/gui/nix-control-center.py" \
-  && grep -Fq 'stack.add_titled(SystemPage()' "$ROOT/user/gui/nix-control-center.py" \
-  && ok 'GUI has a system snapshot page' || bad 'GUI system page missing'
-grep -Fq 'class ScriptsPage' "$ROOT/user/gui/nix-control-center.py" \
-  && grep -Fq 'stack.add_titled(ScriptsPage()' "$ROOT/user/gui/nix-control-center.py" \
-  && ok 'GUI has a scripts page' || bad 'GUI scripts page missing'
+grep -Fq 'system_snapshot()' "$CC" && grep -Fq 'System snapshot' "$CC" \
+  && ok 'Control Center has a system snapshot page' || bad 'Control Center system page missing'
+grep -Fq 'menu_desktop()' "$CC" \
+  && ok 'Control Center has a desktop and scripts menu' || bad 'Control Center scripts menu missing'
 for s in "$ROOT"/user/scripts/* "$ROOT"/system/scripts/*; do
   n="$(basename "$s")"
-  grep -Fq "script_row(\"$n\"" "$ROOT/user/gui/nix-control-center.py" \
-    && ok "GUI lists repo script: $n" || bad "GUI does not list repo script: $n"
+  [ "$n" = nix-control-center ] && continue
+  grep -Fq "$n" "$CC" \
+    && ok "Control Center lists repo script: $n" || bad "Control Center does not list repo script: $n"
 done
 for n in install-clean.sh validate-clean.sh tools/check-manual-options.sh system-check; do
-  grep -Fq "\"$n\"" "$ROOT/user/gui/nix-control-center.py" \
-    && ok "GUI lists repo tool: $n" || bad "GUI does not list repo tool: $n"
+  grep -Fq "$n" "$CC" \
+    && ok "Control Center lists repo tool: $n" || bad "Control Center does not list repo tool: $n"
 done
-grep -Fq '/proc/acpi/ibm/fan' "$ROOT/user/gui/nix-control-center.py" \
-  && grep -Fq 'scaling_governor' "$ROOT/user/gui/nix-control-center.py" \
-  && ok 'system page reads fan and CPU governor' || bad 'system page reads'
+grep -Fq '/proc/acpi/ibm/fan' "$CC" \
+  && grep -Fq 'scaling_governor' "$CC" \
+  && ok 'system snapshot reads fan and CPU governor' || bad 'system snapshot reads'
 grep -Fq 'scaling_governor' "$ROOT/user/scripts/cpu-mode" \
   && grep -Fq 'performance|schedutil' "$ROOT/user/scripts/cpu-mode" \
   && ok 'cpu-mode switches the governor safely' || bad 'cpu-mode script'
 grep -Fq 'Run this with sudo: sudo cpu-mode' "$ROOT/user/scripts/cpu-mode" \
   && ok 'cpu-mode needs root and says so' || bad 'cpu-mode root guard'
 grep -Fq 'once="${1:-}"' "$ROOT/user/scripts/nix-switch" \
-  && ok 'nix-switch takes an action number for the GUI' || bad 'nix-switch action argument'
+  && ok 'nix-switch takes an action number for the Control Center' || bad 'nix-switch action argument'
 bad_action="$(NIXOS_CONFIG_DIR="$ROOT" bash "$ROOT/user/scripts/nix-switch" 9 2>&1 || true)"
 printf '%s' "$bad_action" | grep -Fq 'Unknown action: 9' \
   && ok 'nix-switch rejects an unknown action number' || bad 'nix-switch unknown action'
-grep -Fq '"foot"' "$ROOT/user/gui/nix-control-center.py" \
-  && ok 'GUI runs root actions in a Foot terminal window' || bad 'GUI root action path'
-! grep -Fq 'gnome-terminal' "$ROOT/user/gui/nix-control-center.py" \
-  && ok 'GUI has no GNOME Terminal dependency' || bad 'GUI still calls gnome-terminal'
+grep -Fq 'rice-foot' "$CC" \
+  && ok 'Control Center opens its desktop launcher in Foot' || bad 'Control Center terminal path'
+! grep -Fq 'gnome-terminal' "$CC" "$ROOT/user/helpers.nix" \
+  && ok 'Control Center has no GNOME Terminal dependency' || bad 'Control Center still calls gnome-terminal'
 
 printf '\nDocs and manual\n'
 [ -s "$ROOT/ROADMAP.md" ] && ok 'roadmap present' || bad 'roadmap'

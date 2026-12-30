@@ -5,9 +5,10 @@ set -euo pipefail
 #
 # The bundled 1600x900 painting is treated as a canvas. Known utility windows
 # occupy fixed corner zones and leave the visual centre open. Content-heavy
-# apps get dedicated workspaces and fullscreen. Dialogs and DAW plugin windows
-# keep the size requested by the client and are centred on their current
-# workspace, so the compositor never stretches a plugin just to fit the rice.
+# apps get dedicated workspaces and tile normally (no forced fullscreen).
+# Dialogs and DAW plugin windows keep the size requested by the client and are
+# centred on their current workspace, so the compositor never stretches a
+# plugin just to fit the rice.
 #
 # Workspace map:
 #   1  canvas   Foot / Yazi / Neovim / htop
@@ -44,7 +45,7 @@ child_or_dialog() {
   return 1
 }
 
-# Print workspace number for fullscreen content windows.
+# Print workspace number for main content windows.
 main_workspace() {
   local app="$1" cls="$2" name="$3"
   case "$app" in
@@ -100,19 +101,20 @@ focused_output_rect() {
 
 scale_geometry() {
   local bx="$1" by="$2" bw="$3" bh="$4" ox="$5" oy="$6" ow="$7" oh="$8"
-  local x y w h margin=12
+  local x y w h margin=12 ybar=32
   x=$((ox + bx * ow / 1600))
   y=$((oy + by * oh / 900))
   w=$((bw * ow / 1600))
   h=$((bh * oh / 900))
 
-  # Keep our authored rectangles completely inside the current output.
+  # Keep our authored rectangles completely inside the current output and
+  # clear of the top and bottom Waybar edge strips.
   [ "$w" -gt $((ow - margin * 2)) ] && w=$((ow - margin * 2))
-  [ "$h" -gt $((oh - margin * 2)) ] && h=$((oh - margin * 2))
+  [ "$h" -gt $((oh - ybar * 2)) ] && h=$((oh - ybar * 2))
   [ "$x" -lt $((ox + margin)) ] && x=$((ox + margin))
-  [ "$y" -lt $((oy + margin)) ] && y=$((oy + margin))
+  [ "$y" -lt $((oy + ybar)) ] && y=$((oy + ybar))
   [ $((x + w)) -gt $((ox + ow - margin)) ] && x=$((ox + ow - margin - w))
-  [ $((y + h)) -gt $((oy + oh - margin)) ] && y=$((oy + oh - margin - h))
+  [ $((y + h)) -gt $((oy + oh - ybar)) ] && y=$((oy + oh - ybar - h))
   printf '%s %s %s %s\n' "$x" "$y" "$w" "$h"
 }
 
@@ -126,12 +128,12 @@ place_window() {
   # Dialogs/plugins never inherit a workspace policy from their parent class.
   # Float at natural size and centre them where they were created.
   if child_or_dialog "$json"; then
-    swaymsg "[con_id=$id] floating enable, border none, move position center" >/dev/null 2>&1 || true
+    swaymsg "[con_id=$id] floating enable, border pixel 2, move position center" >/dev/null 2>&1 || true
     return 0
   fi
 
   if mainws="$(main_workspace "$app" "$cls" "$name")"; then
-    swaymsg "[con_id=$id] move container to workspace number $mainws, floating disable, border none, fullscreen enable" >/dev/null 2>&1 || true
+    swaymsg "[con_id=$id] move container to workspace number $mainws, floating disable, border pixel 2" >/dev/null 2>&1 || true
     swaymsg "workspace number $mainws" >/dev/null 2>&1 || true
     return 0
   fi
@@ -144,18 +146,18 @@ place_window() {
 
     # Workspace 0 means "stay where the dialog was requested" (PolicyKit).
     if [ "$ws" -gt 0 ]; then
-      swaymsg "[con_id=$id] move container to workspace number $ws, floating enable, border none, resize set $w $h, move position $x $y" >/dev/null 2>&1 || true
+      swaymsg "[con_id=$id] move container to workspace number $ws, floating enable, border pixel 2, resize set $w $h, move position $x $y" >/dev/null 2>&1 || true
       swaymsg "workspace number $ws" >/dev/null 2>&1 || true
     else
-      swaymsg "[con_id=$id] floating enable, border none, resize set $w $h, move position center" >/dev/null 2>&1 || true
+      swaymsg "[con_id=$id] floating enable, border pixel 2, resize set $w $h, move position center" >/dev/null 2>&1 || true
     fi
     return 0
   fi
 
   # Unknown applications are not forced into a made-up workspace or geometry.
-  # They simply remain borderless. If the app maps as floating, centre it; if it
-  # maps tiled, leave its layout decision alone.
-  swaymsg "[con_id=$id] border none" >/dev/null 2>&1 || true
+  # If the app maps as floating, centre it; if it maps tiled, leave its layout
+  # decision alone.
+  swaymsg "[con_id=$id] border pixel 2" >/dev/null 2>&1 || true
 }
 
 promote_main_if_needed() {
@@ -166,7 +168,7 @@ promote_main_if_needed() {
   cls="$(jq -r '.cls' <<<"$json")"
   name="$(jq -r '.name' <<<"$json")"
   if mainws="$(main_workspace "$app" "$cls" "$name")"; then
-    swaymsg "[con_id=$id] move container to workspace number $mainws, floating disable, border none, fullscreen enable" >/dev/null 2>&1 || true
+    swaymsg "[con_id=$id] move container to workspace number $mainws, floating disable, border pixel 2" >/dev/null 2>&1 || true
   fi
 }
 

@@ -63,9 +63,9 @@ XWayland. If a plugin window ever opens black, close and reopen it.
 
 ## Screen layout
 
-In `user/sway/config`: the AOC on DP-1 or HDMI-A-1 as the main screen at
-1920x1080@75, the laptop panel on eDP-1 at 1920 0. The panel starts at 25%
-brightness for desk use; the brightness keys still work on top.
+In `user/sway/config`: the AOC on DP-1 or HDMI-A-1 is the only active screen
+at 1920x1080@75. The laptop panel on eDP-1 is off. To use the laptop panel
+without the AOC, run `swaymsg output eDP-1 enable`.
 
 ## Music
 

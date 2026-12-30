@@ -303,7 +303,7 @@ cat > "$RICE/waybar/config.json" <<WAYBAR
     "layer": "top",
     "position": "top",
     "height": 21,
-    "exclusive": false,
+    "exclusive": true,
     "passthrough": true,
     "spacing": 0,
     "modules-left": ["clock"],
@@ -314,10 +314,11 @@ cat > "$RICE/waybar/config.json" <<WAYBAR
     "layer": "top",
     "position": "bottom",
     "height": 21,
-    "exclusive": false,
+    "exclusive": true,
     "passthrough": true,
     "spacing": 0,
-    "modules-right": ["custom/rice-status"],
+    "modules-right": ["cpu", "custom/rice-status"],
+    "cpu": { "format": "cpu {usage}%", "interval": 2, "tooltip": false },
     "custom/rice-status": { "exec": "$HOME/.local/bin/rice-status", "interval": 5, "tooltip": false }
   }
 ]
@@ -336,7 +337,7 @@ window#waybar {
   background: transparent;
   color: $FG;
 }
-#clock, #custom-rice-status {
+#clock, #cpu, #custom-rice-status {
   background: #000000;
   color: $FG;
   margin: 1px 5px;

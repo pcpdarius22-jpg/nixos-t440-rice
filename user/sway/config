@@ -13,15 +13,17 @@ font pango:PxPlus IBM VGA 8x16 10
 floating_modifier $mod normal
 focus_follows_mouse no
 mouse_warping none
-workspace_auto_back_and_forth yes
+workspace_auto_back_and_forth no
 focus_on_window_activation smart
 
 # Hard visual invariant: no compositor titlebars, no rounded decorations.
-default_border none
-default_floating_border none
-gaps inner 0
-gaps outer 0
-smart_gaps on
+# A thin square border marks the focused window. Gaps and the reserved Waybar
+# edge strips keep every window inside the work area, away from the bars.
+default_border pixel 2
+default_floating_border pixel 2
+gaps inner 8
+gaps outer 8
+smart_gaps off
 workspace_layout default
 default_orientation auto
 
@@ -41,16 +43,15 @@ input type:keyboard {
 output * bg $home/.local/share/rice/wallpaper.jpg fill
 
 # --- displays ---------------------------------------------------------------
-# Desk setup: the AOC 24" 1920x1080@75 screen is the main display at the top-left
-# corner. The laptop panel is the second screen to its right, kept at low
-# brightness. The lid is half open, so the panel stays active.
+# Desk setup: the AOC 24" 1920x1080@75 screen is the only active display at the
+# top-left corner. The laptop panel stays off while the dock is connected.
 # The AOC can be on the mini DisplayPort or on HDMI, so both names are listed.
 # Sway ignores an output block for a connector that has no screen attached.
+# If the AOC is off, turn the laptop panel back on with:
+#   swaymsg output eDP-1 enable
 output DP-1 position 0 0 mode 1920x1080@75Hz
 output HDMI-A-1 position 0 0 mode 1920x1080@75Hz
-output eDP-1 position 1920 0 scale 1
-# Low panel brightness for desk use. The brightness keys still work on top.
-exec brightnessctl -d intel_backlight set 25%
+output eDP-1 disable
 
 # One shared Foot server saves memory; rice-foot falls back if it is unavailable.
 exec foot --server
@@ -128,6 +129,12 @@ bindsym $mod+Shift+5 move container to workspace number 5
 # 9front/rio-inspired Hide/Unhide using Sway's native scratchpad.
 bindsym $mod+Shift+minus move scratchpad
 bindsym $mod+minus scratchpad show
+# Same Hide/Unhide on the M keys (a hidden window is Sway's "minimized").
+bindsym $mod+Shift+m move scratchpad
+bindsym $mod+m scratchpad show
+
+# Terminal Nix Control Center (also in the Super+D launcher).
+bindsym $mod+Shift+d exec rice-foot -a controlcenter -T "Nix Control Center" nix-control-center
 
 # DAW passthrough: compositor bindings stop consuming normal shortcuts so the
 # focused DAW gets them. Any of these shortcuts exits the mode.
@@ -160,8 +167,6 @@ bindsym $mod+Print exec mkdir -p ~/Pictures/Screenshots && grim ~/Pictures/Scree
 
 exec swayidle -w \
     timeout 600 'swaylock -f -c 000000' \
-    timeout 900 'swaymsg "output * power off"' \
-    resume 'swaymsg "output * power on"' \
     before-sleep 'swaylock -f -c 000000'
 
 # Restart generated edge text / notifications and ensure live-rebuild services
