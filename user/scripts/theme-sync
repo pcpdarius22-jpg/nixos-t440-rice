@@ -357,12 +357,34 @@ for css in "$CONFIG_HOME/gtk-3.0/gtk.css" "$CONFIG_HOME/gtk-4.0/gtk.css"; do
 @define-color theme_text_color $FG;
 @define-color theme_selected_bg_color $SEL;
 @define-color theme_selected_fg_color $FG;
+# libadwaita names its colors differently. Without these, GTK4 and
+# libadwaita apps (Control Center, Bottles) keep the default gray theme.
+@define-color window_bg_color $BG;
+@define-color window_fg_color $FG;
+@define-color view_bg_color $BG;
+@define-color view_fg_color $FG;
+@define-color headerbar_bg_color $BG;
+@define-color headerbar_fg_color $FG;
+@define-color headerbar_backdrop_color $BG;
+@define-color sidebar_bg_color $BG;
+@define-color sidebar_fg_color $FG;
+@define-color sidebar_backdrop_color $BG;
+@define-color card_bg_color $BG;
+@define-color card_fg_color $FG;
+@define-color popover_bg_color $BG;
+@define-color popover_fg_color $FG;
+@define-color dialog_bg_color $BG;
+@define-color dialog_fg_color $FG;
+@define-color accent_bg_color $SEL;
+@define-color accent_fg_color $HI;
+@define-color accent_color $FG;
 * { border-radius: 0; }
 window, dialog, popover, menu, tooltip, .background { background-color: $BG; color: $FG; border-radius: 0; }
 headerbar, .titlebar { background-color: $BG; color: $FG; border: 0; border-radius: 0; box-shadow: none; }
 entry, button, list, row, treeview, textview, spinbutton, combobox, notebook, tab { background-color: $BG; color: $FG; border-color: $DIM; border-radius: 0; box-shadow: none; }
 decoration { border: 0; border-radius: 0; box-shadow: none; }
 selection, *:selected { background-color: $SEL; color: $FG; }
+.csd, .solid-csd, popover > contents, .card, button, entry, switch, check, radio { border-radius: 0; box-shadow: none; }
 GTK
   mv -f "$css.tmp" "$css"
 done

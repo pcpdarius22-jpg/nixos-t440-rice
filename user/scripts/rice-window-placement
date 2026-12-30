@@ -13,8 +13,9 @@ set -euo pipefail
 #   1  canvas   Foot / Yazi / Neovim / htop
 #   2  web      qutebrowser
 #   3  studio   REAPER
-#   4  media    RetroArch / mpv / imv / Zathura
-#   5  system   nmtui / pulsemixer / Blueman / rice-fetch / optional qpwgraph
+#   4  media    mpv / imv / Zathura
+#   5  system   nmtui / pulsemixer / Blueman / rice-fetch / optional qpwgraph /
+#               Control Center / Proton VPN / LocalSend / Bottles
 
 query_window() {
   local id="$1"
@@ -48,10 +49,10 @@ main_workspace() {
   local app="$1" cls="$2" name="$3"
   case "$app" in
     *qutebrowser*) printf '2\n'; return 0 ;;
-    org.libretro.RetroArch|mpv|imv|org.pwmt.zathura) printf '4\n'; return 0 ;;
+    mpv|imv|org.pwmt.zathura) printf '4\n'; return 0 ;;
   esac
   case "$cls" in
-    RetroArch|mpv|imv|Zathura) printf '4\n'; return 0 ;;
+    mpv|imv|Zathura) printf '4\n'; return 0 ;;
   esac
 
   # REAPER child/plugin windows commonly share class REAPER. Only a title that
@@ -80,6 +81,10 @@ utility_geometry() {
     *qpwgraph*)             printf '5 350 150 900 600\n' ;;
     *audio*|*pulsemix*)     printf '5 990 520 520 300\n' ;;
     *sys*|*system*)         printf '5 80 520 580 320\n' ;;
+    *controlcenter*|*control-center*) printf '5 300 110 1000 660\n' ;;
+    *proton*)               printf '5 500 150 600 580\n' ;;
+    *localsend*)            printf '5 500 150 600 580\n' ;;
+    *bottles*)              printf '5 350 100 900 680\n' ;;
     *foot*)                 printf '1 80 560 540 270\n' ;;
     *) return 1 ;;
   esac

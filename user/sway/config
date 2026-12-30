@@ -140,7 +140,6 @@ bindsym $mod+F12 mode "passthrough"
 bindsym $mod+Pause mode "passthrough"
 
 bindsym $mod+Control+r reload
-bindsym $mod+Shift+n exec notify-send 'what a notification!' 'merc: true lol'
 bindsym $mod+Escape exec swaylock -f -c 000000
 bindsym $mod+Shift+s exec swaylock -f -c 000000 && systemctl suspend
 bindsym $mod+Shift+e exec swaynag -t warning -m 'Exit Sway and return to tty1?' -B 'Yes, exit' 'swaymsg exit'
