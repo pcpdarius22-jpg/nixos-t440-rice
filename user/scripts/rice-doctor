@@ -110,10 +110,10 @@ if jq -e '
   length == 2 and
   .[0]["modules-left"] == ["clock"] and
   (.[0]["modules-right"] // []) == [] and
-  .[1]["modules-right"] == ["custom/rice-status"] and
+  .[1]["modules-right"] == ["cpu", "custom/rice-status"] and
   (.[1]["modules-left"] // []) == []
 ' "$HOME/.config/rice/waybar/config.json" >/dev/null 2>&1; then
-  ok 'sparse bars: clock only + rice-status only'
+  ok 'sparse bars: clock, CPU and rice-status only'
 else
   bad 'Waybar gained extra modules/clutter'
 fi
@@ -185,8 +185,19 @@ for status in /sys/class/drm/card*-*/status; do
 done
 [ "$has_panel" -eq 1 ] && ok 'laptop panel (eDP) is connected' || warn 'laptop panel (eDP) is not connected'
 [ -n "$ext_name" ] && ok "external screen on $ext_name" || warn 'no external screen connected'
-printf 'Look: the AOC must be the main screen at 1920x1080 and the panel the second at 1600x900.\n'
-printf 'Change them in the output lines of ~/.config/sway/config.\n'
+if grep -Fq 'output eDP-1 disable' "$HOME/.config/sway/config" 2>/dev/null; then
+  ok 'Sway config turns the laptop panel off'
+else
+  warn 'Sway config does not turn the laptop panel off'
+fi
+if command -v swaymsg >/dev/null 2>&1 && outputs="$(swaymsg -t get_outputs -r 2>/dev/null)"; then
+  active_ext="$(jq -r '[.[] | select(.active and (.name | startswith("eDP-") | not)) | .name] | join(" ")' <<<"$outputs" 2>/dev/null || true)"
+  active_panel="$(jq -r '[.[] | select(.active and (.name | startswith("eDP-")))] | length' <<<"$outputs" 2>/dev/null || true)"
+  [ -n "$active_ext" ] && ok "active external screen: $active_ext" || warn 'no active external screen'
+  if [ "${active_panel:-0}" = 0 ]; then ok 'laptop panel is off'; else warn 'laptop panel is on (eDP is active)'; fi
+fi
+printf 'The AOC is the main screen at 1920x1080. The laptop panel is off while the dock is attached.\n'
+printf 'Use: swaymsg output eDP-1 enable   (to turn the laptop panel on without the AOC)\n'
 
 bl=""
 for cand in /sys/class/backlight/intel_backlight /sys/class/backlight/*; do
@@ -198,7 +209,7 @@ if [ -n "$bl" ]; then
   cur="$(head -n1 "$bl/brightness" 2>/dev/null || true)"
   max="$(head -n1 "$bl/max_brightness" 2>/dev/null || true)"
   if [[ "$cur" =~ ^[0-9]+$ ]] && [[ "$max" =~ ^[0-9]+$ ]] && [ "$max" -gt 0 ]; then
-    ok "panel brightness $((cur * 100 / max))%"
+    ok "laptop panel brightness level $((cur * 100 / max))% (not used while the panel is off)"
   fi
 fi
 

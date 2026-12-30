@@ -125,8 +125,8 @@ for your desk are:
 
 - `== Displays ==` — which screens are connected and the panel brightness.
   The screen layout itself is set in the `output` lines of
-  `~/.config/sway/config`: the AOC as the main screen at 1920x1080, the laptop
-  panel at 1600x900 on its right.
+  `~/.config/sway/config`: the AOC as the main screen at 1920x1080, and the
+  laptop panel off while the dock is attached.
 - `== Default audio sink ==` — the sink in use, and whether it is the USB
   interface.
 

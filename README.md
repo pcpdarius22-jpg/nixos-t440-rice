@@ -9,7 +9,7 @@ roll back.
 
 - ThinkPad T440, i5-4300U / Intel HD 4400
 - 12 GB RAM, 1600×900 internal display
-- AOC 24" 1920×1080 @ 75 Hz as the main screen, laptop panel as the second screen
+- AOC 24" 1920×1080 @ 75 Hz as the main screen, laptop panel off while the dock is attached
 - ESI U22 XT USB audio interface as the default sound card
 - Truthear Gate headphones in the U22 XT headphone jack
 - UEFI, user `eyit`, home `/home/eyit`

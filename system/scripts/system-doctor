@@ -231,9 +231,9 @@ if have rfkill; then
 fi
 
 section "Displays"
-# The config expects this desk: the AOC 24" 1920x1080@75 at the top-left corner
-# and the laptop panel as a second screen to its right. Change the numbers here
-# if that ever changes.
+# The config expects this desk: the AOC 24" 1920x1080@75 at the top-left corner.
+# The laptop panel stays off while the AOC is attached. Change the output lines
+# in ~/.config/sway/config if that ever changes.
 ext_name=""
 has_panel=0
 for status in /sys/class/drm/card*-*/status; do
@@ -273,9 +273,9 @@ if [ -n "$bl" ]; then
 fi
 
 # Sway is Wayland-only and this system has no xrandr. The connectors are
-# checked above. The layout (AOC at 0,0 and the panel to its right) is set in
-# the output lines of ~/.config/sway/config.
-info "screen layout (AOC main, panel to its right) is set in ~/.config/sway/config"
+# checked above. The layout (AOC at 0,0, laptop panel off) is set in the
+# output lines of ~/.config/sway/config.
+info "screen layout (AOC main, laptop panel off) is set in ~/.config/sway/config"
 
 section "Default audio sink"
 if have wpctl && user_command wpctl inspect @DEFAULT_AUDIO_SINK@ >/dev/null 2>&1; then

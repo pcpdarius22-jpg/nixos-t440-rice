@@ -61,6 +61,8 @@ grep -Fq 'services.blueman.enable = true;' "$ROOT/system/desktop.nix" && ok 'blu
 grep -Fq 'services.speechd.enable = false;' "$ROOT/system/desktop.nix" && ok 'speechd off' || bad 'speechd off'
 grep -Fq 'systemd.user.services.rice-polkit-agent = {' "$ROOT/system/desktop.nix" && ok 'polkit agent user service present' || bad 'polkit agent service'
 grep -Fq 'systemd.user.services.rice-window-placement = {' "$ROOT/system/desktop.nix" && ok 'window placement user service present' || bad 'placement service'
+grep -Fq 'find_swaysock()' "$ROOT/user/scripts/rice-window-placement" && ok 'window placement waits for the Sway socket' || bad 'placement socket wait'
+grep -Fq 'StartLimitIntervalSec = 0;' "$ROOT/system/desktop.nix" && ok 'window placement service never stops retrying' || bad 'placement restart limit'
 grep -Fq 'fonts.packages = with pkgs; [ ultimate-oldschool-pc-font-pack ];' "$ROOT/system/desktop.nix" && ok 'bitmap font installed' || bad 'bitmap font'
 grep -Fq 'profile.d/rice-local-bin.sh' "$ROOT/system/desktop.nix" && ok 'login shells get ~/.local/bin on PATH' || bad '~/.local/bin PATH drop-in'
 if grep -rEq 'desktopManager\.gnome|displayManager\.gdm|displayManager\.autoLogin|services\.gnome\.|environment\.gnome\.|gnome-terminal|gnome-shell|favoriteAppsOverride' "$ROOT/system" "$ROOT/user" "$ROOT/flake.nix" --include='*.nix'; then

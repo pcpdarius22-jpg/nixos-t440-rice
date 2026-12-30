@@ -185,19 +185,42 @@ case "${1:-}" in
     ;;
 esac
 
-# Event-driven only: no polling and no compositor plugin.
-swaymsg -m -t subscribe '["window"]' | while IFS= read -r event; do
-  change="$(jq -r '.change // ""' <<<"$event" 2>/dev/null || true)"
-  id="$(jq -r '.container.id // empty' <<<"$event" 2>/dev/null || true)"
-  [[ "$id" =~ ^[0-9]+$ ]] || continue
-  case "$change" in
-    new)
-      ( sleep 0.10; place_window "$id" ) &
-      ;;
-    title)
-      # Title changes may reveal that an XWayland REAPER window is the main
-      # project window. Never reposition ordinary utilities on title changes.
-      ( sleep 0.03; promote_main_if_needed "$id" ) &
-      ;;
-  esac
+# The user service can start before Sway exports SWAYSOCK. Find the socket
+# ourselves, then wait until Sway answers. Without this the service exits 1:
+# swaymsg cannot connect and systemd marks the unit as failed.
+find_swaysock() {
+  if [ -n "${SWAYSOCK:-}" ] && [ -S "$SWAYSOCK" ]; then
+    return 0
+  fi
+  local sock
+  for sock in "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"/sway-ipc.*.sock; do
+    [ -S "$sock" ] || continue
+    export SWAYSOCK="$sock"
+    return 0
+  done
+  return 1
+}
+
+# Event-driven only: no polling and no compositor plugin. If Sway reloads or
+# restarts, connect again instead of exiting.
+while true; do
+  while ! find_swaysock; do sleep 1; done
+  if swaymsg -m -t subscribe '["window"]' 2>/dev/null | while IFS= read -r event; do
+    change="$(jq -r '.change // ""' <<<"$event" 2>/dev/null || true)"
+    id="$(jq -r '.container.id // empty' <<<"$event" 2>/dev/null || true)"
+    [[ "$id" =~ ^[0-9]+$ ]] || continue
+    case "$change" in
+      new)
+        ( sleep 0.10; place_window "$id" ) &
+        ;;
+      title)
+        # Title changes may reveal that an XWayland REAPER window is the main
+        # project window. Never reposition ordinary utilities on title changes.
+        ( sleep 0.03; promote_main_if_needed "$id" ) &
+        ;;
+    esac
+  done; then
+    :
+  fi
+  sleep 1
 done

@@ -68,11 +68,12 @@
     wantedBy = [ "sway-session.target" ];
     partOf = [ "sway-session.target" ];
     unitConfig.ConditionUser = "eyit";
+    unitConfig.StartLimitIntervalSec = 0;
     serviceConfig = {
       Type = "simple";
       ExecStart = "${pkgs.bash}/bin/bash /home/eyit/.local/bin/rice-window-placement";
-      Restart = "on-failure";
-      RestartSec = 1;
+      Restart = "always";
+      RestartSec = 2;
     };
   };
 
