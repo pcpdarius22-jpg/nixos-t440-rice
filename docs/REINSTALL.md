@@ -79,26 +79,24 @@ reboot
 ```
 
 Remove the USB stick when it asks.
-The machine logs in `eyit` on tty1 by itself and starts the Sway desktop.
+The machine shows a text login prompt on tty1. Log in as `eyit`.
 
 ## 7. Check the install
 
-Open a terminal and run:
+Run:
 
 ```bash
 nixos-version
 system-doctor
-rice-doctor
 ```
 
 `nixos-version` must print `26.11`.
 `system-doctor` must show no `FAIL`.
-Set the two screens once in `Settings -> Displays`:
-the AOC at 1920×1080 as main, the laptop panel at 1600×900 on its right.
+There is no desktop and no window manager.
 
 ## What the installer gives you
 
-- The same files, packages and desktop, because `flake.lock` pins them.
+- The same files and packages, because `flake.lock` pins them.
 - A fresh local Git repo at `/etc/nixos`, linked as `~/nixos-config`.
 - No remote yet. Add it when you want to pull later commits:
 

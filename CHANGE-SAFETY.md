@@ -1,4 +1,4 @@
-# Changing the foundation safely
+# Changing the system safely
 
 The installed source lives at `/etc/nixos` and is linked as `~/nixos-config`.
 
@@ -45,7 +45,7 @@ Three independent safety layers:
 A root recovery password is set at install time. That account still works when
 `eyit` or sudo is broken.
 
-## Where the foundation lives
+## Where the system lives
 
 | Concern | File |
 |---|---|
@@ -55,7 +55,6 @@ A root recovery password is set at install time. That account still works when
 | PipeWire, realtime limits, default sink rule | `system/audio.nix` |
 | audio buffers, swap size | `rice-settings.nix` |
 | boot, power, fan, network, storage, screens and sink checks | `system/scripts/system-doctor` |
-| Sway session, screens and audio checks | `user/scripts/rice-doctor` |
 
 ## Release move to 26.11 (done on 2026-12-19)
 
@@ -87,20 +86,7 @@ firmware curve at once if the laptop runs hot or the fan does not start:
 If thinkfan fails to start, it never touches the fan. The laptop then keeps the
 firmware automatic mode, which is the original behaviour.
 
-## Desktop layer
+## No desktop
 
-The desktop is the Sway rice, started on tty1 after the one-shot auto-login
-of `eyit`. GNOME, GDM and their apps are gone. The other rices (Fluxbox, FVWM3)
-and the GNOME state are still in Git history. Read `docs/DESKTOP-NOTES.md` for
-the key bindings and the file list.
-
-If the desktop breaks, log in on another console (Ctrl+Alt+F3) as root and use
-`nixos-rebuild switch --rollback`. To boot to a text login without Sway:
-
-```bash
-touch ~/.disable-gui                     # as eyit: Sway does not start
-sudo systemctl set-default multi-user.target   # no getty auto-login at all
-```
-
-Undo with `sudo systemctl set-default graphical.target` and
-`rm ~/.disable-gui`.
+This tree has no window manager, no Sway and no GUI apps. Log in on tty1 with
+`eyit` and the password set at install time.

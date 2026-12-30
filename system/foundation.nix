@@ -47,8 +47,7 @@
 
   hardware.bluetooth = {
     enable = true;
-    # Keep the radio off at boot. Turn it on with blueman-manager (Super+Shift+b) or
-    # from the quick settings menu.
+    # Keep the radio off at boot. Turn it on with bluetoothctl or rfkill.
     powerOnBoot = false;
   };
 
@@ -74,13 +73,6 @@
   # ── Network ────────────────────────────────────────────────────────────────
   networking.hostName = "thinkpad";
   networking.networkmanager.enable = true;
-  # VPN plugins. 26.11 does not ship any by default. Proton VPN uses the
-  # WireGuard protun plugin (from proton-vpn-api-core) and can fall back to
-  # OpenVPN. Both packages also install their D-Bus policies for NetworkManager.
-  networking.networkmanager.plugins = with pkgs; [
-    networkmanager-openvpn
-    python3Packages.proton-vpn-api-core
-  ];
   # Wi-Fi power saving is off. ./power.nix sets the same value for TLP: the
   # Intel 7260 in the T440 drops links when power saving is on, and two programs
   # that set different values make the card switch state at random.
@@ -151,13 +143,20 @@
     };
   };
 
-  # ── Diagnostic tools ───────────────────────────────────────────────────────
-  # `system-doctor` is a read-only health report for this foundation.
+  # ── Basic daily tools ──────────────────────────────────────────────────────
+  # Terminal tools only. No desktop, no GUI apps. Add apps later on purpose.
   environment.systemPackages = with pkgs; [
+    neovim
+    htop
+    tmux
     git
     curl
+    wget
     jq
     unzip
+    ripgrep
+    fd
+    fzf
     libva-utils
     pciutils
     usbutils

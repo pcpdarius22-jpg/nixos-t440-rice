@@ -1,238 +1,48 @@
-# Steps to run on the ThinkPad T440
+# Steps on the laptop
 
-Read all of it once before you type anything. Every step says what it does and
-how to undo it.
+The system is a text console. Log in as `eyit` on tty1.
 
-Target state:
-
-- NixOS 26.11, the foundation and the Sway desktop layer
-- `stateVersion` stays `"26.05"` — correct, do not change it
-- user `eyit`, home `/home/eyit`
-- config source at `/etc/nixos`, symlinked as `~/nixos-config`
-
----
-
-## Step 0 — Keep this laptop's disk data out of Git
-
-`system/hardware-local.nix` holds the disk UUIDs of this laptop. It is not in
-Git, so the next step cannot overwrite it, and a later `git pull` cannot either.
-The file in Git, `system/hardware-configuration.nix`, is only a placeholder.
-Do not copy it over `hardware-local.nix`.
-
-Check the existing file:
+## Update from GitHub
 
 ```bash
 cd /etc/nixos
-grep -q 'by-uuid' system/hardware-local.nix && echo "disk config OK"
-git check-ignore -q system/hardware-local.nix && echo "disk config stays out of Git"
+git pull --ff-only
+system-check
+sudo nixos-rebuild switch --flake path:/etc/nixos#thinkpad
 ```
 
-If the file is missing, create it from this machine:
+`sytem-check` only builds; it changes nothing. If it fails, stop and read the
+last 20 lines. The running system is not touched.
+
+If `git pull` fails because the checkout has local changes:
 
 ```bash
-sudo nixos-generate-config --dir /tmp/hw
-cp /tmp/hw/hardware-configuration.nix /etc/nixos/system/hardware-local.nix
-```
-
----
-
-## Step 1 — Get the new files from GitHub
-
-```bash
-cd /etc/nixos
-git remote add origin https://github.com/pcpdarius22-jpg/nixos-t440-rice.git   # skip if it exists
 git fetch origin main
 git reset --hard origin/main
 ```
 
-No copy back is needed: `system/hardware-local.nix` is not tracked, so the reset
-leaves it alone.
+`system/hardware-local.nix` is not in Git, so the reset keeps the disk UUIDs.
 
-Check it:
-
-```bash
-grep -q 'by-uuid' /etc/nixos/system/hardware-local.nix && echo "disk config OK"
-grep -n 'system.stateVersion' /etc/nixos/system/foundation.nix   # must say 26.05
-```
-
-Undo: `cd /etc/nixos && git reset --hard <old-commit>`.
-
----
-
-## Step 2 — Confirm the account is `eyit`
-
-A clean install creates the account `eyit` directly. There is no rename step.
-
-Check it from a terminal (or from `Ctrl+Alt+F2` on the text console):
+Reboot after a kernel, microcode or boot loader change:
 
 ```bash
-id eyit
-ls -ld /home/eyit
-```
-
-`id eyit` must show `uid=1000(eyit)` and primary group `users` (`gid=100(users)`).
-
----
-
-## Step 3 — Build without switching
-
-```bash
-cd /etc/nixos
-sudo nixos-rebuild build --flake path:/etc/nixos#thinkpad
-```
-
-This only builds. Nothing on the running system changes.
-
-If it fails, stop and read the last 20 lines. Nothing is broken yet.
-
----
-
-## Step 4 — Switch to 26.11
-
-```bash
-sudo nixos-rebuild switch --flake path:/etc/nixos#thinkpad
 sudo reboot
 ```
 
-Reboot so the new kernel and microcode load.
-
-Undo: pick the older generation in the boot menu, or
-`sudo nixos-rebuild switch --rollback`.
-
-After this switch, tty1 logs in `eyit` by itself and starts the Sway desktop.
-To keep Sway from starting, create `~/.disable-gui` and run `sway` by hand when
-you want it.
-
-If you want a plain text login at boot for a while:
-
-```bash
-sudo systemctl set-default multi-user.target   # text login at boot
-sudo systemctl set-default graphical.target    # autologin and Sway back
-```
-
----
-
-## Step 5 — Check the machine
+## Check the machine
 
 ```bash
 system-doctor
-nixos-version            # must print 26.11
-nix-env --list-generations -p /nix/var/nix/profiles/system | tail -3
+nixos-version
 ```
 
-`system-doctor` prints `OK`, `WARN`, `FAIL` or `INFO` per item. The two sections
-for your desk are:
+`system-doctor` prints `OK`, `WARN`, `FAIL` or `INFO` per item. Run it with
+`sudo system-doctor` for the full report (boot loader, SMART disk check).
 
-- `== Displays ==` — which screens are connected and the panel brightness.
-  The screen layout itself is set in the `output` lines of
-  `~/.config/sway/config`: the AOC as the main screen at 1920x1080, and the
-  laptop panel off while the dock is attached.
-- `== Default audio sink ==` — the sink in use, and whether it is the USB
-  interface.
-
-On a text console the audio part says `INFO` and is not checked. That is normal
-without a desktop.
-
-`FAIL` on zram, swap or a unit means the switch did not finish. Run it again and
-read the output.
-
-The `== Fan ==` section shows the fan level, the fan speed and whether `thinkfan`
-is active. The fan curve copies the macOS shape: off up to 60 °C, then small
-steps, full speed above 89 °C. Watch it once on the laptop:
+## Roll back
 
 ```bash
-watch -n2 'sensors | grep -E "Package|Core"; cat /proc/acpi/ibm/fan'
+sudo nixos-rebuild switch --rollback
 ```
 
-If the fan stays off above 65 °C, or the machine gets hot, roll back and read
-`CHANGE-SAFETY.md` ("If the fan curve misbehaves").
-
----
-
-## Step 6 — Keep the account tidy
-
-```bash
-sudo chown -R eyit:users /etc/nixos
-cd /etc/nixos && git add -A && git -c user.name=eyit -c user.email=eyit@thinkpad.local commit -qm "26.11 switch on the laptop"
-```
-
----
-
-## If something goes wrong
-
-| Problem | What to do |
-|---|---|
-| Build fails in step 3 | Nothing changed. Read the last 20 lines of the error. |
-| Login fails for `eyit` | Root on `Ctrl+Alt+F2`, then `passwd eyit`. |
-| New generation boots badly | Boot menu → older generation. |
-| System hangs | `Alt+SysRq+R E I S U B`. |
-| No sound | Plug the ESI U22 XT, then `wpctl status` and `wpctl set-default <id>`. |
-| Fan too loud or too quiet | Change `levels` in `system/thermal.nix`, or delete the `./thermal.nix` import. |
-| Battery rests near 80 % on the charger | Normal: the 75–80 % window holds it there. For a full charge before a trip, `sudo tlp fullcharge`. |
-| Wi-Fi slows down or drops | Power saving is already off. If it still happens, add `boot.extraModprobeConfig = "options iwlmvm power_scheme=1";`, run `system-check`, then switch. |
-| The boot menu shows for 5 s | Normal: NixOS shows it for 5 seconds. Press a key to pick an older generation. |
-
-Full detail: `CHANGE-SAFETY.md`. The desktop keys and files are in
-`docs/DESKTOP-NOTES.md`.
-
----
-
-## Reinstall from zero (same system again)
-
-The same files give the same system. `flake.lock` pins nixpkgs and Home
-Manager, so the versions match too.
-
-1. Boot the NixOS 26.11 live ISO in UEFI mode.
-2. Get the files and install:
-
-```bash
-git clone https://github.com/pcpdarius22-jpg/nixos-t440-rice.git
-cd nixos-t440-rice
-sudo bash ./install-clean.sh --disk /dev/YOUR_DISK
-```
-
-The installer reads the new disk, writes `system/hardware-local.nix`, runs
-`nix flake check`, installs, and asks for the password of `eyit` and root.
-
-After the reboot the system is the same as before: same packages, same desktop,
-same audio settings, same fan curve. Only three things are not in Git:
-
-| Not in Git | How it comes back |
-|---|---|
-| disk UUIDs | written by the installer from the new disk |
-| the passwords | typed once by you at install time |
-| files in `/home/eyit` | not restored: a reinstall starts with an empty home |
-
-The last row is why a reinstall does not bring back your projects.
-
-Check that the reinstall matches:
-
-```bash
-nixos-version                       # 26.11
-system-doctor                        # no FAIL
-cd /etc/nixos && git log --oneline -1   # the commit you expected
-```
-
----
-
-## Go back one generation (no reinstall)
-
-Every switch saves a generation and a boot entry. Try this first when a change
-breaks something: it takes one reboot, and it touches no files.
-
-1. Reboot. At the boot menu, press a key to stop the 5 s timer.
-2. Pick the line under the current one. The lines say `Generation N`.
-3. Log in and check with `nixos-version` and `system-doctor`.
-
-From a working shell, without a reboot:
-
-```bash
-sudo nixos-rebuild switch --rollback          # back to the generation before this one
-sudo nix-env --list-generations -p /nix/var/nix/profiles/system | tail -5
-```
-
-Ten generations are kept. A weekly timer deletes only older ones.
-
-Warning: a generation brings back the system, not the files in `/home`. If a
-change touched `~/.config` or `~/REAPER`, the old settings start again only when
-you pick an older generation, and the new files stay on disk as `*.backup`.
+Or pick an older generation in the boot menu. Read `CHANGE-SAFETY.md` for more.

@@ -31,13 +31,11 @@ assert safe >= studio;
     pulse.enable = true;
     wireplumber.enable = true;
 
-    # T440 music profile: prioritize stability over chasing tiny buffer sizes.
-    # REAPER uses the same 512-frame default through `pw-jack reaper`.
-    # audio-safe can temporarily force the safe quantum for very heavy projects.
+    # T440 audio profile: prioritize stability over chasing tiny buffer sizes.
+    # audio-safe can temporarily force the safe quantum for heavy work.
     #
     # JACK applications are started with the pw-jack wrapper, not through a
-    # global libjack path (services.pipewire.jack.enable is deprecated in 26.11):
-    # `pw-jack reaper`, `pw-jack ardour`.
+    # global libjack path (services.pipewire.jack.enable is deprecated in 26.11).
     extraConfig.pipewire."92-t440" = {
       "context.properties" = {
         "default.clock.rate" = rate;
@@ -78,8 +76,8 @@ assert safe >= studio;
       ]
     '')
     # Idle suspend off for the ESI U22 XT nodes (playback and capture). An
-    # idle USB card drops to D3 and needs a wake-up on the next sound, which
-    # gives a click and a short gap in REAPER. 0 seconds means never suspend.
+  # idle USB card drops to D3 and needs a wake-up on the next sound, which
+  # gives a click and a short gap. 0 seconds means never suspend.
     (pkgs.writeTextDir "share/wireplumber/wireplumber.conf.d/52-esi-u22xt-no-suspend.conf" ''
       monitor.alsa.rules = [
         {
@@ -102,13 +100,12 @@ assert safe >= studio;
     { domain = "@audio"; type = "-"; item = "nice"; value = "-11"; }
   ];
 
-  # audio-safe switches the buffer between the studio default and a larger,
-  # safer one while the project is open. See system/scripts/audio-safe.
+  # audio-safe switches the buffer between the default and a larger, safer
+  # one while work is open. See system/scripts/audio-safe.
   # `pw-jack` is in the `jack` output of the pipewire package, and `pw-metadata`
   # is in the normal output. The PipeWire module starts its services by full
-  # path, so it puts neither tool in PATH. Without these two packages
-  # `pw-jack reaper` prints "command not found", and `reaper-pw` stops at its
-  # `pw-metadata` line before REAPER starts.
+  # path, so it puts neither tool in PATH. List both packages here so the
+  # wrappers and audio-safe can find them.
   environment.systemPackages = [
     (pkgs.writeShellScriptBin "audio-safe" (builtins.readFile ./scripts/audio-safe))
     pkgs.pipewire

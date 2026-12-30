@@ -3,10 +3,9 @@
 # It changes nothing. Run it as your user. Some checks (boot loader, boot
 # entries, SMART) need root; run with sudo for the full report. Exit code 0 =
 # healthy, 1 = something needs attention.
-# It also checks the desk hardware: the AOC main screen, the laptop panel as the
-# second screen, and the ESI U22 XT as the default audio sink. Connectors are
-# read from /sys/class/drm, which works on Wayland and on a text console. The
-# desktop layout itself is set in the output lines of ~/.config/sway/config.
+# It also checks the desk hardware: the connected screens and the ESI U22 XT
+# as the default audio sink. Connectors are read from /sys/class/drm, which
+# works on a text console.
 set -uo pipefail
 
 fails=0
@@ -38,23 +37,14 @@ user_service_active() {
 # environment. Root cannot see the user's PipeWire session, so wpctl as
 # root would say PipeWire is not running.
 user_command() {
-  local target="${SUDO_USER:-}" uid home wayland
+  local target="${SUDO_USER:-}" uid home
   if [ "$is_root" -eq 1 ] && [ -n "$target" ] && [ "$target" != root ]; then
     uid="$(id -u "$target" 2>/dev/null || true)"
     [ -n "$uid" ] || return 1
     home="$(getent passwd "$target" 2>/dev/null | cut -d: -f6 || true)"
     [ -n "$home" ] || return 1
-    wayland="${WAYLAND_DISPLAY:-}"
-    if [ -z "$wayland" ]; then
-      for sock in /run/user/"$uid"/wayland-*; do
-        [ -S "$sock" ] || continue
-        wayland="${sock##*/}"
-        break
-      done
-    fi
     runuser -u "$target" -- env HOME="$home" USER="$target" LOGNAME="$target" \
       XDG_RUNTIME_DIR="/run/user/$uid" DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" \
-      XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=sway XDG_SESSION_DESKTOP=sway WAYLAND_DISPLAY="${wayland:-wayland-0}" \
       PATH="/run/current-system/sw/bin:${PATH:-}" "$@"
   else
     "$@"
@@ -231,9 +221,8 @@ if have rfkill; then
 fi
 
 section "Displays"
-# The config expects this desk: the AOC 24" 1920x1080@75 at the top-left corner.
-# The laptop panel stays off while the AOC is attached. Change the output lines
-# in ~/.config/sway/config if that ever changes.
+# Hardware check only: which screens the kernel sees and the panel brightness.
+# No desktop config is loaded, so no layout is checked.
 ext_name=""
 has_panel=0
 for status in /sys/class/drm/card*-*/status; do
@@ -272,10 +261,7 @@ if [ -n "$bl" ]; then
   fi
 fi
 
-# Sway is Wayland-only and this system has no xrandr. The connectors are
-# checked above. The layout (AOC at 0,0, laptop panel off) is set in the
-# output lines of ~/.config/sway/config.
-info "screen layout (AOC main, laptop panel off) is set in ~/.config/sway/config"
+info "no desktop layout is configured; screens are listed above"
 
 section "Default audio sink"
 if have wpctl && user_command wpctl inspect @DEFAULT_AUDIO_SINK@ >/dev/null 2>&1; then
@@ -350,9 +336,7 @@ if have journalctl; then
   # timing errors and can come with screen freezes or flicker.
   # Indented lines are a stack trace that belongs to the line above, so
   # one crash counts as one error line, not many.
-  # The tty1 auto-login has no password to unlock the login keyring, so
-  # gkr-pam can log an error on every boot. That is expected, not a fault.
-  journal_noise='dbus-broker(-launch)?\[[0-9]+\]: Ignoring duplicate name|gkr-pam: couldn.t unlock the login keyring'
+  journal_noise='dbus-broker(-launch)?\[[0-9]+\]: Ignoring duplicate name'
   errs=$(journalctl -p err -b -q --no-pager 2>/dev/null \
     | grep -vE "$journal_noise" | grep -vE '^[[:space:]]' \
     | grep -c . || true)
