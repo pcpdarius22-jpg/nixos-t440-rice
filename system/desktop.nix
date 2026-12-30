@@ -43,11 +43,8 @@
   # on. This machine has no screen reader use.
   services.speechd.enable = false;
 
-  # Sway starts from tty1, not from a display manager, so the session target
-  # is started by rice-session. Define it here so the wantedBy links exist.
-  systemd.user.targets.sway-session = {
-    description = "Sway session";
-  };
+  # Sway starts from tty1, not from a display manager. The Sway module
+  # defines sway-session.target; rice-session starts it.
 
   # Keep the graphical polkit agent supervised. A user service restarts it
   # without a logout if it crashes.
