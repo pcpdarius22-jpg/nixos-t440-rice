@@ -86,7 +86,8 @@ firmware curve at once if the laptop runs hot or the fan does not start:
 If thinkfan fails to start, it never touches the fan. The laptop then keeps the
 firmware automatic mode, which is the original behaviour.
 
-## No desktop
+## Desktop
 
-This tree has no window manager, no Sway and no GUI apps. Log in on tty1 with
-`eyit` and the password set at install time.
+This tree includes KDE Plasma 6 with the AeroThemePlasma (Windows 7 Aero) look.
+Log in on the SDDM screen as `eyit`. Remove `./plasma.nix` from
+`system/configuration.nix` to go back to a text-only system.

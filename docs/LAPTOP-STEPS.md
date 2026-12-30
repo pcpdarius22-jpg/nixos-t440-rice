@@ -1,6 +1,6 @@
 # Steps on the laptop
 
-The system is a text console. Log in as `eyit` on tty1.
+The system boots into SDDM. Log in as `eyit`; Plasma 6 starts after login.
 
 ## Update from GitHub
 
@@ -20,7 +20,7 @@ system-check
 sudo nixos-rebuild switch --flake path:/etc/nixos#thinkpad
 ```
 
-`sytem-check` only builds; it changes nothing. If it fails, stop and read the
+`system-check` only builds; it changes nothing. If it fails, stop and read the
 last 20 lines. The running system is not touched.
 
 If `git pull` fails because the checkout has local changes:
@@ -37,6 +37,18 @@ Reboot after a kernel, microcode or boot loader change:
 ```bash
 sudo reboot
 ```
+
+## Apply the AeroThemePlasma look
+
+After the first Plasma login, run:
+
+```bash
+cd /etc/nixos
+./install-aerothemeplasma.sh
+```
+
+Then log out and back in, and choose the Aero look-and-feel in
+System Settings -> Appearance.
 
 ## Check the machine
 

@@ -8,7 +8,7 @@ ok()  { printf 'OK   %s\n' "$*"; }
 bad() { printf 'FAIL %s\n' "$*"; fail=1; }
 
 printf 'Base system static validation\n\nShell syntax\n'
-for f in "$ROOT/install-clean.sh" "$ROOT/validate-clean.sh" "$ROOT/update.sh" "$ROOT/system/scripts/"*; do
+for f in "$ROOT/install-clean.sh" "$ROOT/validate-clean.sh" "$ROOT/update.sh" "$ROOT/install-aerothemeplasma.sh" "$ROOT/system/scripts/"*; do
   [ -f "$f" ] || continue
   if bash -n "$f" 2>/dev/null; then ok "bash: ${f#"$ROOT"/}"; else bad "bash: ${f#"$ROOT"/}"; fi
 done
@@ -29,9 +29,10 @@ printf '\nSystem modules\n'
 [ -s "$ROOT/system/power.nix" ] && ok 'power module present' || bad 'power module'
 [ -s "$ROOT/system/thermal.nix" ] && ok 'thermal module present' || bad 'thermal module'
 [ -s "$ROOT/system/audio.nix" ] && ok 'audio module present' || bad 'audio module'
-for mod in foundation power thermal audio; do
+for mod in foundation power thermal audio plasma; do
   grep -Fq "./$mod.nix" "$ROOT/system/configuration.nix" && ok "configuration imports $mod" || bad "configuration import $mod"
 done
+[ -s "$ROOT/system/plasma.nix" ] && ok 'plasma module present' || bad 'plasma module'
 if grep -Fq 'desktop.nix' "$ROOT/system/configuration.nix" || [ -e "$ROOT/system/desktop.nix" ]; then
   bad 'desktop module still present'
 else
@@ -93,7 +94,7 @@ done
 for d in docs/DESKTOP-NOTES.md docs/GUI-PLAN.md docs/TEST-LIVE-ISO.md docs/MANUAL-REVIEW.md ROADMAP.md; do
   [ ! -e "$ROOT/$d" ] && ok "old doc removed: $d" || bad "old doc remains: $d"
 done
-grep -Fq 'no desktop' "$ROOT/README.md" && ok 'README says the system has no desktop' || bad 'README desktop note'
+grep -Fq 'plasma.nix' "$ROOT/README.md" && ok 'README documents the Plasma desktop' || bad 'README desktop note'
 grep -Fq 'system-doctor' "$ROOT/system/scripts/system-doctor" && ok 'system-doctor reports on the base system' || bad 'system-doctor header'
 
 printf '\n'

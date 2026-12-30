@@ -1,8 +1,8 @@
 # ThinkPad T440 — NixOS 26.11 base system
 
-A small, recoverable base system for the ThinkPad T440. It boots, connects,
-plays audio, saves power and can always roll back. There is no desktop, no
-window manager and no extra apps. We add apps later, one at a time.
+A recoverable base system for the ThinkPad T440, with a KDE Plasma 6 desktop
+and the AeroThemePlasma (Windows 7 Aero) look. It boots, connects, plays audio,
+saves power and can always roll back. Apps are added one at a time.
 
 ## Target
 
@@ -21,6 +21,7 @@ window manager and no extra apps. We add apps later, one at a time.
 | `system/power.nix` | TLP, thermald, deep suspend, 25% zram, optional disk swap file |
 | `system/thermal.nix` | fan curve copied from the shape of the macOS curve: quiet up to 60 °C, full speed above 89 °C |
 | `system/audio.nix` | PipeWire, realtime limits, ESI U22 XT default sink and USB suspend rules, `audio-safe` |
+| `system/plasma.nix` | KDE Plasma 6 desktop and SDDM for AeroThemePlasma |
 | `system/configuration.nix` | composition point |
 
 Basic daily tools are terminal tools only: `nvim`, `htop`, `tmux`, `git`,

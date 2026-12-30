@@ -20,5 +20,6 @@
     ./power.nix
     ./thermal.nix
     ./audio.nix
+    ./plasma.nix
   ];
 }

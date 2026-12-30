@@ -48,6 +48,10 @@ in
   # Thermal daemon stays on: Haswell laptops throttle hard without it.
   services.thermald.enable = true;
 
+  # Plasma 6 enables power-profiles-daemon by default (mkDefault true). This
+  # laptop uses TLP instead, and the two conflict, so turn it off here.
+  services.power-profiles-daemon.enable = false;
+
   # Compressed RAM swap. Priority 100 means the kernel fills zram before it
   # touches the disk swap file below.
   zramSwap = {
