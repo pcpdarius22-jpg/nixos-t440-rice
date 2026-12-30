@@ -8,7 +8,7 @@ ok()  { printf 'OK   %s\n' "$*"; }
 bad() { printf 'FAIL %s\n' "$*"; fail=1; }
 
 printf 'Base system static validation\n\nShell syntax\n'
-for f in "$ROOT/install-clean.sh" "$ROOT/validate-clean.sh" "$ROOT/system/scripts/"*; do
+for f in "$ROOT/install-clean.sh" "$ROOT/validate-clean.sh" "$ROOT/update.sh" "$ROOT/system/scripts/"*; do
   [ -f "$f" ] || continue
   if bash -n "$f" 2>/dev/null; then ok "bash: ${f#"$ROOT"/}"; else bad "bash: ${f#"$ROOT"/}"; fi
 done

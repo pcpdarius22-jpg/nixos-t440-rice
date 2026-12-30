@@ -4,6 +4,15 @@ The system is a text console. Log in as `eyit` on tty1.
 
 ## Update from GitHub
 
+The short way is to run the script in the repo:
+
+```bash
+cd /etc/nixos
+./update.sh
+```
+
+It does the same steps as below and stops at the first failure.
+
 ```bash
 cd /etc/nixos
 git pull --ff-only
