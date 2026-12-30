@@ -24,15 +24,12 @@
   # Portals for file pickers, screenshots and Flatpak apps (Bottles).
   # Screen sharing and screenshots in Sway need the wlr portal; GTK stays
   # first for file pickers and other interfaces.
+  # The Sway module sets the portal config for Sway: gtk for most
+  # interfaces, wlr for ScreenCast and Screenshot. Only add the portals.
   xdg.portal = {
     enable = true;
     extraPortals = [ pkgs.xdg-desktop-portal-gtk pkgs.xdg-desktop-portal-wlr ];
     config.common.default = [ "gtk" ];
-    config.sway = {
-      default = [ "gtk" "wlr" ];
-      "org.freedesktop.impl.portal.ScreenCast" = [ "wlr" ];
-      "org.freedesktop.impl.portal.Screenshot" = [ "wlr" ];
-    };
   };
   services.flatpak.enable = true;
 
